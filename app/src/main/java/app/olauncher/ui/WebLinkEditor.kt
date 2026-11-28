@@ -7,6 +7,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.TextViewCompat
 import app.olauncher.R
 import app.olauncher.data.AppCategory
+import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
 import app.olauncher.data.WebLink
 import app.olauncher.databinding.DialogWebLinkBinding
@@ -49,6 +50,9 @@ object WebLinkEditor {
                 if (isChecked) checked.add(category) else checked.remove(category)
             }
         }
+        sheet.hideFromBrowseCheck.isChecked = existing?.let {
+            prefs.isHiddenFromBrowse(AppModel.Link.packageFor(it.id))
+        } ?: false
 
         builder
             .setTitle(if (existing == null) R.string.add_web_link else R.string.edit_web_link)
@@ -79,6 +83,10 @@ object WebLinkEditor {
             val link = existing?.copy(label = label, url = url, categories = categories)
                 ?: WebLink(label = label, url = url, categories = categories)
             prefs.saveWebLink(link)
+            prefs.setHiddenFromBrowse(
+                AppModel.Link.packageFor(link.id),
+                sheet.hideFromBrowseCheck.isChecked,
+            )
             if (existing == null) context.showToast(context.getString(R.string.web_link_added, link.displayLabel))
             dialog.dismiss()
             onChanged()

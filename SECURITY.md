@@ -39,9 +39,9 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
   learned launch weights) is never included in a backup or device migration.
 - Smart ordering learns only from launches made inside the launcher (which
   groups, at which hours, and a decaying launch count per app to order apps
-  inside their groups) and stores its data — along with any apps hidden from
-  category browsing — in local app preferences; the system usage-stats API is
-  never used.
+  inside their groups) and stores its data — along with any apps or web links
+  hidden from category browsing — in local app preferences; the system
+  usage-stats API is never used.
 - The home-screen search bar keeps unsent text as a draft in the same local
   preferences (excluded from backups) until it is sent or cleared. Matching
   the text against app names happens in memory, against the app list shown
@@ -54,7 +54,8 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
   network request; from the hand-off on, the text is the browser's and the
   chosen engine's data, subject to their privacy terms.
 - Web links (websites the user adds to the drawer) are stored, with their
-  names and groups, in the same local preferences, excluded from backups.
+  names, groups, and optional hide-from-browse visibility state, in the same
+  local preferences, excluded from backups.
   Only `http` and `https` addresses are accepted, so a link can never carry
   a `javascript:`, `file:` or `intent:` URI. A tap opens the address with an
   `ACTION_VIEW` intent in the `BROWSABLE` category, aimed at the default

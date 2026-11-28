@@ -12,9 +12,11 @@ import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
 import app.olauncher.R
 import app.olauncher.data.AppCategory
+import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
 import app.olauncher.data.WebLink
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -98,6 +100,46 @@ class WebLinkSettingsTest {
 
         assertEquals(emptyList<WebLink>(), Prefs(app).webLinks)
         assertEquals(0, rows.childCount)
+    }
+
+    @Test
+    fun webLinkEditorCanHideAndUnhideALinkFromBrowse() {
+        val activity = openSettings()
+
+        activity.findViewById<View>(R.id.addWebLink).performClick()
+        idle()
+        val addDialog = ShadowDialog.getLatestDialog() as AlertDialog
+        addDialog.findViewById<EditText>(R.id.webLinkUrl)!!.setText("x.com")
+        addDialog.findViewById<EditText>(R.id.webLinkName)!!.setText("X Bookmark")
+        val hideBox = addDialog.findViewById<CheckBox>(R.id.hideFromBrowseCheck)!!
+        assertFalse(hideBox.isChecked)
+        hideBox.performClick()
+        addDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        val link = Prefs(app).webLinks.single()
+        val linkKey = AppModel.Link.packageFor(link.id)
+        assertTrue(Prefs(app).isHiddenFromBrowse(linkKey))
+        assertEquals(
+            activity.getString(R.string.hidden_count, 1),
+            activity.findViewById<TextView>(R.id.hiddenFromBrowse).text.toString(),
+        )
+
+        // Editing the link shows the checkbox ticked and allows unhiding it.
+        activity.findViewById<LinearLayout>(R.id.webLinkList).getChildAt(0).performClick()
+        idle()
+        val editDialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val editHideBox = editDialog.findViewById<CheckBox>(R.id.hideFromBrowseCheck)!!
+        assertTrue(editHideBox.isChecked)
+        editHideBox.performClick()
+        editDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        assertFalse(Prefs(app).isHiddenFromBrowse(linkKey))
+        assertEquals(
+            activity.getString(R.string.none),
+            activity.findViewById<TextView>(R.id.hiddenFromBrowse).text.toString(),
+        )
     }
 
     private fun groupBox(dialog: AlertDialog, category: AppCategory): CheckBox {
