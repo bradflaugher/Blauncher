@@ -59,6 +59,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private lateinit var viewModel: MainViewModel
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
+    private var pendingVisibilityEditor = false
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
         return binding.root
@@ -214,6 +215,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             }
         }
         binding.smartOrderSettings.pinnedGroups.setOnClickListener { showPinnedGroupsChooser() }
+        binding.smartOrderSettings.hiddenFromBrowse.setOnClickListener { showVisibilityEditor() }
         binding.webLinkSettings.addWebLink.setOnClickListener { editWebLink(null) }
 
         binding.textSizeMinus.setOnClickListener(this)
@@ -240,6 +242,15 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
         viewModel.refreshHome.observe(viewLifecycleOwner) {
             populatePasswordApp()
+        }
+        viewModel.appList.observe(viewLifecycleOwner) {
+            maybeOpenPendingVisibilityEditor()
+        }
+        viewModel.privateSpaceLocked.observe(viewLifecycleOwner) {
+            maybeOpenPendingVisibilityEditor()
+        }
+        viewModel.privateSpaceApps.observe(viewLifecycleOwner) {
+            maybeOpenPendingVisibilityEditor()
         }
     }
 
@@ -547,7 +558,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun editWebLink(link: WebLink?) {
         WebLinkEditor.show(requireContext(), prefs, link) {
             // The sheet can outlive this screen's views.
-            if (_binding != null) populateWebLinks()
+            if (_binding != null) {
+                populateWebLinks()
+                populateSmartOrdering()
+            }
             viewModel.getAppList()
         }
     }
@@ -561,6 +575,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             else -> getString(R.string.pinned_count, pinned.size)
         }
         pinnedGroups.describeAs(R.string.pinned_groups)
+        val hiddenCount = prefs.searchOnlyApps.size
+        hiddenFromBrowse.text = if (hiddenCount == 0) getString(R.string.none)
+        else getString(R.string.hidden_count, hiddenCount)
+        hiddenFromBrowse.describeAs(R.string.hidden_from_browse)
         refreshCategories.describeAs(R.string.app_groups)
         resetLearning.describeAs(R.string.usage_learning)
         // What the model would surface right now, past the pins,
@@ -625,6 +643,25 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             adapter.notifyDataSetChanged()
         }
         dialog.show()
+    }
+
+    private fun showVisibilityEditor() {
+        pendingVisibilityEditor = true
+        if (viewModel.appList.value == null) viewModel.getAppList()
+        else if (viewModel.privateSpaceLocked.value == null) viewModel.getPrivateSpaceAppList()
+        maybeOpenPendingVisibilityEditor()
+    }
+
+    private fun maybeOpenPendingVisibilityEditor() {
+        if (!pendingVisibilityEditor || _binding == null) return
+        val loadedApps = viewModel.appList.value ?: return
+        val locked = viewModel.privateSpaceLocked.value ?: return
+        val privateApps = if (!locked) viewModel.privateSpaceApps.value ?: return else emptyList()
+        pendingVisibilityEditor = false
+        VisibilityEditor.show(requireContext(), prefs, loadedApps + privateApps) {
+            if (_binding != null) populateSmartOrdering()
+            viewModel.getAppList()
+        }
     }
 
     private fun populateAlignment() {
@@ -701,6 +738,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onDestroyView() {
         super.onDestroyView()
+        pendingVisibilityEditor = false
         _binding = null
     }
 

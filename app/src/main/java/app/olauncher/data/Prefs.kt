@@ -35,6 +35,7 @@ class Prefs(context: Context) {
     private val CATEGORY_USAGE_DATA = "CATEGORY_USAGE_DATA"
     private val APP_USAGE_DATA = "APP_USAGE_DATA"
     private val WEB_LINKS = "WEB_LINKS"
+    private val SEARCH_ONLY_APPS = "SEARCH_ONLY_APPS"
     // Home button for recents feature disabled
     // private val HOME_BUTTON_SHOW_RECENTS = "HOME_BUTTON_SHOW_RECENTS"
 
@@ -257,6 +258,7 @@ class Prefs(context: Context) {
 
     fun removeWebLink(id: String) {
         webLinks = webLinks.filterNot { it.id == id }
+        setHiddenFromBrowse(AppModel.Link.packageFor(id), false)
     }
 
     var swipeLeftEnabled: Boolean
@@ -469,6 +471,32 @@ class Prefs(context: Context) {
 
     fun clearAppCategoryOverrides() = prefs.edit {
         prefs.all.keys.filter { it.startsWith(APP_CATEGORY_OVERRIDE_PREFIX) }.forEach(::remove)
+    }
+
+    /**
+     * Launchable items (keyed by [AppModel.identityKey]) hidden from the drawer's category list.
+     * Search always finds them, and deep links are untouched.
+     */
+    var searchOnlyApps: Set<String>
+        get() = prefs.getStringSet(SEARCH_ONLY_APPS, null)
+            ?.filterTo(mutableSetOf()) { it.isNotBlank() }
+            ?: emptySet()
+        set(value) {
+            val cleaned = value.filterTo(mutableSetOf()) { it.isNotBlank() }
+            prefs.edit {
+                if (cleaned.isEmpty()) remove(SEARCH_ONLY_APPS)
+                else putStringSet(SEARCH_ONLY_APPS, cleaned)
+            }
+        }
+
+    fun isHiddenFromBrowse(identityKey: String): Boolean =
+        identityKey.isNotBlank() && identityKey in searchOnlyApps
+
+    fun setHiddenFromBrowse(identityKey: String, hidden: Boolean) {
+        if (identityKey.isBlank()) return
+        val updated = searchOnlyApps.toMutableSet()
+        if (hidden) updated.add(identityKey) else updated.remove(identityKey)
+        searchOnlyApps = updated
     }
 
 }

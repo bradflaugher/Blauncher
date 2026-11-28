@@ -152,7 +152,7 @@
     <string name="faq_order_q">Why did the order of the groups change?</string>
     <string name="faq_order_a">Smart ordering follows the time of day and the apps you open. Pin groups or reset the learning in Settings → Smart ordering.</string>
     <string name="faq_fewer_apps_q">Can I see fewer apps?</string>
-    <string name="faq_fewer_apps_a">Your apps open as a short list of categories. Tap one to see its apps, or type a few letters to find any app at once.</string>
+    <string name="faq_fewer_apps_a">Your apps open as a short list of categories. To hide distracting apps from categories while keeping them in search, tap Hide from browse at the bottom of the drawer (or Settings → Smart ordering → Hidden from browse).</string>
     <string name="faq_online_q">Does Blauncher go online?</string>
     <string name="faq_online_a">No. It has no internet permission. A search opens in your browser, which does the searching.</string>
     <string name="faq_feedback_q">Found a bug, or have an idea?</string>
@@ -208,4 +208,29 @@
     <string name="edit">Edit</string>
     <string name="faq_web_links_q">Can I add websites?</string>
     <string name="faq_web_links_a">Yes. Type its address in the search bar and tap Add … as a web link, or tap Add a web link at the end of your categories (or in Settings → Web links). It is listed and searched like an app and opens in your browser. Long-press it to rename, regroup, edit or remove it.</string>
+    <!-- Search-only apps: hidden from category browsing, always reachable by searching. -->
+    <string name="hide_from_browse">Hide from browse</string>
+    <string name="hidden_from_browse">Hidden from browse</string>
+    <string name="hide_from_browse_summary">Tick apps to hide them from categories. Search always finds every app, and deep links keep working.</string>
+    <string name="hide_app_from_browse">Hide from categories (search-only)</string>
+    <string name="filter_apps_hint">Filter by app or category</string>
+    <string name="visibility_filter_all">All (%1$d)</string>
+    <string name="visibility_filter_hidden">Hidden (%1$d)</string>
+    <string name="hidden_count">%1$d hidden</string>
+    <string name="show_all">Show all</string>
+    <string name="no_hidden_apps">No hidden apps yet</string>
+    <string name="hidden_in_locked_profiles">Hidden apps are in a locked profile</string>
+    <string name="no_matching_apps">No matching apps</string>
+    <string name="all_apps_visible">All apps visible in browse</string>
+    <plurals name="apps_hidden_from_browse">
+        <item quantity="one">%1$d app hidden from browse</item>
+        <item quantity="other">%1$d apps hidden from browse</item>
+    </plurals>
+    <plurals name="manage_visibility_description">
+        <item quantity="one">Hide from browse, %1$d app hidden</item>
+        <item quantity="other">Hide from browse, %1$d apps hidden</item>
+    </plurals>
+    <string name="search_only_tag">search-only</string>
+    <string name="selected">Selected</string>
+    <string name="not_selected">Not selected</string>
 </resources>

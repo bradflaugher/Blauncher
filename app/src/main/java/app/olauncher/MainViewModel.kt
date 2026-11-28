@@ -22,6 +22,7 @@ import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isPrivateSpaceLocked
 import app.olauncher.helper.openWebLink
 import app.olauncher.helper.showToast
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 
@@ -104,7 +105,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveSwipeUpApp(appModel: AppModel) {
         val shortcut = appModel as? AppModel.PinnedShortcut
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.ManageVisibility -> return
             else -> {
                 prefs.appNameSwipeUp = appModel.appLabel
                 prefs.appPackageSwipeUp = appModel.appPackage
@@ -119,7 +120,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveSwipeApp(appModel: AppModel, isLeft: Boolean) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.ManageVisibility -> return
             is AppModel.App -> {
                 if (isLeft) {
                     prefs.appNameSwipeLeft = appModel.appLabel
@@ -258,16 +259,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         homeAppAlignment.value = prefs.homeAlignment
     }
 
+    private var privateSpaceRefreshJob: Job? = null
+
     fun getPrivateSpaceAppList() {
-        viewModelScope.launch {
+        privateSpaceRefreshJob?.cancel()
+        privateSpaceRefreshJob = viewModelScope.launch {
             val handle = getPrivateSpaceUserHandle(appContext)
             privateSpaceAvailable.value = handle != null
             if (handle != null) {
-                privateSpaceLocked.value = isPrivateSpaceLocked(appContext, handle)
-                privateSpaceApps.value = getPrivateSpaceApps(appContext, prefs)
+                val locked = isPrivateSpaceLocked(appContext, handle)
+                val apps = if (locked) emptyList() else getPrivateSpaceApps(appContext, prefs)
+                privateSpaceApps.value = apps
+                privateSpaceLocked.value = locked
             } else {
-                privateSpaceLocked.value = true
                 privateSpaceApps.value = emptyList()
+                privateSpaceLocked.value = true
             }
         }
     }

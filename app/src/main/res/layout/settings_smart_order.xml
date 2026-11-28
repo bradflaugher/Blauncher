@@ -45,6 +45,15 @@
         <TextView android:id="@+id/pinnedGroups" style="@style/TextSmallBold" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:ellipsize="end" android:gravity="end|center_vertical" android:maxLines="1" android:padding="8dp" />
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView style="@style/TextSmall" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingVertical="8dp" android:text="@string/hidden_from_browse" android:textColor="?attr/primaryColor" />
+        <TextView android:id="@+id/hiddenFromBrowse" style="@style/TextSmallBold" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_weight="1" android:ellipsize="end" android:gravity="end|center_vertical" android:maxLines="1" android:padding="8dp" />
+    </LinearLayout>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
