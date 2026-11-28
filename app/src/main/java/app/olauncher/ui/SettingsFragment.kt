@@ -243,11 +243,14 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.refreshHome.observe(viewLifecycleOwner) {
             populatePasswordApp()
         }
-        viewModel.appList.observe(viewLifecycleOwner) { apps ->
-            if (pendingVisibilityEditor && apps != null) {
-                pendingVisibilityEditor = false
-                openVisibilityEditor(apps)
-            }
+        viewModel.appList.observe(viewLifecycleOwner) {
+            maybeOpenPendingVisibilityEditor()
+        }
+        viewModel.privateSpaceLocked.observe(viewLifecycleOwner) {
+            maybeOpenPendingVisibilityEditor()
+        }
+        viewModel.privateSpaceApps.observe(viewLifecycleOwner) {
+            maybeOpenPendingVisibilityEditor()
         }
     }
 
@@ -640,23 +643,21 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun showVisibilityEditor() {
-        val loadedApps = viewModel.appList.value
-        if (loadedApps == null) {
-            pendingVisibilityEditor = true
-            viewModel.getAppList()
-            return
-        }
-        openVisibilityEditor(loadedApps)
+        pendingVisibilityEditor = true
+        if (viewModel.appList.value == null) viewModel.getAppList()
+        maybeOpenPendingVisibilityEditor()
     }
 
-    private fun openVisibilityEditor(loadedApps: List<app.olauncher.data.AppModel>) {
-        val apps = buildList {
-            addAll(loadedApps)
-            if (viewModel.privateSpaceLocked.value == false) {
-                viewModel.privateSpaceApps.value?.let(::addAll)
-            }
+    private fun maybeOpenPendingVisibilityEditor() {
+        if (!pendingVisibilityEditor || _binding == null) return
+        val loadedApps = viewModel.appList.value ?: return
+        val privateApps = if (viewModel.privateSpaceLocked.value == false) {
+            viewModel.privateSpaceApps.value ?: return
+        } else {
+            emptyList()
         }
-        VisibilityEditor.show(requireContext(), prefs, apps) {
+        pendingVisibilityEditor = false
+        VisibilityEditor.show(requireContext(), prefs, loadedApps + privateApps) {
             if (_binding != null) populateSmartOrdering()
             viewModel.getAppList()
         }
