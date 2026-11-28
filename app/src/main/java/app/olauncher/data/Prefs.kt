@@ -258,6 +258,7 @@ class Prefs(context: Context) {
 
     fun removeWebLink(id: String) {
         webLinks = webLinks.filterNot { it.id == id }
+        setHiddenFromBrowse(AppModel.Link.packageFor(id), false)
     }
 
     var swipeLeftEnabled: Boolean

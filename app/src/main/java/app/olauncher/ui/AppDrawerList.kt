@@ -169,7 +169,6 @@ class AppDrawerList(
             is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink, is AppModel.ManageVisibility -> {}
             is AppModel.Link -> {
                 prefs.removeWebLink(appModel.linkId)
-                prefs.setHiddenFromBrowse(appModel.identityKey, false)
                 context.showToast(context.getString(R.string.web_link_removed, appModel.appLabel))
             }
             is AppModel.PinnedShortcut -> {
