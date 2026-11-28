@@ -57,8 +57,14 @@ object VisibilityEditor {
         val existingHidden = prefs.searchOnlyApps
         // Preserve hidden keys only for profiles not currently loaded (e.g. locked Private Space);
         // keys for apps or web links missing from a loaded profile are stale and pruned on save.
-        val offscreenHidden = existingHidden
-            .filterTo(mutableSetOf()) { key -> key !in shownKeys && isUnavailableProfileKey(key, loadedUsers) }
+        // If no entries were loaded at all, preserve everything rather than wiping user choices.
+        val offscreenHidden = if (entries.isEmpty()) {
+            existingHidden.toMutableSet()
+        } else {
+            existingHidden.filterTo(mutableSetOf()) { key ->
+                key !in shownKeys && isUnavailableProfileKey(key, loadedUsers)
+            }
+        }
         val hidden = (existingHidden intersect shownKeys).toMutableSet()
 
         val builder = AlertDialog.Builder(context)

@@ -59,6 +59,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private lateinit var viewModel: MainViewModel
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
+    private var pendingVisibilityEditor = false
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
         return binding.root
@@ -241,6 +242,12 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
         viewModel.refreshHome.observe(viewLifecycleOwner) {
             populatePasswordApp()
+        }
+        viewModel.appList.observe(viewLifecycleOwner) { apps ->
+            if (pendingVisibilityEditor && apps != null) {
+                pendingVisibilityEditor = false
+                openVisibilityEditor(apps)
+            }
         }
     }
 
@@ -633,8 +640,18 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun showVisibilityEditor() {
+        val loadedApps = viewModel.appList.value
+        if (loadedApps == null) {
+            pendingVisibilityEditor = true
+            viewModel.getAppList()
+            return
+        }
+        openVisibilityEditor(loadedApps)
+    }
+
+    private fun openVisibilityEditor(loadedApps: List<app.olauncher.data.AppModel>) {
         val apps = buildList {
-            viewModel.appList.value?.let(::addAll)
+            addAll(loadedApps)
             if (viewModel.privateSpaceLocked.value == false) {
                 viewModel.privateSpaceApps.value?.let(::addAll)
             }
@@ -719,6 +736,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onDestroyView() {
         super.onDestroyView()
+        pendingVisibilityEditor = false
         _binding = null
     }
 

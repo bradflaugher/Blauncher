@@ -199,6 +199,22 @@ class SearchOnlyVisibilityTest {
         assertTrue(titleAfter.contentDescription.toString().contains(activity.getString(R.string.search_only_tag)))
     }
 
+    @Test
+    fun emptyAppListNeverPrunesStoredHiddenApps() {
+        val key = AppModel.identityKeyFor("com.twitter.android", Process.myUserHandle().toString(), null)
+        Prefs(app).searchOnlyApps = setOf(key)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+
+        VisibilityEditor.show(activity, Prefs(app), emptyList()) {}
+        idle()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        assertEquals(setOf(key), Prefs(app).searchOnlyApps)
+    }
+
     private fun makeApp(label: String, pkg: String, category: AppCategory): AppModel.App =
         AppModel.App(
             appLabel = label,
