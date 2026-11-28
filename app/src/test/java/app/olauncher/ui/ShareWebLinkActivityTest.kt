@@ -1,7 +1,9 @@
 package app.olauncher.ui
 
 import android.content.Intent
+import android.os.Bundle
 import android.os.Looper
+import android.text.SpannableString
 import android.widget.CheckBox
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
@@ -98,7 +100,7 @@ class ShareWebLinkActivityTest {
 
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "HTTPS://News.YCombinator.com")
+            putExtra(Intent.EXTRA_TEXT, "HTTPS://News.YCombinator.com/")
         }
         Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup()
         idle()
@@ -127,6 +129,39 @@ class ShareWebLinkActivityTest {
         assertEquals(app.getString(R.string.share_no_web_link), ShadowToast.getTextOfLatestToast())
         assertTrue(controller.get().isFinishing)
         assertFalse(Prefs(app).webLinks.isNotEmpty())
+    }
+
+    @Test
+    fun styledCharSequenceExtraTextIsAcceptedAndEditsSurviveRecreation() {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, SpannableString("https://example.com/article"))
+        }
+        val controller = Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup()
+        idle()
+
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        dialog.findViewById<EditText>(R.id.webLinkName)!!.setText("My Article")
+        dialog.findViewById<CheckBox>(R.id.hideFromBrowseCheck)!!.performClick()
+
+        val savedState = Bundle()
+        controller.saveInstanceState(savedState)
+        controller.destroy()
+
+        val recreated = Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent)
+            .setup(savedState)
+        idle()
+
+        val restoredDialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals("My Article", restoredDialog.findViewById<EditText>(R.id.webLinkName)!!.text.toString())
+        assertTrue(restoredDialog.findViewById<CheckBox>(R.id.hideFromBrowseCheck)!!.isChecked)
+        restoredDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        val saved = Prefs(app).webLinks.single()
+        assertEquals("My Article", saved.label)
+        assertTrue(Prefs(app).isHiddenFromBrowse(AppModel.Link.packageFor(saved.id)))
+        assertTrue(recreated.get().isFinishing)
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()

@@ -63,9 +63,11 @@ data class WebLink(
 
         private fun canonical(url: String): String {
             val uri = Uri.parse(url)
+            val path = uri.encodedPath.orEmpty().ifEmpty { "/" }
             return uri.buildUpon()
                 .scheme(uri.scheme?.lowercase())
                 .encodedAuthority(uri.encodedAuthority?.lowercase())
+                .encodedPath(path)
                 .build()
                 .toString()
         }
@@ -93,20 +95,33 @@ data class WebLink(
         }
 
         private fun trimTrailingUrlPunctuation(raw: String): String {
-            var s = raw
-            while (s.isNotEmpty()) {
-                val last = s.last()
+            var parens = 0
+            var brackets = 0
+            var braces = 0
+            for (ch in raw) {
+                when (ch) {
+                    '(' -> parens++
+                    ')' -> parens--
+                    '[' -> brackets++
+                    ']' -> brackets--
+                    '{' -> braces++
+                    '}' -> braces--
+                }
+            }
+            var end = raw.length
+            while (end > 0) {
+                val last = raw[end - 1]
                 val drop = when (last) {
                     '.', ',', ';', ':', '!', '?', '\'', '"' -> true
-                    ')' -> s.count { it == ')' } > s.count { it == '(' }
-                    ']' -> s.count { it == ']' } > s.count { it == '[' }
-                    '}' -> s.count { it == '}' } > s.count { it == '{' }
+                    ')' -> if (parens < 0) { parens++; true } else false
+                    ']' -> if (brackets < 0) { brackets++; true } else false
+                    '}' -> if (braces < 0) { braces++; true } else false
                     else -> false
                 }
                 if (!drop) break
-                s = s.dropLast(1)
+                end--
             }
-            return s
+            return if (end == raw.length) raw else raw.substring(0, end)
         }
 
         /**

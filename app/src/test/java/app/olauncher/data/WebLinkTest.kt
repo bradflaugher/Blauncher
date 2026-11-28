@@ -105,6 +105,7 @@ class WebLinkTest {
     @Test
     fun onlyTheSchemeAndHostIgnoreCase() {
         assertTrue(WebLink.sameAddress("https://Example.com/News", "HTTPS://example.COM/News"))
+        assertTrue(WebLink.sameAddress("https://example.com", "https://example.com/"))
         assertFalse(WebLink.sameAddress("https://example.com/News", "https://example.com/news"))
     }
 

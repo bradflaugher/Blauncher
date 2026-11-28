@@ -22,6 +22,19 @@ import app.olauncher.helper.showToast
  */
 object WebLinkEditor {
 
+    /** In-progress editor fields, for preserving user edits across activity recreation. */
+    data class Draft(
+        val url: String,
+        val label: String,
+        val categories: List<AppCategory>,
+        val hideFromBrowse: Boolean,
+    )
+
+    class Handle(
+        val dialog: AlertDialog,
+        val snapshot: () -> Draft,
+    )
+
     /** [address] fills in the address of a new link, as typed in the search bar or shared. */
     fun show(
         context: Context,
@@ -29,21 +42,27 @@ object WebLinkEditor {
         existing: WebLink? = null,
         address: String? = null,
         initialLabel: String? = null,
+        draft: Draft? = null,
         onDismiss: () -> Unit = {},
         onChanged: () -> Unit,
-    ): AlertDialog {
+    ): Handle {
         val builder = AlertDialog.Builder(context)
         // Inflate against the dialog's own theme so the sheet matches the dialog's colors.
         val inflater = LayoutInflater.from(builder.context)
         val sheet = DialogWebLinkBinding.inflate(inflater)
-        val checked = existing?.categories.orEmpty().toMutableSet()
+        val checked = (draft?.categories ?: existing?.categories.orEmpty()).toMutableSet()
 
-        existing?.let {
-            sheet.webLinkUrl.setText(it.url)
-            sheet.webLinkName.setText(it.label)
-        } ?: run {
-            address?.let(sheet.webLinkUrl::setText)
-            initialLabel?.takeIf { it.isNotBlank() }?.let(sheet.webLinkName::setText)
+        if (draft != null) {
+            sheet.webLinkUrl.setText(draft.url)
+            sheet.webLinkName.setText(draft.label)
+        } else {
+            existing?.let {
+                sheet.webLinkUrl.setText(it.url)
+                sheet.webLinkName.setText(it.label)
+            } ?: run {
+                address?.let(sheet.webLinkUrl::setText)
+                initialLabel?.takeIf { it.isNotBlank() }?.let(sheet.webLinkName::setText)
+            }
         }
         AppCategory.entries.forEach { category ->
             val row = ItemGroupChoiceBinding.inflate(inflater, sheet.webLinkGroups, true).root
@@ -55,7 +74,7 @@ object WebLinkEditor {
                 if (isChecked) checked.add(category) else checked.remove(category)
             }
         }
-        sheet.hideFromBrowseCheck.isChecked = existing?.let {
+        sheet.hideFromBrowseCheck.isChecked = draft?.hideFromBrowse ?: existing?.let {
             prefs.isHiddenFromBrowse(AppModel.Link.packageFor(it.id))
         } ?: false
 
@@ -97,6 +116,16 @@ object WebLinkEditor {
             dialog.dismiss()
             onChanged()
         }
-        return dialog
+        return Handle(
+            dialog = dialog,
+            snapshot = {
+                Draft(
+                    url = sheet.webLinkUrl.text.toString(),
+                    label = sheet.webLinkName.text.toString(),
+                    categories = AppCategory.entries.filter { it in checked },
+                    hideFromBrowse = sheet.hideFromBrowseCheck.isChecked,
+                )
+            },
+        )
     }
 }

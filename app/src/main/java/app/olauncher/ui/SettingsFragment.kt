@@ -97,6 +97,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         initObservers()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Refresh web links and hidden count in case ShareWebLinkActivity saved a link while paused.
+        populateWebLinks()
+        populateSmartOrdering()
+    }
+
     override fun onClick(view: View) {
         binding.appThemeSelectLayout.visibility = View.GONE
         binding.swipeDownSelectLayout.visibility = View.GONE
