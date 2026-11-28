@@ -61,14 +61,18 @@ feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
   Media, Tools, and more), each with a small colored glyph and its app count.
   Tap one to list its apps; opening another closes it, so the list always
   fits above the keyboard. Long-press an app to change its categories,
-  including several at once. To keep distracting apps out of your categories
-  without disabling them or breaking deep links, tap **Hide from browse** at
-  the bottom of the drawer (or **Settings → Smart ordering → Hidden from
-  browse**) to tick apps in bulk — hidden apps stay out of categories, while
-  searching still finds every app.
+  including several at once. To keep distracting apps or web links out of your
+  categories without disabling them or breaking deep links, tap **Hide from
+  browse** at the bottom of the drawer (or **Settings → Smart ordering →
+  Hidden from browse**) to tick items in bulk, or toggle **Hide from
+  categories (search-only)** directly in an app's Group sheet or a web link's
+  editor — hidden items stay out of categories, while searching still finds
+  everything.
 - **Websites, right beside your apps.** Type an address in the search bar
   and tap **Add … as a web link** (or use **Add a web link** at the end of
-  the categories, or Settings), give it a name and categories if you like. It is listed, searched (by
+  the categories, or Settings), give it a name and categories if you like (or
+  tick **Hide from categories (search-only)** to keep it as a searchable
+  bookmark). It is listed, searched (by
   name or address) and ordered just like an app, with no icon, and a tap
   opens it in your browser.
 - **An order that follows your day.** Groups shift with the time of day, news
