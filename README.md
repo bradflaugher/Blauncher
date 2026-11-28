@@ -68,9 +68,10 @@ feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
   categories (search-only)** directly in an app's Group sheet or a web link's
   editor — hidden items stay out of categories, while searching still finds
   everything.
-- **Websites, right beside your apps.** Type an address in the search bar
-  and tap **Add … as a web link** (or use **Add a web link** at the end of
-  the categories, or Settings), give it a name and categories if you like (or
+- **Websites, right beside your apps.** Share any link to Blauncher from
+  Android's Share menu (**Add a web link**), type an address in the search bar
+  and tap **Add … as a web link**, or use **Add a web link** at the end of
+  the categories (or Settings). Give it a name and categories if you like (or
   tick **Hide from categories (search-only)** to keep it as a searchable
   bookmark). It is listed, searched (by
   name or address) and ordered just like an app, with no icon, and a tap

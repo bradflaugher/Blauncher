@@ -63,9 +63,11 @@ data class WebLink(
 
         private fun canonical(url: String): String {
             val uri = Uri.parse(url)
+            val path = uri.encodedPath.orEmpty().ifEmpty { "/" }
             return uri.buildUpon()
                 .scheme(uri.scheme?.lowercase())
                 .encodedAuthority(uri.encodedAuthority?.lowercase())
+                .encodedPath(path)
                 .build()
                 .toString()
         }
@@ -73,6 +75,68 @@ data class WebLink(
         /** [url]'s host in lower case, without "www.", or "" when it has none. */
         fun host(url: String): String =
             Uri.parse(url).host.orEmpty().lowercase().removePrefix("www.")
+
+        private val SHARED_URL_PATTERN = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+        private const val MAX_LABEL_LENGTH = 30
+
+        /**
+         * Finds the first valid http(s) web address in shared [text] (a bare URL, or prose from a
+         * browser or app such as "Article title https://example.com/post"), or null when there is
+         * none. Non-web schemes (javascript:, file:, intent:) are refused via [normalizeUrl].
+         */
+        fun extractSharedUrl(text: String?): String? {
+            if (text.isNullOrBlank()) return null
+            normalizeUrl(text)?.let { return it }
+            for (match in SHARED_URL_PATTERN.findAll(text)) {
+                val cleaned = trimTrailingUrlPunctuation(match.value)
+                normalizeUrl(cleaned)?.let { return it }
+            }
+            return null
+        }
+
+        private fun trimTrailingUrlPunctuation(raw: String): String {
+            var parens = 0
+            var brackets = 0
+            var braces = 0
+            for (ch in raw) {
+                when (ch) {
+                    '(' -> parens++
+                    ')' -> parens--
+                    '[' -> brackets++
+                    ']' -> brackets--
+                    '{' -> braces++
+                    '}' -> braces--
+                }
+            }
+            var end = raw.length
+            while (end > 0) {
+                val last = raw[end - 1]
+                val drop = when (last) {
+                    '.', ',', '\'', '"' -> true
+                    ')' -> if (parens < 0) { parens++; true } else false
+                    ']' -> if (brackets < 0) { brackets++; true } else false
+                    '}' -> if (braces < 0) { braces++; true } else false
+                    else -> false
+                }
+                if (!drop) break
+                end--
+            }
+            return if (end == raw.length) raw else raw.substring(0, end)
+        }
+
+        /**
+         * Suggests a short editable name from a share intent's subject/title, ignoring values that
+         * just repeat the URL or look like a URL themselves.
+         */
+        fun suggestSharedLabel(subject: String?, sharedUrl: String): String {
+            val cleaned = subject.orEmpty().replace(Regex("\\s+"), " ").trim()
+            if (cleaned.isEmpty()) return ""
+            if (normalizeUrl(cleaned) != null) return ""
+            if (cleaned.equals(sharedUrl, ignoreCase = true) ||
+                cleaned.equals(shortAddress(sharedUrl), ignoreCase = true)
+            ) return ""
+            return cleaned.take(MAX_LABEL_LENGTH).trimEnd()
+        }
 
         fun toJson(links: List<WebLink>): String = JSONArray().apply {
             links.forEach { link ->
