@@ -263,11 +263,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val handle = getPrivateSpaceUserHandle(appContext)
             privateSpaceAvailable.value = handle != null
             if (handle != null) {
-                privateSpaceLocked.value = isPrivateSpaceLocked(appContext, handle)
-                privateSpaceApps.value = getPrivateSpaceApps(appContext, prefs)
+                val locked = isPrivateSpaceLocked(appContext, handle)
+                val apps = if (locked) emptyList() else getPrivateSpaceApps(appContext, prefs)
+                privateSpaceApps.value = apps
+                privateSpaceLocked.value = locked
             } else {
-                privateSpaceLocked.value = true
                 privateSpaceApps.value = emptyList()
+                privateSpaceLocked.value = true
             }
         }
     }

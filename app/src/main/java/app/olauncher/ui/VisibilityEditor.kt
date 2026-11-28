@@ -110,7 +110,7 @@ object VisibilityEditor {
                 sheet.filterHidden,
                 builder.context.getString(if (showHiddenOnly) R.string.selected else R.string.not_selected),
             )
-            sheet.showAllButton.isVisible = hidden.isNotEmpty()
+            sheet.showAllButton.isVisible = hidden.isNotEmpty() || offscreenHidden.isNotEmpty()
         }
 
         listAdapter = EntryAdapter(
@@ -138,6 +138,7 @@ object VisibilityEditor {
         }
         sheet.showAllButton.setOnClickListener {
             hidden.clear()
+            offscreenHidden.clear()
             updateList()
         }
         sheet.visibilityFilter.addTextChangedListener(object : TextWatcher {
