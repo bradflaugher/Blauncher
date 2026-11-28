@@ -47,6 +47,7 @@ class AppDrawerList(
     private var privateSpaceApps: List<AppModel>? = null
     private var privateSpaceLocked = true
     private var privateSpaceAvailable = false
+    private var pendingVisibilityEditor = false
 
     private val adapter = AppDrawerAdapter(
         Constants.FLAG_LAUNCH_APP,
@@ -128,6 +129,7 @@ class AppDrawerList(
 
     /** Back to the top with every category closed again, as each visit to the drawer starts. */
     fun reset() {
+        pendingVisibilityEditor = false
         adapter.collapseGroups()
         recyclerView.scrollToPosition(0)
     }
@@ -141,12 +143,25 @@ class AppDrawerList(
         }
         // Keeps whatever search text the list was last narrowed to.
         adapter.setAppList(combined, prefs.searchOnlyApps)
+        maybeOpenPendingVisibilityEditor()
     }
 
     private fun showVisibilityEditor() {
         if (!isActive()) return
+        pendingVisibilityEditor = true
+        if (appList == null) viewModel.getAppList()
+        else if (viewModel.privateSpaceLocked.value == null) viewModel.getPrivateSpaceAppList()
+        maybeOpenPendingVisibilityEditor()
+    }
+
+    private fun maybeOpenPendingVisibilityEditor() {
+        if (!pendingVisibilityEditor || !isActive()) return
+        val loadedApps = appList ?: return
+        val locked = viewModel.privateSpaceLocked.value ?: return
+        val privateApps = if (!locked) privateSpaceApps ?: return else emptyList()
+        pendingVisibilityEditor = false
         beforeDialog()
-        VisibilityEditor.show(context, prefs, adapter.appsList) { update() }
+        VisibilityEditor.show(context, prefs, loadedApps + privateApps) { update() }
     }
 
     private fun uninstall(appModel: AppModel) {

@@ -313,12 +313,7 @@ class AppDrawerAdapter(
         val visibleInBrowse = if (hiddenFromBrowse.isEmpty()) nonPadding else nonPadding.filterNot {
             it.isLaunchable() && it.identityKey in hiddenFromBrowse
         }
-        val hiddenCount = if (hiddenFromBrowse.isEmpty()) 0 else nonPadding
-            .asSequence()
-            .filter { it.isLaunchable() && it.identityKey in hiddenFromBrowse }
-            .map { it.identityKey }
-            .distinct()
-            .count()
+        val hiddenCount = hiddenFromBrowse.size
         return GroupSections.build(
             visibleInBrowse,
             expandedGroup,
