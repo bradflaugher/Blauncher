@@ -20,7 +20,7 @@ sealed class AppModel : Comparable<AppModel> {
             is App -> identityKeyFor(appPackage, user.toString(), null)
             is PinnedShortcut -> identityKeyFor(appPackage, user.toString(), shortcutId)
             is Link -> appPackage
-            is AddWebLink, is PrivateSpaceHeader, is GroupHeader -> ""
+            is AddWebLink, is ManageVisibility, is PrivateSpaceHeader, is GroupHeader -> ""
         }
 
     companion object {
@@ -83,6 +83,21 @@ sealed class AppModel : Comparable<AppModel> {
      */
     data class AddWebLink(
         val url: String? = null,
+        override val user: UserHandle = android.os.Process.myUserHandle(),
+    ) : AppModel() {
+        override val appLabel: String = ""
+        override val key: CollationKey? = null
+        override val appPackage: String = ""
+        override val isNew: Boolean = false
+        override val category: AppCategory? = null
+    }
+
+    /**
+     * The drawer's "Hide from browse" row at the end of the categories: opens the bulk visibility
+     * sheet so distracting apps can stay search-only. Never stored.
+     */
+    data class ManageVisibility(
+        val hiddenCount: Int = 0,
         override val user: UserHandle = android.os.Process.myUserHandle(),
     ) : AppModel() {
         override val appLabel: String = ""

@@ -214,6 +214,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             }
         }
         binding.smartOrderSettings.pinnedGroups.setOnClickListener { showPinnedGroupsChooser() }
+        binding.smartOrderSettings.hiddenFromBrowse.setOnClickListener { showVisibilityEditor() }
         binding.webLinkSettings.addWebLink.setOnClickListener { editWebLink(null) }
 
         binding.textSizeMinus.setOnClickListener(this)
@@ -561,6 +562,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             else -> getString(R.string.pinned_count, pinned.size)
         }
         pinnedGroups.describeAs(R.string.pinned_groups)
+        val hiddenCount = prefs.searchOnlyApps.size
+        hiddenFromBrowse.text = if (hiddenCount == 0) getString(R.string.none)
+        else getString(R.string.hidden_count, hiddenCount)
+        hiddenFromBrowse.describeAs(R.string.hidden_from_browse)
         refreshCategories.describeAs(R.string.app_groups)
         resetLearning.describeAs(R.string.usage_learning)
         // What the model would surface right now, past the pins,
@@ -625,6 +630,19 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             adapter.notifyDataSetChanged()
         }
         dialog.show()
+    }
+
+    private fun showVisibilityEditor() {
+        val apps = buildList {
+            viewModel.appList.value?.let(::addAll)
+            if (viewModel.privateSpaceLocked.value == false) {
+                viewModel.privateSpaceApps.value?.let(::addAll)
+            }
+        }
+        VisibilityEditor.show(requireContext(), prefs, apps) {
+            if (_binding != null) populateSmartOrdering()
+            viewModel.getAppList()
+        }
     }
 
     private fun populateAlignment() {

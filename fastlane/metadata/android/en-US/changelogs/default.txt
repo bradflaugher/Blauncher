@@ -1,1 +1,1 @@
-- Settings > Privacy now opens the privacy policy on Blauncher's own website, bradflaugher.github.io/Blauncher, which also has the screenshots, the gestures and the install steps.
+- Hide apps from browse (search-only): tap Hide from browse at the bottom of the drawer (or Settings > Smart ordering > Hidden from browse) to hide distracting apps from categories in bulk. Hidden apps stay out of categories while always showing up in search, and Android deep links keep working untouched.

@@ -385,9 +385,11 @@ class HomeSearchTest {
         val activity = openSheetWithApps("Maps" to AppCategory.TRAVEL)
 
         val rows = adapter(activity).appFilteredList.filterNot { it is AppModel.App && it.appLabel.isEmpty() }
-        assertEquals(AppModel.AddWebLink(), rows.last())
+        val addLinkIndex = rows.indexOfFirst { it is AppModel.AddWebLink }
+        assertTrue(addLinkIndex >= 0)
+        assertEquals(listOf(AppModel.AddWebLink(), AppModel.ManageVisibility(0)), rows.drop(addLinkIndex))
 
-        rowView(activity, rows.lastIndex).performClick()
+        rowView(activity, addLinkIndex).performClick()
         idle()
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
         assertEquals(activity.getString(R.string.add_web_link), shadowOf(dialog).title.toString())

@@ -91,6 +91,7 @@ class AppDrawerList(
                 WebLinkEditor.show(context, prefs, address = address) { viewModel.getAppList() }
             }
         },
+        manageVisibilityListener = ::showVisibilityEditor,
     )
 
     /** The rows on screen right now, in order; the trailing blank padding row is left out. */
@@ -139,12 +140,18 @@ class AppDrawerList(
             if (!privateSpaceLocked) privateSpaceApps?.let(combined::addAll)
         }
         // Keeps whatever search text the list was last narrowed to.
-        adapter.setAppList(combined)
+        adapter.setAppList(combined, prefs.searchOnlyApps)
+    }
+
+    private fun showVisibilityEditor() {
+        if (!isActive()) return
+        beforeDialog()
+        VisibilityEditor.show(context, prefs, adapter.appsList) { update() }
     }
 
     private fun uninstall(appModel: AppModel) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink -> {}
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink, is AppModel.ManageVisibility -> {}
             is AppModel.Link -> {
                 prefs.removeWebLink(appModel.linkId)
                 context.showToast(context.getString(R.string.web_link_removed, appModel.appLabel))
@@ -202,6 +209,8 @@ class AppDrawerList(
             }
         }
 
+        sheet.hideFromBrowseCheck.isChecked = prefs.isHiddenFromBrowse(appModel.identityKey)
+
         builder
             .setTitle(appModel.appLabel)
             .setView(sheet.root)
@@ -209,6 +218,7 @@ class AppDrawerList(
                 val keepAutomatic = manual == null && checked == automatic.toSet()
                 if (checked.isEmpty() || keepAutomatic) prefs.clearAppCategoryOverride(appModel.appPackage)
                 else prefs.setAppCategoryOverrides(appModel.appPackage, checked)
+                prefs.setHiddenFromBrowse(appModel.identityKey, sheet.hideFromBrowseCheck.isChecked)
                 dialog.dismiss()
                 viewModel.getAppList()
             }

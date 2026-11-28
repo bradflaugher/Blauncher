@@ -48,6 +48,7 @@ class AppDrawerAdapter(
     private val privateSpaceSettingsListener: () -> Unit = {},
     private val appMenuOpenedListener: () -> Unit = {},
     private val addWebLinkListener: (url: String?) -> Unit = {},
+    private val manageVisibilityListener: () -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK) {
 
     companion object {
@@ -55,6 +56,7 @@ class AppDrawerAdapter(
         const val VIEW_TYPE_PRIVATE_HEADER = 1
         const val VIEW_TYPE_GROUP_HEADER = 2
         const val VIEW_TYPE_ADD_WEB_LINK = 3
+        const val VIEW_TYPE_MANAGE_VISIBILITY = 4
 
         /** The app count beside a category's name: smaller, and faded to about two-thirds. */
         private const val COUNT_ALPHA_255 = 166
@@ -80,6 +82,8 @@ class AppDrawerAdapter(
 
                 oldItem is AppModel.AddWebLink && newItem is AppModel.AddWebLink -> true
 
+                oldItem is AppModel.ManageVisibility && newItem is AppModel.ManageVisibility -> true
+
                 oldItem is AppModel.GroupHeader && newItem is AppModel.GroupHeader ->
                     oldItem.sectionKey == newItem.sectionKey
 
@@ -96,6 +100,9 @@ class AppDrawerAdapter(
 
     /** Whether the list on screen (not the one being diffed in) holds search results. */
     private var showingSearchResults = false
+
+    /** Identity keys hidden from category browsing; search still lists every app. */
+    private var hiddenFromBrowse: Set<String> = emptySet()
 
     /**
      * The one category open in the drawer (see [GroupSections.key]), or null with all closed.
@@ -127,6 +134,7 @@ class AppDrawerAdapter(
             is AppModel.PrivateSpaceHeader -> VIEW_TYPE_PRIVATE_HEADER
             is AppModel.GroupHeader -> VIEW_TYPE_GROUP_HEADER
             is AppModel.AddWebLink -> VIEW_TYPE_ADD_WEB_LINK
+            is AppModel.ManageVisibility -> VIEW_TYPE_MANAGE_VISIBILITY
             else -> VIEW_TYPE_APP
         }
     }
@@ -142,6 +150,14 @@ class AppDrawerAdapter(
             )
 
             VIEW_TYPE_ADD_WEB_LINK -> AddWebLinkViewHolder(
+                AdapterGroupHeaderBinding.inflate(
+                    LayoutInflater.from(parent.context),
+                    parent,
+                    false
+                )
+            )
+
+            VIEW_TYPE_MANAGE_VISIBILITY -> ManageVisibilityViewHolder(
                 AdapterGroupHeaderBinding.inflate(
                     LayoutInflater.from(parent.context),
                     parent,
@@ -185,6 +201,12 @@ class AppDrawerAdapter(
                     if (appModel is AppModel.AddWebLink) holder.bind(appLabelGravity, appModel, addWebLinkListener)
                 }
 
+                is ManageVisibilityViewHolder -> {
+                    if (appModel is AppModel.ManageVisibility) {
+                        holder.bind(appLabelGravity, appModel, manageVisibilityListener)
+                    }
+                }
+
                 is GroupHeaderViewHolder -> {
                     if (appModel is AppModel.GroupHeader) {
                         holder.bind(appLabelGravity, appModel, ::toggleGroup)
@@ -196,6 +218,7 @@ class AppDrawerAdapter(
                     // Search results name their category with its glyph; under an open
                     // category's header the glyph would only repeat it.
                     showCategoryMarker = showingSearchResults,
+                    isHiddenFromBrowse = showingSearchResults && appModel.identityKey in hiddenFromBrowse,
                     appLabelGravity,
                     myUserHandle,
                     profileLabel(holder.itemView.context, appModel.user),
@@ -270,14 +293,25 @@ class AppDrawerAdapter(
 
     /**
      * The rows shown with an empty search: one header per category, the open one's apps under
-     * it (see [GroupSections]). Pickers list every app plainly. Search always covers every app.
+     * it (see [GroupSections]). Pickers list every app plainly. Search always covers every app,
+     * including ones hidden from browse via [hiddenFromBrowse].
      */
     private fun displayRows(): MutableList<AppModel> {
         if (flag != Constants.FLAG_LAUNCH_APP) return appsList
         // The blank row that pads the list's end belongs to no category.
         val padding = appsList.filter { it is AppModel.App && it.appPackage.isEmpty() }
+        val nonPadding = appsList - padding.toSet()
+        val visibleInBrowse = if (hiddenFromBrowse.isEmpty()) nonPadding else nonPadding.filterNot {
+            it.isLaunchable() && it.identityKey in hiddenFromBrowse
+        }
+        val hiddenCount = if (hiddenFromBrowse.isEmpty()) 0 else nonPadding
+            .asSequence()
+            .filter { it.isLaunchable() && it.identityKey in hiddenFromBrowse }
+            .map { it.identityKey }
+            .distinct()
+            .count()
         return GroupSections.build(
-            appsList - padding.toSet(),
+            visibleInBrowse,
             expandedGroup,
             describe = { row ->
                 GroupSections.Input(
@@ -288,9 +322,11 @@ class AppDrawerAdapter(
             },
             header = { h -> AppModel.GroupHeader(h.group, h.key, h.appCount, h.hasNewApp, h.expanded) },
         ).toMutableList().apply {
-            // "Add a web link" closes the categories, above Private Space.
+            // Drawer actions close the categories, above Private Space.
             val privateSpace = indexOfFirst { it is AppModel.PrivateSpaceHeader }
-            add(if (privateSpace < 0) size else privateSpace, AppModel.AddWebLink())
+            val insertAt = if (privateSpace < 0) size else privateSpace
+            add(insertAt, AppModel.AddWebLink())
+            add(insertAt + 1, AppModel.ManageVisibility(hiddenCount))
             addAll(padding)
         }
     }
@@ -308,10 +344,14 @@ class AppDrawerAdapter(
         is AppModel.Link -> appPackage
         is AppModel.PrivateSpaceHeader -> "private-space"
         is AppModel.AddWebLink -> "add-web-link"
+        is AppModel.ManageVisibility -> "manage-visibility"
         is AppModel.GroupHeader -> "group:$sectionKey"
     }
 
-    fun setAppList(appsList: MutableList<AppModel>) {
+    fun setAppList(
+        appsList: MutableList<AppModel>,
+        hiddenFromBrowse: Set<String> = this.hiddenFromBrowse,
+    ) {
         // Add empty app for bottom padding in recyclerview and assign to list
         appsList.add(
             AppModel.App(
@@ -324,6 +364,7 @@ class AppDrawerAdapter(
             )
         )
         this.appsList = appsList
+        this.hiddenFromBrowse = hiddenFromBrowse
         refresh()
     }
 
@@ -396,6 +437,48 @@ class AppDrawerAdapter(
             }
     }
 
+    /**
+     * "Hide from browse", drawn like a category action row with an eye-off glyph and faded.
+     * Shows how many apps are currently hidden when at least one is.
+     */
+    class ManageVisibilityViewHolder(private val binding: AdapterGroupHeaderBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(appLabelGravity: Int, row: AppModel.ManageVisibility, listener: () -> Unit) =
+            with(binding.groupTitle) {
+                gravity = appLabelGravity
+                val label = context.getString(R.string.hide_from_browse)
+                text = if (row.hiddenCount > 0) {
+                    val suffix = "  ${row.hiddenCount}"
+                    SpannableString(label + suffix).apply {
+                        val faded = textColors.defaultColor.let { (it and 0x00FFFFFF) or (COUNT_ALPHA_255 shl 24) }
+                        setSpan(ForegroundColorSpan(faded), label.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        setSpan(RelativeSizeSpan(COUNT_SIZE), label.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                } else {
+                    label
+                }
+                typeface = Typefaces.LIGHT
+                alpha = 0.65f
+                val glyphSize = (20 * resources.displayMetrics.density).toInt()
+                val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_visibility_off)?.mutate()
+                glyph?.setBounds(0, 0, glyphSize, glyphSize)
+                setCompoundDrawablesRelative(glyph, null, null, null)
+                TextViewCompat.setCompoundDrawableTintList(this, textColors)
+                contentDescription = if (row.hiddenCount > 0) {
+                    resources.getQuantityString(
+                        R.plurals.manage_visibility_description,
+                        row.hiddenCount,
+                        row.hiddenCount,
+                    )
+                } else {
+                    null
+                }
+                ViewCompat.setStateDescription(this, null)
+                setOnClickListener { listener() }
+            }
+    }
+
     class PrivateSpaceHeaderViewHolder(private val binding: AdapterPrivateSpaceHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
         fun bind(
@@ -425,6 +508,7 @@ class AppDrawerAdapter(
         fun bind(
             flag: Int,
             showCategoryMarker: Boolean,
+            isHiddenFromBrowse: Boolean,
             appLabelGravity: Int,
             myUserHandle: UserHandle,
             profileLabel: String?,
@@ -474,6 +558,7 @@ class AppDrawerAdapter(
             appTitle.contentDescription = listOfNotNull(
                 appModel.appLabel,
                 appModel.category?.displayName?.takeIf { showCategoryMarker },
+                context.getString(R.string.search_only_tag).takeIf { isHiddenFromBrowse },
                 context.getString(R.string.app_new).takeIf { appModel.isNew },
                 profileLabel?.takeIf { showProfileIndicator },
             ).joinToString(", ")

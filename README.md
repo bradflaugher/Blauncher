@@ -61,7 +61,11 @@ feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
   Media, Tools, and more), each with a small colored glyph and its app count.
   Tap one to list its apps; opening another closes it, so the list always
   fits above the keyboard. Long-press an app to change its categories,
-  including several at once.
+  including several at once. To keep distracting apps out of your categories
+  without disabling them or breaking deep links, tap **Hide from browse** at
+  the bottom of the drawer (or **Settings → Smart ordering → Hidden from
+  browse**) to tick apps in bulk — hidden apps stay out of categories, while
+  searching still finds every app.
 - **Websites, right beside your apps.** Type an address in the search bar
   and tap **Add … as a web link** (or use **Add a web link** at the end of
   the categories, or Settings), give it a name and categories if you like. It is listed, searched (by
