@@ -1,6 +1,7 @@
 package app.olauncher.ui
 
 import android.content.Context
+import android.content.pm.LauncherApps
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Process
@@ -56,15 +57,18 @@ object VisibilityEditor {
             .map { it.user.toString() }
             .toMutableSet()
             .apply { add(Process.myUserHandle().toString()) }
+        val hasShortcutHost = (context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps)
+            ?.hasShortcutHostPermission() == true
         val existingHidden = prefs.searchOnlyApps
-        // Preserve hidden keys only for profiles not currently loaded (e.g. locked Private Space);
+        // Preserve hidden keys only for profiles not currently loaded (e.g. locked Private Space),
+        // or pinned shortcuts when shortcut enumeration is unavailable;
         // keys for apps or web links missing from a loaded profile are stale and pruned on save.
         // If no entries were loaded at all, preserve everything rather than wiping user choices.
         val offscreenHidden = if (entries.isEmpty()) {
             existingHidden.toMutableSet()
         } else {
             existingHidden.filterTo(mutableSetOf()) { key ->
-                key !in shownKeys && isUnavailableProfileKey(key, loadedUsers)
+                key !in shownKeys && isUnavailableKey(key, loadedUsers, hasShortcutHost)
             }
         }
         val hidden = (existingHidden intersect shownKeys).toMutableSet()
@@ -172,12 +176,18 @@ object VisibilityEditor {
     }
 
     /**
-     * Identity keys for apps/shortcuts end with `|<UserHandle>`. If that profile is not in
-     * [loadedUsers] (for example, a locked Private Space), keep the key; otherwise it belongs to a
-     * loaded profile (or is a web link) and is stale if absent from the loaded list.
+     * Identity keys for apps/shortcuts end with `|<UserHandle>`. Keep a key when its profile is
+     * not in [loadedUsers] (for example, a locked Private Space), or when it is a pinned shortcut
+     * and shortcut host permission is unavailable; otherwise it belongs to a loaded profile (or is
+     * a web link) and is stale if absent from the loaded list.
      */
-    private fun isUnavailableProfileKey(identityKey: String, loadedUsers: Set<String>): Boolean {
+    private fun isUnavailableKey(
+        identityKey: String,
+        loadedUsers: Set<String>,
+        hasShortcutHost: Boolean,
+    ): Boolean {
         if (identityKey.startsWith(AppModel.Link.PACKAGE_PREFIX)) return false
+        if (!hasShortcutHost && identityKey.startsWith("shortcut:")) return true
         val sep = identityKey.lastIndexOf('|')
         if (sep < 0 || sep == identityKey.lastIndex) return false
         val userString = identityKey.substring(sep + 1)

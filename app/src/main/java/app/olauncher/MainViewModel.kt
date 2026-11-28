@@ -22,6 +22,7 @@ import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isPrivateSpaceLocked
 import app.olauncher.helper.openWebLink
 import app.olauncher.helper.showToast
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 
@@ -258,8 +259,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         homeAppAlignment.value = prefs.homeAlignment
     }
 
+    private var privateSpaceRefreshJob: Job? = null
+
     fun getPrivateSpaceAppList() {
-        viewModelScope.launch {
+        privateSpaceRefreshJob?.cancel()
+        privateSpaceRefreshJob = viewModelScope.launch {
             val handle = getPrivateSpaceUserHandle(appContext)
             privateSpaceAvailable.value = handle != null
             if (handle != null) {
