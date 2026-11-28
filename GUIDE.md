@@ -192,7 +192,10 @@ one:
 In the sheet that opens, type its address (a bare `example.com` is enough;
 `https://` is added for you), give it a name if you like (otherwise it
 shows the site's address), and tick the categories it belongs in (with none
-ticked it goes under Other). Only `http` and `https` addresses are accepted.
+ticked it goes under Other). You can also tick **Hide from categories
+(search-only)** to keep a bookmark out of category browsing while still
+finding it by name or address in search. Only `http` and `https` addresses
+are accepted.
 
 - A web link looks exactly like an app: no icon, listed under its
   categories, ordered by smart ordering, and found by search, by its **name
