@@ -3,6 +3,7 @@ package app.olauncher.ui
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.os.Process
 import android.text.Editable
 import android.text.Spannable
 import android.text.SpannableStringBuilder
@@ -47,9 +48,17 @@ object VisibilityEditor {
     ) {
         val entries = buildEntries(apps)
         val shownKeys = entries.mapTo(mutableSetOf()) { it.identityKey }
+        val loadedUsers = apps
+            .asSequence()
+            .filter { it.identityKey.isNotBlank() }
+            .map { it.user.toString() }
+            .toMutableSet()
+            .apply { add(Process.myUserHandle().toString()) }
         val existingHidden = prefs.searchOnlyApps
-        // Keep hidden keys for apps not currently loaded (e.g. locked Private Space).
-        val offscreenHidden = existingHidden - shownKeys
+        // Preserve hidden keys only for profiles not currently loaded (e.g. locked Private Space);
+        // keys for apps or web links missing from a loaded profile are stale and pruned on save.
+        val offscreenHidden = existingHidden
+            .filterTo(mutableSetOf()) { key -> key !in shownKeys && isUnavailableProfileKey(key, loadedUsers) }
         val hidden = (existingHidden intersect shownKeys).toMutableSet()
 
         val builder = AlertDialog.Builder(context)
@@ -142,7 +151,7 @@ object VisibilityEditor {
                 prefs.searchOnlyApps = updated
                 dialog.dismiss()
                 if (updated != existingHidden) {
-                    val count = hidden.size
+                    val count = updated.size
                     val message = if (count == 0) context.getString(R.string.all_apps_visible)
                     else context.resources.getQuantityString(R.plurals.apps_hidden_from_browse, count, count)
                     context.showToast(message)
@@ -151,6 +160,19 @@ object VisibilityEditor {
             }
             .setNegativeButton(R.string.close, null)
             .show()
+    }
+
+    /**
+     * Identity keys for apps/shortcuts end with `|<UserHandle>`. If that profile is not in
+     * [loadedUsers] (for example, a locked Private Space), keep the key; otherwise it belongs to a
+     * loaded profile (or is a web link) and is stale if absent from the loaded list.
+     */
+    private fun isUnavailableProfileKey(identityKey: String, loadedUsers: Set<String>): Boolean {
+        if (identityKey.startsWith(AppModel.Link.PACKAGE_PREFIX)) return false
+        val sep = identityKey.lastIndexOf('|')
+        if (sep < 0 || sep == identityKey.lastIndex) return false
+        val userString = identityKey.substring(sep + 1)
+        return userString !in loadedUsers
     }
 
     private fun buildEntries(apps: List<AppModel>): List<Entry> {

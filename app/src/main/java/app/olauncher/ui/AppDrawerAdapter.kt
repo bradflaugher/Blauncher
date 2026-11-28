@@ -104,6 +104,9 @@ class AppDrawerAdapter(
     /** Identity keys hidden from category browsing; search still lists every app. */
     private var hiddenFromBrowse: Set<String> = emptySet()
 
+    /** Set when [hiddenFromBrowse] changes so visible search rows rebind their TalkBack state. */
+    private var hiddenStateDirty = false
+
     /**
      * The one category open in the drawer (see [GroupSections.key]), or null with all closed.
      * Opening another closes it, so the list never outgrows the room above the keyboard. The
@@ -269,12 +272,18 @@ class AppDrawerAdapter(
             ).mapTo(mutableListOf()) { it.first }.apply { addWebLinkRow(query)?.let(::add) }
         }
         val searching = query.isNotEmpty()
+        val rebindNow = searching && showingSearchResults && hiddenStateDirty
+        if (rebindNow) hiddenStateDirty = false
         submitList(appFilteredList) {
-            if (showingSearchResults == searching) return@submitList
+            val modeChanged = showingSearchResults != searching
             showingSearchResults = searching
-            // A row listed in both modes is the same item to the diff and keeps its old look.
+            val rebindSearchHidden = searching && hiddenStateDirty
+            hiddenStateDirty = false
+            if (!modeChanged && !rebindSearchHidden) return@submitList
+            // A row listed in both modes (or whose hidden state changed) compares equal to the diff.
             notifyItemRangeChanged(0, itemCount)
         }
+        if (rebindNow) notifyItemRangeChanged(0, itemCount)
     }
 
     /**
@@ -364,7 +373,10 @@ class AppDrawerAdapter(
             )
         )
         this.appsList = appsList
-        this.hiddenFromBrowse = hiddenFromBrowse
+        if (this.hiddenFromBrowse != hiddenFromBrowse) {
+            this.hiddenFromBrowse = hiddenFromBrowse
+            hiddenStateDirty = true
+        }
         refresh()
     }
 

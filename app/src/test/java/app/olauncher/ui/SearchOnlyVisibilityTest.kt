@@ -30,6 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 import java.time.Duration
 
 /**
@@ -110,7 +111,9 @@ class SearchOnlyVisibilityTest {
         val facebook = makeApp("Facebook", "com.facebook.katana", AppCategory.COMMUNICATION)
         val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
         val offscreenKey = AppModel.identityKeyFor("com.private.hidden", "UserHandle{11}", null)
-        Prefs(app).searchOnlyApps = setOf(offscreenKey)
+        val staleKey = AppModel.identityKeyFor("com.uninstalled.app", Process.myUserHandle().toString(), null)
+        val staleLinkKey = AppModel.Link.packageFor("removed-link")
+        Prefs(app).searchOnlyApps = setOf(offscreenKey, staleKey, staleLinkKey)
 
         val activity = openSheetWithApps(twitter, facebook, signal)
 
@@ -143,8 +146,12 @@ class SearchOnlyVisibilityTest {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         idle()
 
-        // Both apps are now hidden AND offscreen Private Space key was preserved.
+        // Both apps are now hidden, stale main-profile/link keys were pruned, and locked-profile key was preserved.
         assertEquals(setOf(twitter.identityKey, facebook.identityKey, offscreenKey), Prefs(app).searchOnlyApps)
+        assertEquals(
+            activity.resources.getQuantityString(R.plurals.apps_hidden_from_browse, 3, 3),
+            ShadowToast.getTextOfLatestToast(),
+        )
         assertEquals(listOf("People 1"), headerSummaries(activity))
 
         // Both still show up when searched.
@@ -172,6 +179,24 @@ class SearchOnlyVisibilityTest {
 
         assertTrue(Prefs(app).searchOnlyApps.isEmpty())
         assertEquals(listOf("People 2"), headerSummaries(activity))
+    }
+
+    @Test
+    fun hidingFromSearchResultRebindsTalkBackDescription() {
+        val twitter = makeApp("X", "com.twitter.android", AppCategory.COMMUNICATION)
+        val activity = openSheetWithApps(twitter)
+
+        type(activity, "x")
+        val titleBefore = rowView(activity, 0).findViewById<TextView>(R.id.appTitle)
+        assertFalse(titleBefore.contentDescription.toString().contains(activity.getString(R.string.search_only_tag)))
+
+        // Simulate hiding while the search result stays on screen, then refreshing the list.
+        Prefs(app).setHiddenFromBrowse(twitter.identityKey, true)
+        ViewModelProvider(activity)[MainViewModel::class.java].appList.value = listOf(twitter)
+        idle()
+
+        val titleAfter = rowView(activity, 0).findViewById<TextView>(R.id.appTitle)
+        assertTrue(titleAfter.contentDescription.toString().contains(activity.getString(R.string.search_only_tag)))
     }
 
     private fun makeApp(label: String, pkg: String, category: AppCategory): AppModel.App =
