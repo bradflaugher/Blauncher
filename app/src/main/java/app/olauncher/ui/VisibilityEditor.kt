@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Process
+import android.os.UserHandle
 import android.text.Editable
 import android.text.Spannable
 import android.text.SpannableStringBuilder
@@ -24,6 +25,7 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogAppVisibilityBinding
 import app.olauncher.databinding.ItemVisibilityAppBinding
+import app.olauncher.helper.isPrivateSpaceProfile
 import app.olauncher.helper.showToast
 
 /**
@@ -37,7 +39,7 @@ object VisibilityEditor {
         val identityKey: String,
         val label: String,
         val primaryCategory: AppCategory?,
-        val categoryNames: String,
+        val subtitle: String,
     )
 
     fun show(
@@ -46,7 +48,7 @@ object VisibilityEditor {
         apps: List<AppModel>,
         onChanged: () -> Unit,
     ) {
-        val entries = buildEntries(apps)
+        val entries = buildEntries(context, apps)
         val shownKeys = entries.mapTo(mutableSetOf()) { it.identityKey }
         val loadedUsers = apps
             .asSequence()
@@ -81,7 +83,7 @@ object VisibilityEditor {
                 if (showHiddenOnly && entry.identityKey !in hidden) return@filter false
                 if (query.isEmpty()) return@filter true
                 entry.label.contains(query, ignoreCase = true) ||
-                    entry.categoryNames.contains(query, ignoreCase = true)
+                    entry.subtitle.contains(query, ignoreCase = true)
             }
             listAdapter.submit(visible)
 
@@ -181,7 +183,9 @@ object VisibilityEditor {
         return userString !in loadedUsers
     }
 
-    private fun buildEntries(apps: List<AppModel>): List<Entry> {
+    private fun buildEntries(context: Context, apps: List<AppModel>): List<Entry> {
+        val myUser = Process.myUserHandle()
+        val profileLabels = mutableMapOf<UserHandle, String>()
         val grouped = LinkedHashMap<String, MutableList<AppModel>>()
         apps.forEach { app ->
             val key = app.identityKey
@@ -192,13 +196,31 @@ object VisibilityEditor {
         return grouped.entries.map { (key, rows) ->
             val first = rows.first()
             val categories = rows.mapNotNull { it.category }.distinct()
+            val categoryNames = categories.joinToString(", ") { it.displayName }
+            val profileLabel = if (first.user == myUser) {
+                null
+            } else {
+                profileLabels.getOrPut(first.user) {
+                    context.getString(
+                        if (isPrivateSpaceProfile(context, first.user)) R.string.private_space
+                        else R.string.work_profile
+                    )
+                }
+            }
+            val subtitle = listOfNotNull(
+                categoryNames.takeIf { it.isNotEmpty() },
+                profileLabel,
+            ).joinToString(" · ")
             Entry(
                 identityKey = key,
                 label = first.appLabel,
                 primaryCategory = categories.firstOrNull(),
-                categoryNames = categories.joinToString(", ") { it.displayName },
+                subtitle = subtitle,
             )
-        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+        }.sortedWith(
+            compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) { it.label }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.subtitle }
+        )
     }
 
     private class EntryAdapter(
@@ -234,9 +256,9 @@ object VisibilityEditor {
                 isChecked = isHidden(entry.identityKey)
 
                 val title = SpannableStringBuilder(entry.label)
-                if (entry.categoryNames.isNotEmpty()) {
+                if (entry.subtitle.isNotEmpty()) {
                     val start = title.length
-                    title.append("  ·  ").append(entry.categoryNames)
+                    title.append("  ·  ").append(entry.subtitle)
                     val faded = textColors.defaultColor.let { (it and 0x00FFFFFF) or (153 shl 24) }
                     title.setSpan(ForegroundColorSpan(faded), start, title.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                     title.setSpan(RelativeSizeSpan(0.82f), start, title.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)

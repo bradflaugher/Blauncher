@@ -645,17 +645,15 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun showVisibilityEditor() {
         pendingVisibilityEditor = true
         if (viewModel.appList.value == null) viewModel.getAppList()
+        else if (viewModel.privateSpaceLocked.value == null) viewModel.getPrivateSpaceAppList()
         maybeOpenPendingVisibilityEditor()
     }
 
     private fun maybeOpenPendingVisibilityEditor() {
         if (!pendingVisibilityEditor || _binding == null) return
         val loadedApps = viewModel.appList.value ?: return
-        val privateApps = if (viewModel.privateSpaceLocked.value == false) {
-            viewModel.privateSpaceApps.value ?: return
-        } else {
-            emptyList()
-        }
+        val locked = viewModel.privateSpaceLocked.value ?: return
+        val privateApps = if (!locked) viewModel.privateSpaceApps.value ?: return else emptyList()
         pendingVisibilityEditor = false
         VisibilityEditor.show(requireContext(), prefs, loadedApps + privateApps) {
             if (_binding != null) populateSmartOrdering()
