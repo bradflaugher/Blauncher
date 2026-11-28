@@ -558,7 +558,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun editWebLink(link: WebLink?) {
         WebLinkEditor.show(requireContext(), prefs, link) {
             // The sheet can outlive this screen's views.
-            if (_binding != null) populateWebLinks()
+            if (_binding != null) {
+                populateWebLinks()
+                populateSmartOrdering()
+            }
             viewModel.getAppList()
         }
     }

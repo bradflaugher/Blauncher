@@ -95,13 +95,20 @@ object VisibilityEditor {
             sheet.visibilityList.isVisible = visible.isNotEmpty()
             if (visible.isEmpty()) {
                 sheet.visibilityEmpty.setText(
-                    if (showHiddenOnly && query.isEmpty()) R.string.no_hidden_apps
-                    else R.string.no_matching_apps
+                    when {
+                        showHiddenOnly && query.isEmpty() && offscreenHidden.isNotEmpty() ->
+                            R.string.hidden_in_locked_profiles
+                        showHiddenOnly && query.isEmpty() -> R.string.no_hidden_apps
+                        else -> R.string.no_matching_apps
+                    }
                 )
             }
 
             sheet.filterAll.text = builder.context.getString(R.string.visibility_filter_all, entries.size)
-            sheet.filterHidden.text = builder.context.getString(R.string.visibility_filter_hidden, hidden.size)
+            sheet.filterHidden.text = builder.context.getString(
+                R.string.visibility_filter_hidden,
+                hidden.size + offscreenHidden.size,
+            )
             sheet.filterAll.setTypeface(null, if (!showHiddenOnly) Typeface.BOLD else Typeface.NORMAL)
             sheet.filterHidden.setTypeface(null, if (showHiddenOnly) Typeface.BOLD else Typeface.NORMAL)
             sheet.filterAll.alpha = if (!showHiddenOnly) 1f else 0.6f

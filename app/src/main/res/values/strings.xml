@@ -219,6 +219,7 @@
     <string name="hidden_count">%1$d hidden</string>
     <string name="show_all">Show all</string>
     <string name="no_hidden_apps">No hidden apps yet</string>
+    <string name="hidden_in_locked_profiles">Hidden apps are in a locked profile</string>
     <string name="no_matching_apps">No matching apps</string>
     <string name="all_apps_visible">All apps visible in browse</string>
     <plurals name="apps_hidden_from_browse">
