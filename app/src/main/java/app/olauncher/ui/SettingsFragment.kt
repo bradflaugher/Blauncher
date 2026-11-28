@@ -99,9 +99,11 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onResume() {
         super.onResume()
-        // Refresh web links and hidden count in case ShareWebLinkActivity saved a link while paused.
+        // Refresh web links, hidden count, and the cached app list in case ShareWebLinkActivity
+        // saved a link while Settings was paused (for example, in split-screen).
         populateWebLinks()
         populateSmartOrdering()
+        viewModel.getAppList()
     }
 
     override fun onClick(view: View) {

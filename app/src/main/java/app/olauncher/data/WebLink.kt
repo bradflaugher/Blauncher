@@ -112,7 +112,7 @@ data class WebLink(
             while (end > 0) {
                 val last = raw[end - 1]
                 val drop = when (last) {
-                    '.', ',', ';', ':', '!', '?', '\'', '"' -> true
+                    '.', ',', '\'', '"' -> true
                     ')' -> if (parens < 0) { parens++; true } else false
                     ']' -> if (brackets < 0) { brackets++; true } else false
                     '}' -> if (braces < 0) { braces++; true } else false

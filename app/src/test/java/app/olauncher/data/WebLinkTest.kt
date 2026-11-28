@@ -118,7 +118,11 @@ class WebLinkTest {
         )
         assertEquals(
             "https://en.wikipedia.org/wiki/Chess_(game)",
-            WebLink.extractSharedUrl("See (https://en.wikipedia.org/wiki/Chess_(game))!"),
+            WebLink.extractSharedUrl("See (https://en.wikipedia.org/wiki/Chess_(game))."),
+        )
+        assertEquals(
+            "https://en.wikipedia.org/wiki/Yahoo!",
+            WebLink.extractSharedUrl("Read https://en.wikipedia.org/wiki/Yahoo!"),
         )
         assertNull(WebLink.extractSharedUrl("just some plain text"))
         assertNull(WebLink.extractSharedUrl("javascript:alert(1)"))
