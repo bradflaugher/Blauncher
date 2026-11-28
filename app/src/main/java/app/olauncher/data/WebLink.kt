@@ -74,6 +74,55 @@ data class WebLink(
         fun host(url: String): String =
             Uri.parse(url).host.orEmpty().lowercase().removePrefix("www.")
 
+        private val SHARED_URL_PATTERN = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+        private const val MAX_LABEL_LENGTH = 30
+
+        /**
+         * Finds the first valid http(s) web address in shared [text] (a bare URL, or prose from a
+         * browser or app such as "Article title https://example.com/post"), or null when there is
+         * none. Non-web schemes (javascript:, file:, intent:) are refused via [normalizeUrl].
+         */
+        fun extractSharedUrl(text: String?): String? {
+            if (text.isNullOrBlank()) return null
+            normalizeUrl(text)?.let { return it }
+            for (match in SHARED_URL_PATTERN.findAll(text)) {
+                val cleaned = trimTrailingUrlPunctuation(match.value)
+                normalizeUrl(cleaned)?.let { return it }
+            }
+            return null
+        }
+
+        private fun trimTrailingUrlPunctuation(raw: String): String {
+            var s = raw
+            while (s.isNotEmpty()) {
+                val last = s.last()
+                val drop = when (last) {
+                    '.', ',', ';', ':', '!', '?', '\'', '"' -> true
+                    ')' -> s.count { it == ')' } > s.count { it == '(' }
+                    ']' -> s.count { it == ']' } > s.count { it == '[' }
+                    '}' -> s.count { it == '}' } > s.count { it == '{' }
+                    else -> false
+                }
+                if (!drop) break
+                s = s.dropLast(1)
+            }
+            return s
+        }
+
+        /**
+         * Suggests a short editable name from a share intent's subject/title, ignoring values that
+         * just repeat the URL or look like a URL themselves.
+         */
+        fun suggestSharedLabel(subject: String?, sharedUrl: String): String {
+            val cleaned = subject.orEmpty().replace(Regex("\\s+"), " ").trim()
+            if (cleaned.isEmpty()) return ""
+            if (normalizeUrl(cleaned) != null) return ""
+            if (cleaned.equals(sharedUrl, ignoreCase = true) ||
+                cleaned.equals(shortAddress(sharedUrl), ignoreCase = true)
+            ) return ""
+            return cleaned.take(MAX_LABEL_LENGTH).trimEnd()
+        }
+
         fun toJson(links: List<WebLink>): String = JSONArray().apply {
             links.forEach { link ->
                 put(JSONObject().apply {

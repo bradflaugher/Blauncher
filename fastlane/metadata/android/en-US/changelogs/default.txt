@@ -1,1 +1,2 @@
-- Hide apps and web links from browse (search-only): tap Hide from browse at the bottom of the drawer (or Settings > Smart ordering > Hidden from browse) to hide distracting apps and bookmarks in bulk, or toggle Hide from categories (search-only) directly when adding or editing any app's groups or web link. Search always finds everything, and deep links keep working untouched.
+- Share URLs to Blauncher: share any web link from your browser or another app to "Add a web link" in Android's Share menu to open the web link editor pre-filled with the address and title.
+- Hide apps and web links from browse (search-only): hide distracting apps or bookmarks from categories in bulk or directly in their editor while keeping them searchable.

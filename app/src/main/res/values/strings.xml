@@ -202,12 +202,13 @@
     <string name="web_link_name_hint">Name (optional)</string>
     <string name="web_link_groups_summary">Tick the groups it belongs in. With none ticked it goes under Other.</string>
     <string name="web_link_invalid">Enter a web address, like example.com</string>
+    <string name="share_no_web_link">No web address found in shared text</string>
     <string name="web_link_added">Added %1$s</string>
     <string name="web_link_removed">Removed %1$s</string>
     <string name="remove">Remove</string>
     <string name="edit">Edit</string>
     <string name="faq_web_links_q">Can I add websites?</string>
-    <string name="faq_web_links_a">Yes. Type its address in the search bar and tap Add … as a web link, or tap Add a web link at the end of your categories (or in Settings → Web links). It is listed and searched like an app and opens in your browser. Long-press it to rename, regroup, edit or remove it.</string>
+    <string name="faq_web_links_a">Yes. Share a link to Blauncher from any browser or app, type its address in the search bar and tap Add … as a web link, or tap Add a web link at the end of your categories (or in Settings → Web links). It is listed and searched like an app and opens in your browser. Long-press it to rename, regroup, edit or remove it.</string>
     <!-- Search-only apps: hidden from category browsing, always reachable by searching. -->
     <string name="hide_from_browse">Hide from browse</string>
     <string name="hidden_from_browse">Hidden from browse</string>

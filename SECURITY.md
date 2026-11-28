@@ -60,7 +60,10 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
   a `javascript:`, `file:` or `intent:` URI. A tap opens the address with an
   `ACTION_VIEW` intent in the `BROWSABLE` category, aimed at the default
   browser when there is one; the launcher never fetches the page, its
-  title or its icon.
+  title or its icon. Sharing a URL to Blauncher via Android's Share menu
+  (`ACTION_SEND`, `text/plain`) extracts only an `http`/`https` address and
+  opens the web link editor for explicit confirmation — nothing is saved
+  until the user taps **Save**, and non-web text is rejected immediately.
 - **Send feedback**, **Share Blauncher** and **Rate Blauncher** in Settings
   are plain intents: an `ACTION_VIEW` of the GitHub new-issue page in the
   browser, the system share sheet (`ACTION_SEND`) with a fixed line and the

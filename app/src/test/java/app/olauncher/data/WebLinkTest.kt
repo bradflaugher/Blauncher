@@ -107,4 +107,35 @@ class WebLinkTest {
         assertTrue(WebLink.sameAddress("https://Example.com/News", "HTTPS://example.COM/News"))
         assertFalse(WebLink.sameAddress("https://example.com/News", "https://example.com/news"))
     }
+
+    @Test
+    fun extractsWebAddressFromSharedTextAndRejectsNonWebSchemes() {
+        assertEquals("https://news.ycombinator.com", WebLink.extractSharedUrl("https://news.ycombinator.com"))
+        assertEquals(
+            "https://example.com/post?a=1",
+            WebLink.extractSharedUrl("Great read: https://example.com/post?a=1."),
+        )
+        assertEquals(
+            "https://en.wikipedia.org/wiki/Chess_(game)",
+            WebLink.extractSharedUrl("See (https://en.wikipedia.org/wiki/Chess_(game))!"),
+        )
+        assertNull(WebLink.extractSharedUrl("just some plain text"))
+        assertNull(WebLink.extractSharedUrl("javascript:alert(1)"))
+        assertNull(WebLink.extractSharedUrl("file:///sdcard/a.html"))
+        assertNull(WebLink.extractSharedUrl("intent://example.com#Intent;end"))
+    }
+
+    @Test
+    fun suggestsShortLabelFromSharedSubjectUnlessItRepeatsUrl() {
+        assertEquals(
+            "Hacker News",
+            WebLink.suggestSharedLabel("  Hacker\n  News  ", "https://news.ycombinator.com"),
+        )
+        assertEquals(
+            30,
+            WebLink.suggestSharedLabel("A very long article title that exceeds thirty characters", "https://example.com").length,
+        )
+        assertEquals("", WebLink.suggestSharedLabel("https://news.ycombinator.com", "https://news.ycombinator.com"))
+        assertEquals("", WebLink.suggestSharedLabel("news.ycombinator.com", "https://news.ycombinator.com"))
+    }
 }

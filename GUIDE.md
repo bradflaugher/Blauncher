@@ -179,9 +179,14 @@ its name and how many apps it holds.
 
 ## Web links
 
-Websites can sit in the list with your apps. There are three ways to add
+Websites can sit in the list with your apps. There are four ways to add
 one:
 
+- **Share a link to Blauncher** from any browser or app via Android's Share
+  menu (**Add a web link**): the editor opens right over the app you were
+  using with the address (and page title, if provided) filled in; saving or
+  closing returns you where you were. If the link is already saved, it opens
+  for editing instead of making a duplicate.
 - **Type its address in the search bar** (`nytimes.com`). Under any
   matching apps a row offers **Add nytimes.com as a web link**; tap it and
   the address is already filled in. (Enter still searches the web with
@@ -280,9 +285,10 @@ The same answers are in **Settings → Help and FAQ**.
   To hide distracting apps from categories while keeping them in search, tap
   **Hide from browse** at the bottom of the drawer (or **Settings → Smart
   ordering → Hidden from browse**).
-- **Can I add websites?** Yes: type the address in the search bar and tap
-  **Add … as a web link**, or tap **Add a web link** at the end of your
-  categories (it is in Settings → Web links too). It is listed and searched like an app and opens in your browser.
+- **Can I add websites?** Yes: share a link to Blauncher from any browser or
+  app, type the address in the search bar and tap **Add … as a web link**, or
+  tap **Add a web link** at the end of your categories (it is in Settings → Web
+  links too). It is listed and searched like an app and opens in your browser.
   Long-press it to rename, regroup, edit or remove it.
 - **Does Blauncher go online?** No. It has no internet permission. A search
   opens in your browser, which does the searching.
