@@ -48,7 +48,7 @@ class AppDrawerAdapter(
     private val privateSpaceSettingsListener: () -> Unit = {},
     private val appMenuOpenedListener: () -> Unit = {},
     private val addWebLinkListener: (url: String?) -> Unit = {},
-    private val manageVisibilityListener: () -> Unit = {},
+    private val addAppListener: () -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK) {
 
     companion object {
@@ -56,7 +56,8 @@ class AppDrawerAdapter(
         const val VIEW_TYPE_PRIVATE_HEADER = 1
         const val VIEW_TYPE_GROUP_HEADER = 2
         const val VIEW_TYPE_ADD_WEB_LINK = 3
-        const val VIEW_TYPE_MANAGE_VISIBILITY = 4
+        const val VIEW_TYPE_ADD_APP = 4
+        const val VIEW_TYPE_PEEK_HIDDEN = 5
 
         /** The app count beside a category's name: smaller, and faded to about two-thirds. */
         private const val COUNT_ALPHA_255 = 166
@@ -82,7 +83,9 @@ class AppDrawerAdapter(
 
                 oldItem is AppModel.AddWebLink && newItem is AppModel.AddWebLink -> true
 
-                oldItem is AppModel.ManageVisibility && newItem is AppModel.ManageVisibility -> true
+                oldItem is AppModel.AddApp && newItem is AppModel.AddApp -> true
+
+                oldItem is AppModel.PeekHidden && newItem is AppModel.PeekHidden -> true
 
                 oldItem is AppModel.GroupHeader && newItem is AppModel.GroupHeader ->
                     oldItem.sectionKey == newItem.sectionKey
@@ -104,7 +107,10 @@ class AppDrawerAdapter(
     /** Identity keys hidden from category browsing; search still lists every app. */
     private var hiddenFromBrowse: Set<String> = emptySet()
 
-    /** Set when [hiddenFromBrowse] changes so visible search rows rebind their TalkBack state. */
+    /** Temporary one-visit peek that includes hidden apps in categories; resets when the drawer closes. */
+    private var peekingHidden = false
+
+    /** Set when [hiddenFromBrowse] or [peekingHidden] changes so visible rows rebind their TalkBack state. */
     private var hiddenStateDirty = false
 
     /**
@@ -137,7 +143,8 @@ class AppDrawerAdapter(
             is AppModel.PrivateSpaceHeader -> VIEW_TYPE_PRIVATE_HEADER
             is AppModel.GroupHeader -> VIEW_TYPE_GROUP_HEADER
             is AppModel.AddWebLink -> VIEW_TYPE_ADD_WEB_LINK
-            is AppModel.ManageVisibility -> VIEW_TYPE_MANAGE_VISIBILITY
+            is AppModel.AddApp -> VIEW_TYPE_ADD_APP
+            is AppModel.PeekHidden -> VIEW_TYPE_PEEK_HIDDEN
             else -> VIEW_TYPE_APP
         }
     }
@@ -160,7 +167,15 @@ class AppDrawerAdapter(
                 )
             )
 
-            VIEW_TYPE_MANAGE_VISIBILITY -> ManageVisibilityViewHolder(
+            VIEW_TYPE_ADD_APP -> AddAppViewHolder(
+                AdapterGroupHeaderBinding.inflate(
+                    LayoutInflater.from(parent.context),
+                    parent,
+                    false
+                )
+            )
+
+            VIEW_TYPE_PEEK_HIDDEN -> PeekHiddenViewHolder(
                 AdapterGroupHeaderBinding.inflate(
                     LayoutInflater.from(parent.context),
                     parent,
@@ -204,10 +219,12 @@ class AppDrawerAdapter(
                     if (appModel is AppModel.AddWebLink) holder.bind(appLabelGravity, appModel, addWebLinkListener)
                 }
 
-                is ManageVisibilityViewHolder -> {
-                    if (appModel is AppModel.ManageVisibility) {
-                        holder.bind(appLabelGravity, appModel, manageVisibilityListener)
-                    }
+                is AddAppViewHolder -> {
+                    if (appModel is AppModel.AddApp) holder.bind(appLabelGravity, addAppListener)
+                }
+
+                is PeekHiddenViewHolder -> {
+                    if (appModel is AppModel.PeekHidden) holder.bind(appLabelGravity, appModel, ::togglePeekHidden)
                 }
 
                 is GroupHeaderViewHolder -> {
@@ -221,7 +238,7 @@ class AppDrawerAdapter(
                     // Search results name their category with its glyph; under an open
                     // category's header the glyph would only repeat it.
                     showCategoryMarker = showingSearchResults,
-                    isHiddenFromBrowse = showingSearchResults && appModel.identityKey in hiddenFromBrowse,
+                    isHiddenFromBrowse = (showingSearchResults || peekingHidden) && appModel.identityKey in hiddenFromBrowse,
                     appLabelGravity,
                     myUserHandle,
                     profileLabel(holder.itemView.context, appModel.user),
@@ -251,10 +268,20 @@ class AppDrawerAdapter(
         refresh()
     }
 
-    /** Closes the open category, if any. */
+    /** Closes the open category and ends any temporary peek at hidden apps. */
     fun collapseGroups() {
-        if (expandedGroup == null) return
+        if (expandedGroup == null && !peekingHidden) return
         expandedGroup = null
+        if (peekingHidden) {
+            peekingHidden = false
+            hiddenStateDirty = true
+        }
+        refresh()
+    }
+
+    private fun togglePeekHidden() {
+        peekingHidden = !peekingHidden
+        hiddenStateDirty = true
         refresh()
     }
 
@@ -272,14 +299,14 @@ class AppDrawerAdapter(
             ).mapTo(mutableListOf()) { it.first }.apply { addWebLinkRow(query)?.let(::add) }
         }
         val searching = query.isNotEmpty()
-        val rebindNow = searching && showingSearchResults && hiddenStateDirty
+        val rebindNow = (searching || peekingHidden) && showingSearchResults == searching && hiddenStateDirty
         if (rebindNow) hiddenStateDirty = false
         submitList(appFilteredList) {
             val modeChanged = showingSearchResults != searching
             showingSearchResults = searching
-            val rebindSearchHidden = searching && hiddenStateDirty
+            val rebindHidden = (searching || peekingHidden) && hiddenStateDirty
             hiddenStateDirty = false
-            if (!modeChanged && !rebindSearchHidden) return@submitList
+            if (!modeChanged && !rebindHidden) return@submitList
             // A row listed in both modes (or whose hidden state changed) compares equal to the diff.
             notifyItemRangeChanged(0, itemCount)
         }
@@ -310,10 +337,15 @@ class AppDrawerAdapter(
         // The blank row that pads the list's end belongs to no category.
         val padding = appsList.filter { it is AppModel.App && it.appPackage.isEmpty() }
         val nonPadding = appsList - padding.toSet()
-        val visibleInBrowse = if (hiddenFromBrowse.isEmpty()) nonPadding else nonPadding.filterNot {
+        val visibleInBrowse = if (hiddenFromBrowse.isEmpty() || peekingHidden) nonPadding else nonPadding.filterNot {
             it.isLaunchable() && it.identityKey in hiddenFromBrowse
         }
-        val hiddenCount = hiddenFromBrowse.size
+        val hiddenCount = if (hiddenFromBrowse.isEmpty()) 0 else nonPadding.asSequence()
+            .filter { it.isLaunchable() && it.identityKey in hiddenFromBrowse }
+            .map { it.identityKey }
+            .distinct()
+            .count()
+        if (hiddenCount == 0 && peekingHidden) peekingHidden = false
         return GroupSections.build(
             visibleInBrowse,
             expandedGroup,
@@ -328,9 +360,10 @@ class AppDrawerAdapter(
         ).toMutableList().apply {
             // Drawer actions close the categories, above Private Space.
             val privateSpace = indexOfFirst { it is AppModel.PrivateSpaceHeader }
-            val insertAt = if (privateSpace < 0) size else privateSpace
-            add(insertAt, AppModel.AddWebLink())
-            add(insertAt + 1, AppModel.ManageVisibility(hiddenCount))
+            var insertAt = if (privateSpace < 0) size else privateSpace
+            add(insertAt++, AppModel.AddWebLink())
+            add(insertAt++, AppModel.AddApp())
+            if (hiddenCount > 0) add(insertAt, AppModel.PeekHidden(hiddenCount, showing = peekingHidden))
             addAll(padding)
         }
     }
@@ -348,7 +381,8 @@ class AppDrawerAdapter(
         is AppModel.Link -> appPackage
         is AppModel.PrivateSpaceHeader -> "private-space"
         is AppModel.AddWebLink -> "add-web-link"
-        is AppModel.ManageVisibility -> "manage-visibility"
+        is AppModel.AddApp -> "add-app"
+        is AppModel.PeekHidden -> "peek-hidden"
         is AppModel.GroupHeader -> "group:$sectionKey"
     }
 
@@ -445,17 +479,43 @@ class AppDrawerAdapter(
     }
 
     /**
-     * "Hide from browse", drawn like a category action row with an eye-off glyph and faded.
-     * Shows how many apps are currently hidden when at least one is.
+     * "Add an app", drawn like a category action row with a store glyph and faded; asks to open
+     * the user's app store (Play Store, Galaxy Store, F-Droid, etc.).
      */
-    class ManageVisibilityViewHolder(private val binding: AdapterGroupHeaderBinding) :
+    class AddAppViewHolder(private val binding: AdapterGroupHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(appLabelGravity: Int, row: AppModel.ManageVisibility, listener: () -> Unit) =
+        fun bind(appLabelGravity: Int, listener: () -> Unit) =
             with(binding.groupTitle) {
                 gravity = appLabelGravity
-                val label = context.getString(R.string.hide_from_browse)
-                text = if (row.hiddenCount > 0) {
+                text = context.getString(R.string.add_app)
+                typeface = Typefaces.LIGHT
+                alpha = 0.65f
+                val glyphSize = (20 * resources.displayMetrics.density).toInt()
+                val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_store)?.mutate()
+                glyph?.setBounds(0, 0, glyphSize, glyphSize)
+                setCompoundDrawablesRelative(glyph, null, null, null)
+                TextViewCompat.setCompoundDrawableTintList(this, textColors)
+                contentDescription = null
+                ViewCompat.setStateDescription(this, null)
+                setOnClickListener { listener() }
+            }
+    }
+
+    /**
+     * Temporary peek at hidden apps ("Show hidden apps" / "Hide hidden apps"), shown when at
+     * least one app in the drawer is hidden from browse. Resets when the drawer closes.
+     */
+    class PeekHiddenViewHolder(private val binding: AdapterGroupHeaderBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(appLabelGravity: Int, row: AppModel.PeekHidden, listener: () -> Unit) =
+            with(binding.groupTitle) {
+                gravity = appLabelGravity
+                val label = context.getString(
+                    if (row.showing) R.string.hide_hidden_apps else R.string.show_hidden_apps
+                )
+                text = if (!row.showing && row.hiddenCount > 0) {
                     val suffix = "  ${row.hiddenCount}"
                     SpannableString(label + suffix).apply {
                         val faded = textColors.defaultColor.let { (it and 0x00FFFFFF) or (COUNT_ALPHA_255 shl 24) }
@@ -468,13 +528,14 @@ class AppDrawerAdapter(
                 typeface = Typefaces.LIGHT
                 alpha = 0.65f
                 val glyphSize = (20 * resources.displayMetrics.density).toInt()
-                val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_visibility_off)?.mutate()
+                val iconRes = if (row.showing) R.drawable.ic_visibility_off else R.drawable.ic_visibility
+                val glyph = AppCompatResources.getDrawable(context, iconRes)?.mutate()
                 glyph?.setBounds(0, 0, glyphSize, glyphSize)
                 setCompoundDrawablesRelative(glyph, null, null, null)
                 TextViewCompat.setCompoundDrawableTintList(this, textColors)
-                contentDescription = if (row.hiddenCount > 0) {
+                contentDescription = if (!row.showing && row.hiddenCount > 0) {
                     resources.getQuantityString(
-                        R.plurals.manage_visibility_description,
+                        R.plurals.show_hidden_apps_description,
                         row.hiddenCount,
                         row.hiddenCount,
                     )

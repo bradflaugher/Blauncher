@@ -387,7 +387,7 @@ class HomeSearchTest {
         val rows = adapter(activity).appFilteredList.filterNot { it is AppModel.App && it.appLabel.isEmpty() }
         val addLinkIndex = rows.indexOfFirst { it is AppModel.AddWebLink }
         assertTrue(addLinkIndex >= 0)
-        assertEquals(listOf(AppModel.AddWebLink(), AppModel.ManageVisibility(0)), rows.drop(addLinkIndex))
+        assertEquals(listOf(AppModel.AddWebLink(), AppModel.AddApp()), rows.drop(addLinkIndex))
 
         rowView(activity, addLinkIndex).performClick()
         idle()

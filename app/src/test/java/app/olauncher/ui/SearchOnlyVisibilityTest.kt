@@ -1,5 +1,10 @@
 package app.olauncher.ui
 
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
@@ -11,6 +16,7 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
@@ -19,8 +25,10 @@ import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
+import app.olauncher.helper.findInstalledAppStores
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -106,7 +114,7 @@ class SearchOnlyVisibilityTest {
     }
 
     @Test
-    fun bulkEditorFromDrawerFooterHidesAndShowsMultipleApps() {
+    fun bulkEditorFromSettingsHidesAndShowsMultipleApps() {
         val twitter = makeApp("X", "com.twitter.android", AppCategory.COMMUNICATION)
         val facebook = makeApp("Facebook", "com.facebook.katana", AppCategory.COMMUNICATION)
         val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
@@ -115,11 +123,10 @@ class SearchOnlyVisibilityTest {
         val staleLinkKey = AppModel.Link.packageFor("removed-link")
         Prefs(app).searchOnlyApps = setOf(offscreenKey, staleKey, staleLinkKey)
 
-        val activity = openSheetWithApps(twitter, facebook, signal)
+        val activity = openSettingsWithApps(twitter, facebook, signal)
 
-        // Tap "Hide from browse" row at the bottom of the drawer.
-        val managePos = manageVisibilityPosition(activity)
-        rowView(activity, managePos).performClick()
+        // Open bulk visibility checkboxes from Settings -> Smart ordering -> Hidden from browse.
+        activity.findViewById<View>(R.id.hiddenFromBrowse).performClick()
         idle()
 
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
@@ -152,11 +159,10 @@ class SearchOnlyVisibilityTest {
             activity.resources.getQuantityString(R.plurals.apps_hidden_from_browse, 3, 3),
             ShadowToast.getTextOfLatestToast(),
         )
-        assertEquals(listOf("People 1"), headerSummaries(activity))
-
-        // Both still show up when searched.
-        type(activity, "face")
-        assertEquals(listOf("Facebook"), listedAppLabels(activity))
+        assertEquals(
+            activity.getString(R.string.hidden_count, 3),
+            activity.findViewById<TextView>(R.id.hiddenFromBrowse).text.toString(),
+        )
     }
 
     @Test
@@ -165,8 +171,8 @@ class SearchOnlyVisibilityTest {
         val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
         Prefs(app).searchOnlyApps = setOf(twitter.identityKey)
 
-        val activity = openSheetWithApps(twitter, signal)
-        rowView(activity, manageVisibilityPosition(activity)).performClick()
+        val activity = openSettingsWithApps(twitter, signal)
+        activity.findViewById<View>(R.id.hiddenFromBrowse).performClick()
         idle()
 
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
@@ -178,7 +184,100 @@ class SearchOnlyVisibilityTest {
         idle()
 
         assertTrue(Prefs(app).searchOnlyApps.isEmpty())
-        assertEquals(listOf("People 2"), headerSummaries(activity))
+        assertEquals(
+            activity.getString(R.string.none),
+            activity.findViewById<TextView>(R.id.hiddenFromBrowse).text.toString(),
+        )
+    }
+
+    @Test
+    fun drawerPeekTemporarilyShowsHiddenAppsAndResetsWhenDrawerCloses() {
+        val twitter = makeApp("X", "com.twitter.android", AppCategory.COMMUNICATION)
+        val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
+        val reddit = makeApp("Reddit", "com.reddit.frontpage", AppCategory.NEWS)
+        Prefs(app).searchOnlyApps = setOf(twitter.identityKey, reddit.identityKey)
+
+        val activity = openSheetWithApps(twitter, signal, reddit)
+
+        // Initially hidden apps are excluded, and the drawer shows the peek row with count 2.
+        assertEquals(listOf("People 1"), headerSummaries(activity))
+        val peekPos = peekHiddenPosition(activity)
+        assertTrue(peekPos >= 0)
+        assertEquals(AppModel.PeekHidden(hiddenCount = 2, showing = false), drawerAdapter(activity).appFilteredList[peekPos])
+
+        // Tapping "Show hidden apps" populates the full list temporarily.
+        rowView(activity, peekPos).performClick()
+        idle()
+        assertEquals(listOf("News 1", "People 2"), headerSummaries(activity).sorted())
+        val hidePos = peekHiddenPosition(activity)
+        assertEquals(AppModel.PeekHidden(hiddenCount = 2, showing = true), drawerAdapter(activity).appFilteredList[hidePos])
+
+        // Closing the drawer ends the temporary peek so hidden apps are hidden again next visit.
+        activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+        assertEquals(listOf("People 1"), headerSummaries(activity))
+        assertEquals(
+            AppModel.PeekHidden(hiddenCount = 2, showing = false),
+            drawerAdapter(activity).appFilteredList[peekHiddenPosition(activity)],
+        )
+    }
+
+    @Test
+    fun drawerHidesPeekRowWhenNothingIsHidden() {
+        val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
+        val activity = openSheetWithApps(signal)
+
+        assertEquals(-1, peekHiddenPosition(activity))
+        assertTrue(addAppPosition(activity) >= 0)
+    }
+
+    @Test
+    fun addAppPromptsToOpenStoreWithPlayStoreFirst() {
+        installMarketStore("org.fdroid.fdroid", "F-Droid")
+        installMarketStore("com.android.vending", "Google Play Store")
+        installMarketStore("com.sec.android.app.samsungapps", "Galaxy Store")
+
+        val stores = findInstalledAppStores(app)
+        assertEquals(
+            listOf("com.android.vending", "com.sec.android.app.samsungapps", "org.fdroid.fdroid"),
+            stores.map { it.packageName },
+        )
+
+        val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
+        val activity = openSheetWithApps(signal)
+        rowView(activity, addAppPosition(activity)).performClick()
+        idle()
+
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.isShowing)
+        assertEquals(activity.getString(R.string.open_app_store_choose), dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.text?.toString())
+
+        // Pick the first option (Google Play Store) and verify its launch intent starts.
+        dialog.listView.performItemClick(dialog.listView.getChildAt(0), 0, 0)
+        idle()
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals("com.android.vending", started.`package`)
+    }
+
+    @Test
+    fun addAppPromptsSingleStoreConfirmation() {
+        installMarketStore("org.fdroid.fdroid", "F-Droid")
+
+        val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
+        val activity = openSheetWithApps(signal)
+        rowView(activity, addAppPosition(activity)).performClick()
+        idle()
+
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.isShowing)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals("org.fdroid.fdroid", started.`package`)
     }
 
     @Test
@@ -254,8 +353,50 @@ class SearchOnlyVisibilityTest {
             it is AppModel.GroupHeader && it.group == category
         }
 
-    private fun manageVisibilityPosition(activity: MainActivity): Int =
-        drawerAdapter(activity).appFilteredList.indexOfFirst { it is AppModel.ManageVisibility }
+    private fun openSettingsWithApps(vararg apps: AppModel): MainActivity {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+        navHost.navController.navigate(R.id.action_mainFragment_to_settingsFragment)
+        idle()
+        val vm = ViewModelProvider(activity)[MainViewModel::class.java]
+        vm.appList.value = apps.toList()
+        vm.privateSpaceLocked.value = true
+        idle()
+        return activity
+    }
+
+    private fun installMarketStore(pkg: String, label: String) {
+        val spm = shadowOf(app.packageManager)
+        val component = android.content.ComponentName(pkg, "$pkg.MainActivity")
+        spm.addActivityIfNotPresent(component)
+        val appInfo = ApplicationInfo().apply {
+            packageName = pkg
+            nonLocalizedLabel = label
+        }
+        val actInfo = ActivityInfo().apply {
+            packageName = pkg
+            name = component.className
+            applicationInfo = appInfo
+            nonLocalizedLabel = label
+            exported = true
+        }
+        spm.addOrUpdateActivity(actInfo)
+        spm.addIntentFilterForActivity(
+            component,
+            IntentFilter(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_APP_MARKET)
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                addCategory(Intent.CATEGORY_DEFAULT)
+            },
+        )
+    }
+
+    private fun peekHiddenPosition(activity: MainActivity): Int =
+        drawerAdapter(activity).appFilteredList.indexOfFirst { it is AppModel.PeekHidden }
+
+    private fun addAppPosition(activity: MainActivity): Int =
+        drawerAdapter(activity).appFilteredList.indexOfFirst { it is AppModel.AddApp }
 
     private fun listedAppLabels(activity: MainActivity): List<String> =
         drawerAdapter(activity).appFilteredList

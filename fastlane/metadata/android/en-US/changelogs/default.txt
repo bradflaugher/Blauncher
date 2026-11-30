@@ -1,2 +1,3 @@
-- Share URLs to Blauncher: share any web link from your browser or another app to "Add a web link" in Android's Share menu to open the web link editor pre-filled with the address and title.
-- Hide apps and web links from browse (search-only): hide distracting apps or bookmarks from categories in bulk or directly in their editor while keeping them searchable.
+- Drawer actions: Add an app (opens your app store — Play Store, Galaxy Store, F-Droid, etc.) and a temporary Show hidden apps peek that resets when the drawer closes.
+- Manage hidden apps in bulk from Settings -> Smart ordering -> Hidden from browse.
+- Share URLs to Blauncher: share any web link from your browser or another app to "Add a web link" in Android's Share menu.

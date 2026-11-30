@@ -62,12 +62,14 @@ feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
   Tap one to list its apps; opening another closes it, so the list always
   fits above the keyboard. Long-press an app to change its categories,
   including several at once. To keep distracting apps or web links out of your
-  categories without disabling them or breaking deep links, tap **Hide from
-  browse** at the bottom of the drawer (or **Settings → Smart ordering →
-  Hidden from browse**) to tick items in bulk, or toggle **Hide from
-  categories (search-only)** directly in an app's Group sheet or a web link's
-  editor — hidden items stay out of categories, while searching still finds
-  everything.
+  categories without disabling them or breaking deep links, open **Settings →
+  Smart ordering → Hidden from browse** to tick items in bulk, or toggle
+  **Hide from categories (search-only)** directly in an app's Group sheet or a
+  web link's editor — hidden items stay out of categories, while searching
+  still finds everything and **Show hidden apps** at the bottom of the drawer
+  gives you a temporary one-visit peek at the full list. **Add an app** sits
+  beside **Add a web link** at the bottom of the drawer and asks to open your
+  app store (Google Play Store, Galaxy Store, F-Droid, etc.).
 - **Websites, right beside your apps.** Share any link to Blauncher from
   Android's Share menu (**Add a web link**), type an address in the search bar
   and tap **Add … as a web link**, or use **Add a web link** at the end of

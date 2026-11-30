@@ -17,8 +17,10 @@ import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogAppGroupsBinding
 import app.olauncher.databinding.ItemGroupChoiceBinding
 import app.olauncher.helper.deletePinnedShortcut
+import app.olauncher.helper.findInstalledAppStores
 import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.openAppInfo
+import app.olauncher.helper.openAppStore
 import app.olauncher.helper.showToast
 import app.olauncher.helper.uninstall
 
@@ -47,7 +49,6 @@ class AppDrawerList(
     private var privateSpaceApps: List<AppModel>? = null
     private var privateSpaceLocked = true
     private var privateSpaceAvailable = false
-    private var pendingVisibilityEditor = false
 
     private val adapter = AppDrawerAdapter(
         Constants.FLAG_LAUNCH_APP,
@@ -92,7 +93,7 @@ class AppDrawerList(
                 WebLinkEditor.show(context, prefs, address = address) { viewModel.getAppList() }
             }
         },
-        manageVisibilityListener = ::showVisibilityEditor,
+        addAppListener = ::showAddAppPrompt,
     )
 
     /** The rows on screen right now, in order; the trailing blank padding row is left out. */
@@ -127,9 +128,8 @@ class AppDrawerList(
         adapter.search(text)
     }
 
-    /** Back to the top with every category closed again, as each visit to the drawer starts. */
+    /** Back to the top with every category closed and any hidden-apps peek ended. */
     fun reset() {
-        pendingVisibilityEditor = false
         adapter.collapseGroups()
         recyclerView.scrollToPosition(0)
     }
@@ -143,30 +143,49 @@ class AppDrawerList(
         }
         // Keeps whatever search text the list was last narrowed to.
         adapter.setAppList(combined, prefs.searchOnlyApps)
-        maybeOpenPendingVisibilityEditor()
     }
 
-    private fun showVisibilityEditor() {
+    private fun showAddAppPrompt() {
         if (!isActive()) return
-        pendingVisibilityEditor = true
-        if (appList == null) viewModel.getAppList()
-        else if (viewModel.privateSpaceLocked.value == null) viewModel.getPrivateSpaceAppList()
-        maybeOpenPendingVisibilityEditor()
-    }
-
-    private fun maybeOpenPendingVisibilityEditor() {
-        if (!pendingVisibilityEditor || !isActive()) return
-        val loadedApps = appList ?: return
-        val locked = viewModel.privateSpaceLocked.value ?: return
-        val privateApps = if (!locked) privateSpaceApps ?: return else emptyList()
-        pendingVisibilityEditor = false
         beforeDialog()
-        VisibilityEditor.show(context, prefs, loadedApps + privateApps) { update() }
+        val stores = findInstalledAppStores(context)
+        when {
+            stores.size == 1 -> {
+                val store = stores.first()
+                AlertDialog.Builder(context)
+                    .setTitle(R.string.add_app)
+                    .setMessage(context.getString(R.string.open_app_store_confirm, store.label))
+                    .setPositiveButton(R.string.open) { _, _ ->
+                        if (openAppStore(context, store.packageName)) onLeave()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            stores.size > 1 -> {
+                AlertDialog.Builder(context)
+                    .setTitle(R.string.open_app_store_choose)
+                    .setItems(stores.map { it.label }.toTypedArray()) { _, which ->
+                        if (openAppStore(context, stores[which].packageName)) onLeave()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            else -> {
+                AlertDialog.Builder(context)
+                    .setTitle(R.string.add_app)
+                    .setMessage(R.string.open_default_app_store_confirm)
+                    .setPositiveButton(R.string.open) { _, _ ->
+                        if (openAppStore(context, null)) onLeave()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
     }
 
     private fun uninstall(appModel: AppModel) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink, is AppModel.ManageVisibility -> {}
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink, is AppModel.AddApp, is AppModel.PeekHidden -> {}
             is AppModel.Link -> {
                 prefs.removeWebLink(appModel.linkId)
                 context.showToast(context.getString(R.string.web_link_removed, appModel.appLabel))

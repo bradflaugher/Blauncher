@@ -31,8 +31,9 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
 
 - The app requests no `INTERNET` permission; nothing is sent off the device.
 - The app does not hold `QUERY_ALL_PACKAGES`. It sees only launchable apps
-  (what the drawer lists), the home app, and the default browser and
-  web-search handler, declared as `<queries>` in the manifest.
+  (what the drawer lists), the home app, installed app stores
+  (`CATEGORY_APP_MARKET`), and the default browser and web-search handler,
+  declared as `<queries>` in the manifest.
 - Backups are off: `android:allowBackup="false"`, and the data-extraction
   rules exclude every domain from both cloud backup and device-to-device
   transfer (which ignores `allowBackup`), so app data (including locally

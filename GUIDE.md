@@ -159,12 +159,20 @@ its name and how many apps it holds.
     **Hide from categories (search-only)** to keep the app out of category
     browsing, then **Save**. **Automatic** clears your group picks and lets
     the launcher decide again.
-- **Hide from browse** (at the bottom of the categories, and in **Settings →
-  Smart ordering → Hidden from browse**) opens a bulk editor where you can
-  filter by app or category, switch between **All** and **Hidden**, and tick
-  any apps you want to hide from category browsing. Hidden apps stay out of
-  categories (and empty categories disappear), while searching still finds
-  every app and deep links keep working untouched.
+- **Drawer actions** at the bottom of the categories (above Private Space):
+  - **Add a web link** opens the web link editor.
+  - **Add an app** asks to open your app store (starting with Google Play
+    Store, or letting you choose among installed stores like Galaxy Store or
+    F-Droid).
+  - **Show hidden apps** (shown whenever at least one app is hidden from
+    browse) temporarily reveals hidden apps in your categories for this visit
+    and switches to **Hide hidden apps**; closing the drawer or launching an
+    app hides them again automatically.
+- To choose which apps are hidden from category browsing in bulk, open
+  **Settings → Smart ordering → Hidden from browse** to filter by app or
+  category, switch between **All** and **Hidden**, and tick any apps you want
+  to hide. Hidden apps stay out of categories (and empty categories disappear),
+  while searching still finds every app and deep links keep working untouched.
 - With **TalkBack**, each category reads its name, its app count and whether
   it is open; each app reads its name with its group and whether it is new,
   in a work profile, or in Private Space. The menu items are offered as
@@ -230,8 +238,7 @@ In **Settings → Smart ordering**:
 - **Pinned groups** — pin any number of groups to always stay on top, in the
   order you tap them (numbered as you pick). Agents is pinned by default.
 - **Hidden from browse** — bulk-hide distracting apps from category browsing
-  while keeping them searchable (same sheet as **Hide from browse** at the
-  bottom of the drawer).
+  while keeping them searchable.
 - **Right now** — a read-only peek at which groups the launcher would
   surface first at this moment.
 - **App groups → Refresh** — clears all manual group choices and
@@ -282,9 +289,10 @@ The same answers are in **Settings → Help and FAQ**.
   time of day and the apps you open. Pin groups or reset the learning in
   Settings → Smart ordering.
 - **Can I see fewer apps?** Your apps open as a short list of categories.
-  To hide distracting apps from categories while keeping them in search, tap
-  **Hide from browse** at the bottom of the drawer (or **Settings → Smart
-  ordering → Hidden from browse**).
+  To hide distracting apps from categories while keeping them in search, go to
+  **Settings → Smart ordering → Hidden from browse**. Tap **Show hidden apps**
+  at the bottom of the drawer whenever you want a temporary peek at the full
+  list.
 - **Can I add websites?** Yes: share a link to Blauncher from any browser or
   app, type the address in the search bar and tap **Add … as a web link**, or
   tap **Add a web link** at the end of your categories (it is in Settings → Web

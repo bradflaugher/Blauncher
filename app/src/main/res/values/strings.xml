@@ -152,7 +152,7 @@
     <string name="faq_order_q">Why did the order of the groups change?</string>
     <string name="faq_order_a">Smart ordering follows the time of day and the apps you open. Pin groups or reset the learning in Settings → Smart ordering.</string>
     <string name="faq_fewer_apps_q">Can I see fewer apps?</string>
-    <string name="faq_fewer_apps_a">Your apps open as a short list of categories. To hide distracting apps from categories while keeping them in search, tap Hide from browse at the bottom of the drawer (or Settings → Smart ordering → Hidden from browse).</string>
+    <string name="faq_fewer_apps_a">Your apps open as a short list of categories. To hide distracting apps from categories while keeping them in search, go to Settings → Smart ordering → Hidden from browse. Tap Show hidden apps at the bottom of the drawer whenever you want a temporary peek at the full list.</string>
     <string name="faq_online_q">Does Blauncher go online?</string>
     <string name="faq_online_a">No. It has no internet permission. A search opens in your browser, which does the searching.</string>
     <string name="faq_feedback_q">Found a bug, or have an idea?</string>
@@ -227,10 +227,17 @@
         <item quantity="one">%1$d app hidden from browse</item>
         <item quantity="other">%1$d apps hidden from browse</item>
     </plurals>
-    <plurals name="manage_visibility_description">
-        <item quantity="one">Hide from browse, %1$d app hidden</item>
-        <item quantity="other">Hide from browse, %1$d apps hidden</item>
+    <string name="show_hidden_apps">Show hidden apps</string>
+    <string name="hide_hidden_apps">Hide hidden apps</string>
+    <plurals name="show_hidden_apps_description">
+        <item quantity="one">Show %1$d hidden app</item>
+        <item quantity="other">Show %1$d hidden apps</item>
     </plurals>
+    <string name="add_app">Add an app</string>
+    <string name="open_app_store_confirm">Open %1$s to install an app?</string>
+    <string name="open_default_app_store_confirm">Open your app store to install an app?</string>
+    <string name="open_app_store_choose">Open an app store</string>
+    <string name="no_app_store_found">No app store found</string>
     <string name="search_only_tag">search-only</string>
     <string name="selected">Selected</string>
     <string name="not_selected">Not selected</string>
