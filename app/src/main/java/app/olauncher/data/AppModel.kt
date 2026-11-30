@@ -20,7 +20,7 @@ sealed class AppModel : Comparable<AppModel> {
             is App -> identityKeyFor(appPackage, user.toString(), null)
             is PinnedShortcut -> identityKeyFor(appPackage, user.toString(), shortcutId)
             is Link -> appPackage
-            is AddWebLink, is ManageVisibility, is PrivateSpaceHeader, is GroupHeader -> ""
+            is AddWebLink, is AddApp, is PeekHidden, is PrivateSpaceHeader, is GroupHeader -> ""
         }
 
     companion object {
@@ -93,11 +93,26 @@ sealed class AppModel : Comparable<AppModel> {
     }
 
     /**
-     * The drawer's "Hide from browse" row at the end of the categories: opens the bulk visibility
-     * sheet so distracting apps can stay search-only. Never stored.
+     * The drawer's "Add an app" row at the end of the categories: asks the user to open their
+     * app store (Play Store, Galaxy Store, F-Droid, etc.) to install a new app. Never stored.
      */
-    data class ManageVisibility(
+    data class AddApp(
+        override val user: UserHandle = android.os.Process.myUserHandle(),
+    ) : AppModel() {
+        override val appLabel: String = ""
+        override val key: CollationKey? = null
+        override val appPackage: String = ""
+        override val isNew: Boolean = false
+        override val category: AppCategory? = null
+    }
+
+    /**
+     * The drawer's temporary peek row when at least one app is hidden from browse: toggles a
+     * one-visit reveal of hidden apps in categories that resets when the drawer closes. Never stored.
+     */
+    data class PeekHidden(
         val hiddenCount: Int = 0,
+        val showing: Boolean = false,
         override val user: UserHandle = android.os.Process.myUserHandle(),
     ) : AppModel() {
         override val appLabel: String = ""

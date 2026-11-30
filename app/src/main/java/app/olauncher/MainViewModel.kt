@@ -105,7 +105,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveSwipeUpApp(appModel: AppModel) {
         val shortcut = appModel as? AppModel.PinnedShortcut
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.ManageVisibility -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.AddApp, is AppModel.PeekHidden -> return
             else -> {
                 prefs.appNameSwipeUp = appModel.appLabel
                 prefs.appPackageSwipeUp = appModel.appPackage
@@ -120,7 +120,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveSwipeApp(appModel: AppModel, isLeft: Boolean) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.ManageVisibility -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.AddApp, is AppModel.PeekHidden -> return
             is AppModel.App -> {
                 if (isLeft) {
                     prefs.appNameSwipeLeft = appModel.appLabel

@@ -50,6 +50,20 @@ object Constants {
         "com.nordpass.android.app.password.manager",
     )
 
+    /**
+     * App stores tried in preference order when offering to install an app, starting with Google
+     * Play Store and covering common alternatives (Galaxy Store, F-Droid clients, Aurora, Amazon).
+     */
+    val KNOWN_APP_STORES = listOf(
+        "com.android.vending",
+        "com.sec.android.app.samsungapps",
+        "org.fdroid.fdroid",
+        "com.looker.droidify",
+        "com.machiav3lli.fdroid",
+        "com.aurora.store",
+        "com.amazon.venezia",
+    )
+
     const val LONG_PRESS_DELAY_MS = 500L
     const val ONE_HOUR_IN_MILLIS = 3600000L
 

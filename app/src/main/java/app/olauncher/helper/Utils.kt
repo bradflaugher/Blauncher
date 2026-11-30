@@ -518,6 +518,81 @@ fun Context.rateApp() {
     }
 }
 
+/** An installed app store discovered via [Intent.CATEGORY_APP_MARKET] or [Constants.KNOWN_APP_STORES]. */
+data class AppStore(val label: String, val packageName: String)
+
+/**
+ * Installed app stores ordered with Google Play Store first, then other known stores in
+ * [Constants.KNOWN_APP_STORES], followed by any other `CATEGORY_APP_MARKET` apps alphabetically.
+ */
+fun findInstalledAppStores(context: Context): List<AppStore> {
+    val pm = context.packageManager
+    val found = linkedMapOf<String, AppStore>()
+
+    val marketIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MARKET)
+    try {
+        pm.queryIntentActivities(marketIntent, PackageManager.MATCH_DEFAULT_ONLY).forEach { info ->
+            val pkg = info.activityInfo?.packageName ?: return@forEach
+            val label = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+            found.putIfAbsent(pkg, AppStore(label, pkg))
+        }
+    } catch (_: Exception) {
+    }
+
+    val launcher = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+    val user = android.os.Process.myUserHandle()
+    for (pkg in Constants.KNOWN_APP_STORES) {
+        if (pkg in found) continue
+        val activity = try {
+            launcher.getActivityList(pkg, user).firstOrNull()
+        } catch (_: Exception) {
+            null
+        } ?: continue
+        val label = activity.label?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+        found[pkg] = AppStore(label, pkg)
+    }
+
+    return found.values.sortedWith(
+        compareBy<AppStore> {
+            val rank = Constants.KNOWN_APP_STORES.indexOf(it.packageName)
+            if (rank >= 0) rank else Constants.KNOWN_APP_STORES.size
+        }.thenBy { it.label.lowercase() }
+    )
+}
+
+/** Opens [packageName] (or the system's default app store when null). Returns true if launched. */
+fun openAppStore(context: Context, packageName: String? = null): Boolean {
+    val intents = buildList {
+        if (!packageName.isNullOrBlank()) {
+            context.packageManager.getLaunchIntentForPackage(packageName)?.let {
+                add(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            add(
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_APP_MARKET)
+                    .setPackage(packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } else {
+            add(
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_APP_MARKET)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+    for (intent in intents) {
+        try {
+            context.startActivity(intent)
+            return true
+        } catch (_: ActivityNotFoundException) {
+        } catch (_: SecurityException) {
+        }
+    }
+    context.showToast(R.string.no_app_store_found)
+    return false
+}
+
 /** Opens the system share sheet with a line about Blauncher and its store link. */
 fun Context.shareApp() {
     val send = Intent(Intent.ACTION_SEND)
