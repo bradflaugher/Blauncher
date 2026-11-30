@@ -286,6 +286,7 @@ class AppDrawerAdapter(
     }
 
     private fun refresh() {
+        val wasPeeking = peekingHidden
         appFilteredList = if (query.isEmpty()) {
             displayRows()
         } else {
@@ -299,12 +300,14 @@ class AppDrawerAdapter(
             ).mapTo(mutableListOf()) { it.first }.apply { addWebLinkRow(query)?.let(::add) }
         }
         val searching = query.isNotEmpty()
-        val rebindNow = (searching || peekingHidden) && showingSearchResults == searching && hiddenStateDirty
+        val peekChanged = wasPeeking != peekingHidden
+        val needsHiddenRebind = searching || peekingHidden || peekChanged
+        val rebindNow = needsHiddenRebind && showingSearchResults == searching && (hiddenStateDirty || peekChanged)
         if (rebindNow) hiddenStateDirty = false
         submitList(appFilteredList) {
             val modeChanged = showingSearchResults != searching
             showingSearchResults = searching
-            val rebindHidden = (searching || peekingHidden) && hiddenStateDirty
+            val rebindHidden = needsHiddenRebind && (hiddenStateDirty || peekChanged)
             hiddenStateDirty = false
             if (!modeChanged && !rebindHidden) return@submitList
             // A row listed in both modes (or whose hidden state changed) compares equal to the diff.

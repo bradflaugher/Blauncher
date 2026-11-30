@@ -299,6 +299,33 @@ class SearchOnlyVisibilityTest {
     }
 
     @Test
+    fun unhidingFinalHiddenAppWhilePeekingRebindsTalkBackDescription() {
+        val twitter = makeApp("X", "com.twitter.android", AppCategory.COMMUNICATION)
+        Prefs(app).searchOnlyApps = setOf(twitter.identityKey)
+        val activity = openSheetWithApps(twitter)
+
+        // Peek hidden apps and expand People so X is bound with the search-only TalkBack tag.
+        rowView(activity, peekHiddenPosition(activity)).performClick()
+        idle()
+        rowView(activity, headerPosition(activity, AppCategory.COMMUNICATION)).performClick()
+        idle()
+
+        val appPos = drawerAdapter(activity).appFilteredList.indexOfFirst {
+            it is AppModel.App && it.appPackage == twitter.appPackage
+        }
+        val titleBefore = rowView(activity, appPos).findViewById<TextView>(R.id.appTitle)
+        assertTrue(titleBefore.contentDescription.toString().contains(activity.getString(R.string.search_only_tag)))
+
+        // Unhide the final hidden app: peek ends automatically and the row drops the search-only tag.
+        Prefs(app).setHiddenFromBrowse(twitter.identityKey, false)
+        ViewModelProvider(activity)[MainViewModel::class.java].appList.value = listOf(twitter)
+        idle()
+
+        val titleAfter = rowView(activity, appPos).findViewById<TextView>(R.id.appTitle)
+        assertFalse(titleAfter.contentDescription.toString().contains(activity.getString(R.string.search_only_tag)))
+    }
+
+    @Test
     fun emptyAppListNeverPrunesStoredHiddenApps() {
         val key = AppModel.identityKeyFor("com.twitter.android", Process.myUserHandle().toString(), null)
         Prefs(app).searchOnlyApps = setOf(key)
