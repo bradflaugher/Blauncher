@@ -560,6 +560,68 @@ fun findInstalledAppStores(context: Context): List<AppStore> {
     )
 }
 
+/**
+ * Resolves a specific [packageName] to an installed [AppStore], checking [stores] first and then
+ * any launchable app in the primary user profile (for custom stores that do not declare
+ * [Intent.CATEGORY_APP_MARKET]). Returns null if [packageName] is blank or no longer installed.
+ */
+fun findInstalledAppStoreByPackage(
+    context: Context,
+    packageName: String,
+    stores: List<AppStore> = findInstalledAppStores(context),
+): AppStore? {
+    val pkg = packageName.trim()
+    if (pkg.isEmpty()) return null
+    stores.firstOrNull { it.packageName == pkg }?.let { return it }
+
+    val launcher = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+    val user = android.os.Process.myUserHandle()
+    val activity = try {
+        launcher.getActivityList(pkg, user).firstOrNull()
+    } catch (_: Exception) {
+        null
+    }
+    if (activity != null) {
+        val label = activity.label?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+        return AppStore(label, pkg)
+    }
+
+    val pm = context.packageManager
+    val launch = try {
+        pm.getLaunchIntentForPackage(pkg)
+    } catch (_: Exception) {
+        null
+    } ?: return null
+    val resolved = try {
+        pm.resolveActivity(launch, PackageManager.MATCH_DEFAULT_ONLY)
+    } catch (_: Exception) {
+        null
+    }
+    val label = resolved?.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+    return AppStore(label, pkg)
+}
+
+/**
+ * Automatic store pick when the user has not chosen a store in Settings: Google Play Store when
+ * installed, otherwise the sole installed store. Returns null when multiple alternative stores are
+ * installed without Play Store (so the drawer can ask which one to open) or when none are found.
+ */
+fun resolveAutomaticAppStore(stores: List<AppStore>): AppStore? =
+    stores.firstOrNull { it.packageName == Constants.PLAY_STORE_PACKAGE }
+        ?: stores.singleOrNull()
+
+/**
+ * Resolves which app store "Add an app" should open directly: the user's configured
+ * [configuredPackage] if still installed, otherwise [resolveAutomaticAppStore].
+ */
+fun resolvePreferredAppStore(
+    context: Context,
+    configuredPackage: String,
+    stores: List<AppStore> = findInstalledAppStores(context),
+): AppStore? =
+    findInstalledAppStoreByPackage(context, configuredPackage, stores)
+        ?: resolveAutomaticAppStore(stores)
+
 /** Opens [packageName] (or the system's default app store when null). Returns true if launched. */
 fun openAppStore(context: Context, packageName: String? = null): Boolean {
     val intents = buildList {

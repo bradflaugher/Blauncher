@@ -101,6 +101,12 @@ class AppDrawerFragment : Fragment() {
                     requireContext().showToast(R.string.password_manager_needs_app)
                     return@AppDrawerAdapter
                 }
+                if (flag == Constants.FLAG_SET_APP_STORE &&
+                    (appModel !is AppModel.App || appModel.user != android.os.Process.myUserHandle())
+                ) {
+                    requireContext().showToast(R.string.app_store_needs_app)
+                    return@AppDrawerAdapter
+                }
                 viewModel.selectedApp(appModel, flag)
                 findNavController().popBackStack()
             },

@@ -44,11 +44,14 @@ import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.WebLink
 import app.olauncher.databinding.FragmentSettingsBinding
 import app.olauncher.helper.SmartOrder
+import app.olauncher.helper.findInstalledAppStoreByPackage
+import app.olauncher.helper.findInstalledAppStores
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.isTablet
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
 import app.olauncher.helper.rateApp
+import app.olauncher.helper.resolveAutomaticAppStore
 import app.olauncher.helper.shareApp
 import app.olauncher.helper.showToast
 import java.util.Locale
@@ -89,6 +92,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         populatePasswordApp()
         populateShortcutGlyph()
         populateSearchEngine()
+        populateAppStore()
         populateSmartOrdering()
         populateWebLinks()
         populateSwipeApps()
@@ -102,6 +106,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         // Refresh web links, hidden count, and the cached app list in case ShareWebLinkActivity
         // saved a link while Settings was paused (for example, in split-screen).
         populateWebLinks()
+        populateAppStore()
         populateSmartOrdering()
         viewModel.getAppList()
     }
@@ -129,6 +134,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.passwordApp -> showAppList(Constants.FLAG_SET_PASSWORD_APP)
             R.id.shortcutGlyph -> showShortcutGlyphChooser()
             R.id.searchEngine -> showSearchEngineChooser()
+            R.id.appStore -> showAppStoreChooser()
             R.id.alignment -> binding.alignmentSelectLayout.visibility = View.VISIBLE
             R.id.alignmentLeft -> viewModel.updateHomeAlignment(Gravity.START)
             R.id.alignmentCenter -> viewModel.updateHomeAlignment(Gravity.CENTER)
@@ -188,6 +194,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.passwordApp.setOnClickListener(this)
         binding.shortcutGlyph.setOnClickListener(this)
         binding.searchEngine.setOnClickListener(this)
+        binding.appStore.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.alignmentLeft.setOnClickListener(this)
         binding.alignmentCenter.setOnClickListener(this)
@@ -397,6 +404,57 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 prefs.searchEngine = engines[which]
                 populateSearchEngine()
                 dialog.dismiss()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun populateAppStore() {
+        val context = requireContext()
+        val stores = findInstalledAppStores(context)
+        val configured = findInstalledAppStoreByPackage(context, prefs.appStorePackage, stores)
+        val auto = resolveAutomaticAppStore(stores)
+        binding.appStore.text = when {
+            configured != null -> configured.label
+            auto != null -> getString(R.string.app_store_automatic_named, auto.label)
+            else -> getString(R.string.automatic)
+        }
+        binding.appStore.describeAs(R.string.app_store)
+    }
+
+    private fun showAppStoreChooser() {
+        val context = requireContext()
+        val stores = findInstalledAppStores(context)
+        val configured = findInstalledAppStoreByPackage(context, prefs.appStorePackage, stores)
+        val auto = resolveAutomaticAppStore(stores)
+        val options = buildList {
+            addAll(stores)
+            if (configured != null && stores.none { it.packageName == configured.packageName }) {
+                add(configured)
+            }
+        }
+        val autoLabel = if (auto != null) {
+            getString(R.string.app_store_automatic_named, auto.label)
+        } else {
+            getString(R.string.automatic)
+        }
+        val labels = arrayOf(autoLabel) + options.map { it.label }.toTypedArray()
+        val checked = if (configured == null) {
+            0
+        } else {
+            options.indexOfFirst { it.packageName == configured.packageName }
+                .let { if (it >= 0) it + 1 else 0 }
+        }
+        AlertDialog.Builder(context)
+            .setTitle(R.string.app_store)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                prefs.appStorePackage = if (which == 0) "" else options[which - 1].packageName
+                populateAppStore()
+                dialog.dismiss()
+            }
+            .setNeutralButton(R.string.choose_another_app) { dialog, _ ->
+                dialog.dismiss()
+                showAppList(Constants.FLAG_SET_APP_STORE)
             }
             .setNegativeButton(R.string.close, null)
             .show()

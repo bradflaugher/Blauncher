@@ -19,6 +19,7 @@ class Prefs(context: Context) {
     private val USER_STATE = "USER_STATE"
     private val SEARCH_DRAFT = "SEARCH_DRAFT"
     private val SEARCH_ENGINE = "SEARCH_ENGINE"
+    private val APP_STORE_PACKAGE = "APP_STORE_PACKAGE"
     private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
     private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
     private val DATE_BOLD = "DATE_BOLD"
@@ -339,6 +340,15 @@ class Prefs(context: Context) {
     var calendarAppClassName: String?
         get() = prefs.getString(CALENDAR_APP_CLASS_NAME, "").toString()
         set(value) = prefs.edit { putString(CALENDAR_APP_CLASS_NAME, value).apply() }
+
+    /**
+     * Preferred app store package opened by the drawer's "Add an app" action. Blank means
+     * automatic: Google Play Store when installed, else the sole installed store (or a chooser
+     * when multiple alternative stores are installed without Play Store).
+     */
+    var appStorePackage: String
+        get() = prefs.getString(APP_STORE_PACKAGE, "").toString()
+        set(value) = prefs.edit { putString(APP_STORE_PACKAGE, value.trim()) }
 
     /** The glyph the shortcut button beside the search bar wears; the key until another is picked. */
     var shortcutGlyph: ShortcutGlyph

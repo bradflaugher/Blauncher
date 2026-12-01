@@ -161,9 +161,11 @@ its name and how many apps it holds.
     the launcher decide again.
 - **Drawer actions** at the bottom of the categories (above Private Space):
   - **Add a web link** opens the web link editor.
-  - **Add an app** asks to open your app store (starting with Google Play
-    Store, or letting you choose among installed stores like Galaxy Store or
-    F-Droid).
+  - **Add an app** asks to open your app store. By default (**Automatic**) it
+    prefers Google Play Store when installed, or lets you choose if multiple
+    alternative stores are installed without Play Store; change your default
+    anytime in **Settings → Home screen → App store** (including choosing any
+    installed store or another app).
   - **Show hidden apps** (shown whenever at least one app is hidden from
     browse) temporarily reveals hidden apps in your categories for this visit
     and switches to **Hide hidden apps**; closing the drawer or launching an
