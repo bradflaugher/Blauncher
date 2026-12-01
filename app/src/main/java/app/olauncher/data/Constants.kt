@@ -27,9 +27,10 @@ object Constants {
     const val FLAG_SET_CALENDAR_APP = 13
     const val FLAG_SET_PASSWORD_APP = 14
     const val FLAG_SET_SWIPE_UP_APP = 15
+    const val FLAG_SET_APP_STORE = 16
 
     /** Flags whose drawer visit picks an app for a slot rather than launching one. */
-    val APP_PICKER_FLAGS = FLAG_SET_SWIPE_LEFT_APP..FLAG_SET_SWIPE_UP_APP
+    val APP_PICKER_FLAGS = FLAG_SET_SWIPE_LEFT_APP..FLAG_SET_APP_STORE
 
     /**
      * Password managers the home-screen shortcut binds to on its own when none has been
@@ -50,17 +51,23 @@ object Constants {
         "com.nordpass.android.app.password.manager",
     )
 
+    const val PLAY_STORE_PACKAGE = "com.android.vending"
+
     /**
      * App stores tried in preference order when offering to install an app, starting with Google
-     * Play Store and covering common alternatives (Galaxy Store, F-Droid clients, Aurora, Amazon).
+     * Play Store and covering common alternatives (Galaxy Store, F-Droid clients, Aurora,
+     * Obtainium, Accrescent, Amazon).
      */
     val KNOWN_APP_STORES = listOf(
-        "com.android.vending",
+        PLAY_STORE_PACKAGE,
         "com.sec.android.app.samsungapps",
         "org.fdroid.fdroid",
         "com.looker.droidify",
         "com.machiav3lli.fdroid",
         "com.aurora.store",
+        "dev.imranr.obtainium",
+        "dev.imranr.obtainium.fdroid",
+        "app.accrescent.client",
         "com.amazon.venezia",
     )
 

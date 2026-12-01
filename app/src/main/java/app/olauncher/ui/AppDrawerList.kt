@@ -21,6 +21,7 @@ import app.olauncher.helper.findInstalledAppStores
 import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openAppStore
+import app.olauncher.helper.resolvePreferredAppStore
 import app.olauncher.helper.showToast
 import app.olauncher.helper.uninstall
 
@@ -149,14 +150,14 @@ class AppDrawerList(
         if (!isActive()) return
         beforeDialog()
         val stores = findInstalledAppStores(context)
+        val preferred = resolvePreferredAppStore(context, prefs.appStorePackage, stores)
         when {
-            stores.size == 1 -> {
-                val store = stores.first()
+            preferred != null -> {
                 AlertDialog.Builder(context)
                     .setTitle(R.string.add_app)
-                    .setMessage(context.getString(R.string.open_app_store_confirm, store.label))
+                    .setMessage(context.getString(R.string.open_app_store_confirm, preferred.label))
                     .setPositiveButton(R.string.open) { _, _ ->
-                        if (openAppStore(context, store.packageName)) onLeave()
+                        if (openAppStore(context, preferred.packageName)) onLeave()
                     }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()

@@ -232,7 +232,7 @@ class SearchOnlyVisibilityTest {
     }
 
     @Test
-    fun addAppPromptsToOpenStoreWithPlayStoreFirst() {
+    fun addAppDefaultsToPlayStoreWhenMultipleStoresInstalled() {
         installMarketStore("org.fdroid.fdroid", "F-Droid")
         installMarketStore("com.android.vending", "Google Play Store")
         installMarketStore("com.sec.android.app.samsungapps", "Galaxy Store")
@@ -250,10 +250,104 @@ class SearchOnlyVisibilityTest {
 
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
         assertTrue(dialog.isShowing)
-        assertEquals(activity.getString(R.string.open_app_store_choose), dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.text?.toString())
+        assertEquals(
+            activity.getString(R.string.open_app_store_confirm, "Google Play Store"),
+            dialog.findViewById<TextView>(android.R.id.message)?.text?.toString(),
+        )
 
-        // Pick the first option (Google Play Store) and verify its launch intent starts.
-        dialog.listView.performItemClick(dialog.listView.getChildAt(0), 0, 0)
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals("com.android.vending", started.`package`)
+    }
+
+    @Test
+    fun addAppPromptsChooserWhenMultipleAlternativeStoresWithoutPlayStore() {
+        installMarketStore("org.fdroid.fdroid", "F-Droid")
+        installMarketStore("com.aurora.store", "Aurora Store")
+
+        val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
+        val activity = openSheetWithApps(signal)
+        rowView(activity, addAppPosition(activity)).performClick()
+        idle()
+
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.isShowing)
+        assertEquals(
+            activity.getString(R.string.open_app_store_choose),
+            dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.text?.toString(),
+        )
+
+        dialog.listView.performItemClick(dialog.listView.getChildAt(1), 1, 1)
+        idle()
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals("com.aurora.store", started.`package`)
+    }
+
+    @Test
+    fun settingsAppStoreOverridesPlayStoreDefault() {
+        installMarketStore("com.android.vending", "Google Play Store")
+        installMarketStore("org.fdroid.fdroid", "F-Droid")
+
+        val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
+        val settingsActivity = openSettingsWithApps(signal)
+        val appStoreRow = settingsActivity.findViewById<TextView>(R.id.appStore)
+        assertEquals(
+            settingsActivity.getString(R.string.app_store_automatic_named, "Google Play Store"),
+            appStoreRow.text.toString(),
+        )
+
+        appStoreRow.performClick()
+        idle()
+
+        val chooser = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(chooser.isShowing)
+        // Row 0 = Automatic (Google Play Store), Row 1 = Google Play Store, Row 2 = F-Droid
+        chooser.listView.performItemClick(chooser.listView.getChildAt(2), 2, 2)
+        idle()
+
+        assertEquals("org.fdroid.fdroid", Prefs(app).appStorePackage)
+        assertEquals("F-Droid", appStoreRow.text.toString())
+
+        val drawerActivity = openSheetWithApps(signal)
+        rowView(drawerActivity, addAppPosition(drawerActivity)).performClick()
+        idle()
+
+        val confirm = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(confirm.isShowing)
+        assertEquals(
+            drawerActivity.getString(R.string.open_app_store_confirm, "F-Droid"),
+            confirm.findViewById<TextView>(android.R.id.message)?.text?.toString(),
+        )
+        confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        val started = shadowOf(drawerActivity).nextStartedActivity
+        assertNotNull(started)
+        assertEquals("org.fdroid.fdroid", started.`package`)
+    }
+
+    @Test
+    fun uninstalledConfiguredAppStoreFallsBackToAutomatic() {
+        installMarketStore("com.android.vending", "Google Play Store")
+        Prefs(app).appStorePackage = "org.fdroid.removed"
+
+        val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
+        val activity = openSheetWithApps(signal)
+        rowView(activity, addAppPosition(activity)).performClick()
+        idle()
+
+        val confirm = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(confirm.isShowing)
+        assertEquals(
+            activity.getString(R.string.open_app_store_confirm, "Google Play Store"),
+            confirm.findViewById<TextView>(android.R.id.message)?.text?.toString(),
+        )
+        confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         idle()
 
         val started = shadowOf(activity).nextStartedActivity

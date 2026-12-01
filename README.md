@@ -69,7 +69,9 @@ feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
   still finds everything and **Show hidden apps** at the bottom of the drawer
   gives you a temporary one-visit peek at the full list. **Add an app** sits
   beside **Add a web link** at the bottom of the drawer and asks to open your
-  app store (Google Play Store, Galaxy Store, F-Droid, etc.).
+  app store (defaults to Google Play Store when installed, or configurable in
+  **Settings → Home screen → App store** for devices with Galaxy Store,
+  F-Droid, Aurora Store, Obtainium, Accrescent, or any other store app).
 - **Websites, right beside your apps.** Share any link to Blauncher from
   Android's Share menu (**Add a web link**), type an address in the search bar
   and tap **Add … as a web link**, or use **Add a web link** at the end of

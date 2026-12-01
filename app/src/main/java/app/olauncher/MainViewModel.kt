@@ -74,7 +74,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             Constants.FLAG_SET_SWIPE_RIGHT_APP -> saveSwipeApp(appModel, isLeft = false)
             Constants.FLAG_SET_CALENDAR_APP -> saveCalendarApp(appModel)
             Constants.FLAG_SET_PASSWORD_APP -> savePasswordApp(appModel)
+            Constants.FLAG_SET_APP_STORE -> saveAppStore(appModel)
         }
+    }
+
+    private fun saveAppStore(appModel: AppModel) {
+        if (appModel !is AppModel.App || appModel.appPackage.isBlank()) return
+        prefs.appStorePackage = appModel.appPackage
     }
 
     /** Starts a pinned shortcut; returns whether the system accepted it. */
