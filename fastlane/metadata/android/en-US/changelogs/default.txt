@@ -1,4 +1,4 @@
-- Configurable App store in Settings -> Home screen -> App store (defaults to Play Store when installed, or pick F-Droid, Aurora Store, Galaxy Store, Obtainium, Accrescent, or any other app).
+- Configurable App store in Settings -> Home screen -> App store (defaults to Play Store when installed, or choose F-Droid, Aurora, Galaxy Store, Obtainium, or any app).
 - Drawer actions: Add an app and a temporary Show hidden apps peek that resets when the drawer closes.
 - Manage hidden apps in bulk from Settings -> Smart ordering -> Hidden from browse.
-- Share URLs to Blauncher: share any web link from your browser or another app to "Add a web link" in Android's Share menu.
+- Share URLs to Blauncher from any browser or app via "Add a web link".
