@@ -83,7 +83,7 @@ class HomeSearchTest {
         type(activity, "maps")
         type(activity, "")
 
-        assertEquals(listOf("Places 2", "Media 1").sorted(), headerSummaries(activity).sorted())
+        assertEquals(listOf("Places 2", "Video 1").sorted(), headerSummaries(activity).sorted())
         assertEquals(emptyList<String>(), listedLabels(activity))
     }
 
