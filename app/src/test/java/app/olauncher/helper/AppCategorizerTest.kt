@@ -9,12 +9,17 @@ class AppCategorizerTest {
     @Test
     fun popularAppsLandInUsefulCategories() {
         val examples = mapOf(
-            "com.amazon.kindle Kindle" to AppCategory.MEDIA,
-            "com.overdrive.mobile.android.libby Libby" to AppCategory.MEDIA,
-            "com.audible.application Audible" to AppCategory.MEDIA,
+            "com.amazon.kindle Kindle" to AppCategory.BOOKS,
+            "com.overdrive.mobile.android.libby Libby" to AppCategory.BOOKS,
+            "com.audible.application Audible" to AppCategory.BOOKS,
+            "com.google.android.apps.books Play Books" to AppCategory.BOOKS,
+            "com.goodreads Goodreads" to AppCategory.BOOKS,
             "com.google.android.apps.maps Google Maps" to AppCategory.TRAVEL,
-            "com.spotify.music Spotify" to AppCategory.MEDIA,
+            "com.spotify.music Spotify" to AppCategory.AUDIO,
+            "com.google.android.apps.youtube.music YouTube Music" to AppCategory.AUDIO,
+            "au.com.shiftyjelly.pocketcasts Pocket Casts" to AppCategory.AUDIO,
             "com.google.android.youtube YouTube" to AppCategory.MEDIA,
+            "com.netflix.mediaclient Netflix" to AppCategory.MEDIA,
             "com.nytimes.android NYTimes" to AppCategory.NEWS,
             "wsj.reader_sp WSJ" to AppCategory.NEWS,
             "com.economist.lamarr The Economist" to AppCategory.NEWS,
@@ -44,7 +49,7 @@ class AppCategorizerTest {
     }
 
     @Test
-    fun newsIsSeparateFromMedia() {
+    fun newsBooksAudioAndVideoAreSeparate() {
         assertEquals(
             AppCategory.NEWS,
             AppCategorizer.resolveCategory(
@@ -55,7 +60,7 @@ class AppCategorizerTest {
             ),
         )
         assertEquals(
-            AppCategory.MEDIA,
+            AppCategory.AUDIO,
             AppCategorizer.resolveCategory(
                 null,
                 "com.example.stream",
@@ -64,11 +69,38 @@ class AppCategorizerTest {
             ),
         )
         assertEquals(
+            AppCategory.MEDIA,
+            AppCategorizer.resolveCategory(
+                null,
+                "com.example.stream",
+                "Movie Stream",
+                ApplicationInfo.CATEGORY_VIDEO,
+            ),
+        )
+        assertEquals(
+            AppCategory.BOOKS,
+            AppCategorizer.resolveCategory(
+                null,
+                "com.example.player",
+                "Audio Book Player",
+                ApplicationInfo.CATEGORY_AUDIO,
+            ),
+        )
+        assertEquals(
+            AppCategory.BOOKS,
+            AppCategorizer.resolveCategory(
+                null,
+                "com.example.reader",
+                "E-Book Reader",
+                ApplicationInfo.CATEGORY_PRODUCTIVITY,
+            ),
+        )
+        assertEquals(
             AppCategory.NEWS,
             AppCategorizer.categoryFromText("com.example.reader Wall Street Journal"),
         )
         assertEquals(
-            AppCategory.MEDIA,
+            AppCategory.AUDIO,
             AppCategorizer.categoryFromText("com.example.player Podcast Player"),
         )
     }
@@ -132,7 +164,7 @@ class AppCategorizerTest {
     @Test
     fun manualAndKnownPackageCategoriesBeatAndroidDefaults() {
         assertEquals(
-            AppCategory.MEDIA,
+            AppCategory.BOOKS,
             AppCategorizer.resolveCategory(
                 null,
                 "com.amazon.kindle",
@@ -186,7 +218,7 @@ class AppCategorizerTest {
     @Test
     fun automaticPlacementStillReturnsASingleCategory() {
         assertEquals(
-            listOf(AppCategory.MEDIA),
+            listOf(AppCategory.AUDIO),
             AppCategorizer.resolveCategories(
                 null,
                 "com.spotify.music",

@@ -1,4 +1,5 @@
-- Configurable App store in Settings -> Home screen -> App store (defaults to Play Store when installed, or choose F-Droid, Aurora, Galaxy Store, Obtainium, or any app).
-- Drawer actions: Add an app and a temporary Show hidden apps peek that resets when the drawer closes.
+- Split Media into Video, Audio (music & podcasts), and Books categories with smarter automatic categorization.
+- Configurable App store in Settings -> Home screen -> App store (Play Store, F-Droid, Aurora, Galaxy Store, Obtainium, or any app).
+- Drawer actions: Add an app and a temporary Show hidden apps peek.
 - Manage hidden apps in bulk from Settings -> Smart ordering -> Hidden from browse.
 - Share URLs to Blauncher from any browser or app via "Add a web link".

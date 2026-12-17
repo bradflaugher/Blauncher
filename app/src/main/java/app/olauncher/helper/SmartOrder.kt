@@ -61,6 +61,16 @@ object SmartOrder {
             weekday = listOf(Peak(20.5, 2.5, 0.85)),
             weekend = listOf(Peak(14.0, 4.0, 0.4), Peak(20.5, 2.5, 0.85)),
         ),
+        AppCategory.AUDIO to Curve(
+            0.12,
+            weekday = listOf(Peak(8.0, 2.0, 0.45), Peak(17.5, 2.5, 0.45)),
+            weekend = listOf(Peak(11.0, 3.5, 0.45), Peak(17.0, 3.0, 0.35)),
+        ),
+        AppCategory.BOOKS to Curve(
+            0.08,
+            weekday = listOf(Peak(21.0, 2.5, 0.65)),
+            weekend = listOf(Peak(14.5, 3.5, 0.45), Peak(21.0, 2.5, 0.65)),
+        ),
         AppCategory.GAMES to Curve(
             0.02,
             weekday = listOf(Peak(21.0, 2.0, 0.35)),

@@ -56,15 +56,35 @@ object AppCategorizer {
         )
         put(
             AppCategory.MEDIA,
-            "com.spotify.music", "com.google.android.youtube", "com.google.android.apps.youtube.music",
-            "com.netflix.mediaclient", "com.amazon.kindle", "com.audible.application",
-            "com.overdrive.mobile.android.libby", "com.zhiliaoapp.musically", "tv.twitch.android.app",
-            "com.hulu.plus", "com.disney.disneyplus", "com.wbd.stream",
-            "com.amazon.avod.thirdpartyclient", "com.google.android.videos", "com.pandora.android",
-            "com.apple.android.music", "com.soundcloud.android", "com.plexapp.android",
-            "au.com.shiftyjelly.pocketcasts", "com.bambuna.podcastaddict", "com.shazam.android",
+            "com.google.android.youtube", "com.netflix.mediaclient", "com.zhiliaoapp.musically",
+            "tv.twitch.android.app", "com.hulu.plus", "com.disney.disneyplus", "com.wbd.stream",
+            "com.amazon.avod.thirdpartyclient", "com.google.android.videos", "com.plexapp.android",
             "com.peacocktv.peacockandroid", "com.cbs.app", "com.crunchyroll.crunchyroid",
-            "com.google.android.apps.youtube.kids",
+            "com.google.android.apps.youtube.kids", "com.apple.atve.androidtv.appletv",
+            "org.jellyfin.mobile", "org.videolan.vlc", "com.vimeo.android.videoapp",
+            "com.tubitv", "tv.pluto.android", "com.stremio.one", "org.xbmc.kodi",
+            "com.google.android.apps.youtube.tv",
+        )
+        put(
+            AppCategory.AUDIO,
+            "com.spotify.music", "com.google.android.apps.youtube.music", "com.pandora.android",
+            "com.apple.android.music", "com.soundcloud.android", "au.com.shiftyjelly.pocketcasts",
+            "com.bambuna.podcastaddict", "com.shazam.android", "com.aspiro.tidal",
+            "deezer.android.app", "com.amazon.mp3", "com.sonos.acr2", "de.danoeh.antennapod",
+            "io.snipd.app", "com.bandcamp.android", "tunein.player", "com.sirius",
+            "com.clearchannel.iheartradio.controller", "in.krosbits.musicolet",
+            "com.maxmpz.audioplayer",
+        )
+        put(
+            AppCategory.BOOKS,
+            "com.amazon.kindle", "com.audible.application", "com.overdrive.mobile.android.libby",
+            "com.google.android.apps.books", "com.kobobooks.android", "bn.ereader",
+            "com.goodreads", "com.thestorygraph.thestorygraph", "com.hoopladigital.android",
+            "com.scribd.app.reader0", "com.flyersoft.moonreader", "com.flyersoft.moonreaderp",
+            "org.readera", "com.obreey.reader", "org.koreader.launcher", "wp.wattpad",
+            "com.librofm.android", "com.blinkslabs.blinkist.android", "co.fable.app",
+            "com.cliffweitzman.speechify2", "com.naver.linewebtoon", "com.marvel.unlimited",
+            "com.dccomics.comics",
         )
         put(
             AppCategory.GAMES,
@@ -179,11 +199,21 @@ object AppCategorizer {
             "medium", "news", "newspaper", "npr", "nyt", "new york times", "pocket", "press",
             "reuters", "rss", "substack", "wsj", "wall street journal"
         ),
+        AppCategory.BOOKS to setOf(
+            "audible", "audiobook", "audio book", "blinkist", "book", "bookshelf", "bookstore",
+            "comic", "e book", "ebook", "epub", "ereader", "fable", "fiction", "goodreads",
+            "hoopla", "kindle", "kobo", "libby", "library", "manga", "nook", "novel", "readera",
+            "reader", "reading", "scribd", "storygraph", "wattpad"
+        ),
+        AppCategory.AUDIO to setOf(
+            "audio", "bandcamp", "classical", "deezer", "equalizer", "hifi", "metronome", "mp3",
+            "music", "now playing", "pandora", "podcast", "radio", "shazam", "sonos", "sound",
+            "soundcloud", "spotify", "tidal", "tuner"
+        ),
         AppCategory.MEDIA to setOf(
-            "audible", "audio", "audiobook", "book", "classical", "crunchyroll", "disney",
-            "gallery", "hulu", "kindle", "libby", "movie", "music", "netflix", "now playing",
-            "pandora", "plex", "podcast", "radio", "reader", "shazam", "sonos", "soundcloud",
-            "spotify", "stream", "tiktok", "twitch", "tv", "video", "youtube"
+            "anime", "crunchyroll", "disney", "dvr", "gallery", "hulu", "iptv", "jellyfin", "kodi",
+            "live tv", "movie", "netflix", "peacock", "plex", "reels", "stream", "streaming",
+            "tiktok", "tv", "twitch", "video", "vimeo", "vlc", "youtube"
         ),
         AppCategory.TOOLS to setOf(
             "authenticator", "backup", "battery", "bluetooth", "browser", "calculator", "chrome",
@@ -253,25 +283,28 @@ object AppCategorizer {
         val normalizedLabel = normalizeText(label)
         semanticTerms.forEach { (category, terms) ->
             val semanticScore = terms.sumOf { term ->
+                val phraseBonus = term.count { it == ' ' }
                 maxOf(
-                    if (containsTerm(normalizedLabel, term)) 3 + term.count { it == ' ' } else 0,
-                    if (containsTerm(normalizedPackage, term)) 2 + term.count { it == ' ' } else 0,
+                    if (containsTerm(normalizedLabel, term)) LABEL_WEIGHT + phraseBonus else 0,
+                    if (containsTerm(normalizedPackage, term)) PACKAGE_WEIGHT + phraseBonus else 0,
                 )
             }
             if (semanticScore > 0) scores[category] = scores.getOrDefault(category, 0) + semanticScore
         }
-        // The category the developer declared counts like a word in the app's name: it beats a
-        // stray word in the package name, while a name that says otherwise can still outvote it.
+        // The category the developer declared beats a stray word in the package name, while a
+        // clear word in the app's visible name can still outvote it.
         androidCategory(declaredCategory)?.let { scores[it] = scores.getOrDefault(it, 0) + DECLARED_WEIGHT }
         return scores.maxByOrNull { it.value }?.key ?: AppCategory.OTHER
     }
 
+    private const val LABEL_WEIGHT = 4
     private const val DECLARED_WEIGHT = 3
+    private const val PACKAGE_WEIGHT = 2
 
     private fun androidCategory(declaredCategory: Int): AppCategory? =
         when (declaredCategory) {
             ApplicationInfo.CATEGORY_GAME -> AppCategory.GAMES
-            ApplicationInfo.CATEGORY_AUDIO,
+            ApplicationInfo.CATEGORY_AUDIO -> AppCategory.AUDIO
             ApplicationInfo.CATEGORY_VIDEO,
             ApplicationInfo.CATEGORY_IMAGE -> AppCategory.MEDIA
             ApplicationInfo.CATEGORY_NEWS -> AppCategory.NEWS
