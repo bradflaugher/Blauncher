@@ -131,7 +131,7 @@ Settings → Gestures.
 
 Tap the search bar on the home screen. With the keyboard up there is room
 for a short list, so your apps come up as **categories** (Agents, People,
-Focus, News, Media, and so on): one row each, with its small colored glyph
+Focus, News, Video, Audio, Books, and so on): one row each, with its small colored glyph
 (a deeper shade of the same color in the light theme, so it stays legible),
 its name and how many apps it holds.
 
@@ -227,7 +227,7 @@ are accepted.
 ## Smart ordering
 
 The order of the groups is not fixed — it follows the time of day (news
-surfaces in the morning, focus apps during work hours, media in the evening,
+surfaces in the morning, focus apps during work hours, video and books in the evening,
 sleep and meditation apps such as Headspace or Calm from about 8:30 pm)
 and quietly learns from what you actually open. Learning happens entirely on
 this device, is never sent anywhere, and fades after a couple of weeks.

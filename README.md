@@ -58,7 +58,7 @@ feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
   back, and it all settles back to the quiet home screen.
 - **Search, or pick a category.** With nothing typed, your apps come up as a
   short list of categories sorted on-device (Agents, People, Focus, News,
-  Media, Tools, and more), each with a small colored glyph and its app count.
+  Video, Audio, Books, Tools, and more), each with a small colored glyph and its app count.
   Tap one to list its apps; opening another closes it, so the list always
   fits above the keyboard. Long-press an app to change its categories,
   including several at once. To keep distracting apps or web links out of your
@@ -81,7 +81,7 @@ feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
   name or address) and ordered just like an app, with no icon, and a tap
   opens it in your browser.
 - **An order that follows your day.** Groups shift with the time of day, news
-  in the morning, focus during work, media in the evening, sleep and
+  in the morning, focus during work, video and books in the evening, sleep and
   meditation from about 8:30 pm, then sharpen from
   the apps you actually open. Inside each group, the apps you open most come
   first. Pin any groups to the top; Agents is pinned by
