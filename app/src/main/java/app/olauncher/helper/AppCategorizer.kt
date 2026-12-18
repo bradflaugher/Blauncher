@@ -10,7 +10,7 @@ object AppCategorizer {
     /**
      * Known apps by package, for the ones whose names say little ("Chrome", "Venmo"). A key
      * matches its own package and any package under it ("com.ubercab" covers "com.ubercab.x"),
-     * and the longest matching key wins, so "com.ubercab.eats" is Shopping while Uber is Places.
+     * and the longest matching key wins, so "com.ubercab.eats" is Shopping while Uber is Travel.
      * Keys are lower case; package names are compared in lower case.
      */
     private val packageCategories: Map<String, AppCategory> = buildMap {
@@ -27,13 +27,34 @@ object AppCategorizer {
             "com.google.android.apps.messaging", "com.google.android.dialer",
             "com.google.android.contacts", "com.samsung.android.messaging",
             "com.samsung.android.dialer", "com.samsung.android.app.contacts",
-            "com.google.android.gm", "com.microsoft.office.outlook", "ch.protonmail.android",
             "com.whatsapp", "org.thoughtcrime.securesms", "org.telegram.messenger",
-            "com.facebook.katana", "com.facebook.orca", "com.instagram.android",
-            "com.instagram.barcelona", "com.snapchat.android", "com.twitter.android",
-            "xyz.blueskyweb.app", "org.joinmastodon.android", "com.linkedin.android",
-            "com.discord", "com.slack", "com.microsoft.teams", "us.zoom.videomeetings",
+            "com.facebook.orca", "com.discord", "com.google.android.apps.dynamite",
             "com.google.android.apps.tachyon", "com.google.android.apps.photos",
+            "com.viber.voip", "jp.naver.line.android", "com.skype.raider", "com.groupme.android",
+        )
+        put(
+            AppCategory.MAIL,
+            "com.google.android.gm", "com.microsoft.office.outlook", "ch.protonmail.android",
+            "com.fastmail.app", "net.thunderbird.android", "com.fsck.k9", "com.readdle.spark",
+            "com.yahoo.mobile.client.android.mail", "com.basecamp.hey", "com.superhuman.mail",
+            "com.easilydo.mail", "me.bluemail.mail", "de.tutao.tutanota", "com.zoho.mail",
+        )
+        put(
+            AppCategory.SOCIAL,
+            "com.facebook.katana", "com.instagram.android", "com.instagram.barcelona",
+            "com.snapchat.android", "com.twitter.android", "xyz.blueskyweb.app",
+            "org.joinmastodon.android", "com.linkedin.android", "com.nextdoor",
+            "com.pinterest", "com.tumblr", "com.bereal.ft",
+        )
+        put(
+            AppCategory.FAMILY,
+            "com.classdojo.android", "com.remind101", "com.parentsquare.psapp",
+            "seesaw.shadowpuppet.co.classroom", "com.brightwheel.android", "com.schoology.app",
+            "com.powerschool.portal", "com.infinitecampus.campusportal",
+            "com.instructure.parentapp", "com.instructure.candroid", "net.bloomz",
+            "org.talkingpts.parents", "com.teamsnap.teamsnap", "io.gc.android",
+            "com.life360.android.safetymapd", "com.google.android.apps.kids.familylink",
+            "com.sportsengine.se",
         )
         put(
             AppCategory.PRODUCTIVITY,
@@ -42,9 +63,11 @@ object AppCategorizer {
             "com.google.android.apps.tasks", "com.microsoft.office.word",
             "com.microsoft.office.excel", "com.microsoft.office.powerpoint",
             "com.microsoft.office.onenote", "com.microsoft.todos", "com.microsoft.office.officehubrow",
+            "com.slack", "com.microsoft.teams", "us.zoom.videomeetings", "com.cisco.wx2.android",
             "com.todoist", "com.ticktick.task", "md.obsidian", "com.evernote", "notion.id",
             "com.dropbox.android", "com.github.android", "com.atlassian.android.jira.core",
-            "com.trello", "com.adobe.reader", *Constants.KNOWN_PASSWORD_MANAGERS.toTypedArray(),
+            "com.trello", "com.asana.app", "com.linear.app", "com.adobe.reader",
+            *Constants.KNOWN_PASSWORD_MANAGERS.toTypedArray(),
         )
         put(
             AppCategory.NEWS,
@@ -111,11 +134,35 @@ object AppCategorizer {
         )
         put(
             AppCategory.TRAVEL,
-            "com.google.android.apps.maps", "com.waze", "com.ubercab", "me.lyft.android",
-            "com.airbnb.android", "com.booking", "com.expedia.bookings",
+            "com.google.android.apps.maps", "com.waze", "net.osmand", "com.alltrails.alltrails",
+            "com.ubercab", "me.lyft.android", "com.citymapper.app.release",
+            "com.thetransitapp.droid", "com.limebike", "co.bird.android",
+            "com.teslamotors.tesla", "com.rivian.android.consumer", "com.ford.fordpass",
+            "com.gm.chevrolet.nomad.ownership", "com.spothero.spothero",
+            "net.sharewire.parkmobilev2", "com.parkwhiz.driverapp", "com.paybyphone",
+            "com.passportparking.mobile", "com.xatori.plugshare", "com.coulombtech",
+            "gbis.gbandroid", "com.airbnb.android", "com.booking", "com.expedia.bookings",
             "com.tripadvisor.tripadvisor", "com.delta.mobile.android", "com.united.mobile.android",
-            "com.aa.android", "com.southwestairlines.mobile", "com.yelp.android",
-            "com.opentable", "com.citymapper.app.release", "com.thetransitapp.droid",
+            "com.aa.android", "com.southwestairlines.mobile", "com.alaskaairlines.android",
+            "com.jetblue.jetblueandroid", "com.marriott.mrt", "com.hilton.android.hhonors",
+            "com.hyatt.hym", "com.vrbo.android", "com.hopper.mountainview.play",
+        )
+        put(
+            AppCategory.DINING,
+            "com.opentable", "com.resy.android", "com.yelp.android", "com.exploretock.tock",
+            "com.beliapp", "com.inkind.app", "com.sevenrooms.guest", "com.toasttab.consumer",
+            "com.thefork.android", "com.foursquare.robin",
+        )
+        put(
+            AppCategory.EVENTS,
+            "com.amc", "com.fandango", "com.regalcinemas.regal", "com.cinemark.mobile",
+            "com.alamodrafthouse.drafthouse", "com.atomtickets.android", "com.marcustheatres",
+            "com.harkins.theatres", "com.showcasecinemas",
+            "com.ticketmaster.mobile.android.na", "com.ticketmaster.mobile.android",
+            "com.stubhub", "com.seatgeek.android", "com.vividseats.android", "com.axs.android",
+            "com.eventbrite.attendee", "com.livenation.mobile.android.na", "fm.dice",
+            "com.todaytix.android", "com.gametime.gametime", "com.bandsintown",
+            "com.bamnetworks.mobile.android.ballpark",
         )
         put(
             AppCategory.HEALTH,
@@ -149,18 +196,31 @@ object AppCategorizer {
             "grok", "mistral", "perplexity", "poe"
         ),
         AppCategory.COMMUNICATION to setOf(
-            "bluesky", "call", "camera", "chat", "class", "community", "companion", "contact",
-            "dialer", "discord", "email", "facebook", "family", "gmail", "inbox", "instagram",
-            "linkedin", "mail", "mastodon", "meet", "message", "messenger", "outlook", "parent",
-            "people", "phone", "photo", "portrait", "school", "signal", "slack", "snapchat",
-            "social", "teams", "telegram", "threads", "whatsapp", "zoom"
+            "call", "camera", "chat", "contact", "dialer", "discord", "groupme", "message",
+            "messenger", "phone", "photo", "portrait", "signal", "sms", "telegram", "viber",
+            "whatsapp"
+        ),
+        AppCategory.MAIL to setOf(
+            "email", "fastmail", "gmail", "inbox", "mail", "outlook", "proton mail", "protonmail",
+            "spark mail", "thunderbird", "webmail"
+        ),
+        AppCategory.SOCIAL to setOf(
+            "bluesky", "community", "facebook", "instagram", "linkedin", "mastodon", "nextdoor",
+            "pinterest", "snapchat", "social", "threads", "tumblr", "twitter"
+        ),
+        AppCategory.FAMILY to setOf(
+            "bloomz", "brightwheel", "childcare", "class", "classdojo", "classroom", "daycare",
+            "family", "infinite campus", "kids", "life360", "parent", "parentsquare",
+            "powerschool", "preschool", "pta", "remind", "school", "schoology", "seesaw",
+            "student", "teacher", "teamsnap"
         ),
         AppCategory.PRODUCTIVITY to setOf(
             "1password", "bitwarden", "calendar", "credential", "docs", "drive", "dropbox",
-            "evernote", "excel", "github", "journal", "keep", "keepass", "notes", "notion",
-            "obsidian", "office", "onenote", "password", "pdf", "planner", "powerpoint", "print",
-            "recorder", "scan", "sheets", "slides", "task", "terminal", "todo", "todoist",
-            "trello", "vpn", "work", "writer"
+            "evernote", "excel", "github", "journal", "keep", "keepass", "meet", "meeting",
+            "notes", "notion", "obsidian", "office", "onenote", "password", "pdf", "planner",
+            "powerpoint", "print", "recorder", "scan", "sheets", "slack", "slides", "task",
+            "teams", "terminal", "todo", "todoist", "trello", "vpn", "webex", "work", "writer",
+            "zoom"
         ),
         AppCategory.FINANCE to setOf(
             "account", "bank", "banking", "budget", "card", "cash", "coinbase", "credit",
@@ -178,11 +238,24 @@ object AppCategorizer {
             "mindful", "mindfulness", "sleep", "white noise"
         ),
         AppCategory.TRAVEL to setOf(
-            "airbnb", "airline", "airport", "ballpark", "bicycle", "bike", "booking", "car",
-            "cinema", "dining", "expedia", "flight", "hotel", "lyft", "map", "opentable",
-            "parking", "rail", "ranch", "reservation", "resort", "restaurant", "rideshare", "spa",
-            "taxi", "theater", "theatre", "ticket", "train", "transit", "travel", "trip", "uber",
-            "waze", "yelp"
+            "airbnb", "airline", "airport", "bicycle", "bike", "booking", "car", "chargepoint",
+            "charging", "commute", "driving", "expedia", "flight", "fuel", "garage", "gas",
+            "hotel", "lyft", "map", "navigation", "parking", "parkmobile", "parkwhiz",
+            "paybyphone", "plugshare", "rail", "ranch", "resort", "rideshare", "rivian",
+            "scooter", "spa", "spothero", "supercharger", "taxi", "tesla", "toll", "train",
+            "transit", "travel", "trip", "uber", "vehicle", "waze"
+        ),
+        AppCategory.DINING to setOf(
+            "bakery", "beli", "bistro", "brewery", "brunch", "diner", "dining", "eatery",
+            "opentable", "reservation", "restaurant", "resy", "steakhouse", "sushi", "tavern",
+            "tock", "winery", "yelp"
+        ),
+        AppCategory.EVENTS to setOf(
+            "alamo", "amc", "arena", "axs", "ballpark", "box office", "cinema", "cinemark",
+            "concert", "drafthouse", "event", "eventbrite", "fandango", "festival", "gametime",
+            "imax", "live nation", "movie theater", "movie theatre", "museum", "opera", "regal",
+            "seatgeek", "stadium", "stubhub", "theater", "theatre", "ticket", "ticketmaster",
+            "venue", "vivid seats"
         ),
         AppCategory.GAMES to setOf(
             "arcade", "casino", "chess", "crossword", "game", "gaming", "minecraft", "poker",
@@ -308,7 +381,7 @@ object AppCategorizer {
             ApplicationInfo.CATEGORY_VIDEO,
             ApplicationInfo.CATEGORY_IMAGE -> AppCategory.MEDIA
             ApplicationInfo.CATEGORY_NEWS -> AppCategory.NEWS
-            ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.COMMUNICATION
+            ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.SOCIAL
             ApplicationInfo.CATEGORY_MAPS -> AppCategory.TRAVEL
             ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppCategory.PRODUCTIVITY
             ApplicationInfo.CATEGORY_ACCESSIBILITY -> AppCategory.TOOLS

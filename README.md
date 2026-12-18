@@ -57,8 +57,9 @@ feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
   searches the web. Swipe down from the bar or the top of the list, or go
   back, and it all settles back to the quiet home screen.
 - **Search, or pick a category.** With nothing typed, your apps come up as a
-  short list of categories sorted on-device (Agents, People, Focus, News,
-  Video, Audio, Books, Tools, and more), each with a small colored glyph and its app count.
+  short list of categories sorted on-device (Agents, Chat, Mail, Social,
+  Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, Tools,
+  and more), each with a small colored glyph and its app count.
   Tap one to list its apps; opening another closes it, so the list always
   fits above the keyboard. Long-press an app to change its categories,
   including several at once. To keep distracting apps or web links out of your

@@ -130,8 +130,8 @@ Settings → Gestures.
 ## Your apps
 
 Tap the search bar on the home screen. With the keyboard up there is room
-for a short list, so your apps come up as **categories** (Agents, People,
-Focus, News, Video, Audio, Books, and so on): one row each, with its small colored glyph
+for a short list, so your apps come up as **categories** (Agents, Chat, Mail,
+Social, Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, and so on): one row each, with its small colored glyph
 (a deeper shade of the same color in the light theme, so it stays legible),
 its name and how many apps it holds.
 

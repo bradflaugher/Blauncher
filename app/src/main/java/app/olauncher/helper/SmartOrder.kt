@@ -43,8 +43,23 @@ object SmartOrder {
     private val priors = mapOf(
         AppCategory.AI_AGENTS to Curve(0.35, listOf()),
         AppCategory.COMMUNICATION to Curve(
-            0.25,
-            listOf(Peak(8.0, 3.0, 0.4), Peak(18.0, 4.0, 0.5)),
+            0.22,
+            listOf(Peak(8.0, 3.0, 0.35), Peak(18.0, 4.0, 0.45)),
+        ),
+        AppCategory.MAIL to Curve(
+            0.15,
+            weekday = listOf(Peak(8.5, 2.5, 0.5), Peak(14.0, 3.0, 0.35)),
+            weekend = listOf(Peak(10.0, 3.0, 0.25)),
+        ),
+        AppCategory.SOCIAL to Curve(
+            0.08,
+            weekday = listOf(Peak(12.5, 2.0, 0.3), Peak(20.0, 2.5, 0.4)),
+            weekend = listOf(Peak(10.5, 3.0, 0.35), Peak(19.5, 3.0, 0.4)),
+        ),
+        AppCategory.FAMILY to Curve(
+            0.08,
+            weekday = listOf(Peak(7.5, 1.5, 0.45), Peak(15.5, 2.0, 0.45)),
+            weekend = listOf(Peak(10.0, 3.0, 0.35)),
         ),
         AppCategory.PRODUCTIVITY to Curve(
             0.05,
@@ -90,6 +105,16 @@ object SmartOrder {
             0.08,
             weekday = listOf(Peak(8.0, 1.5, 0.55), Peak(17.0, 2.0, 0.55)),
             weekend = listOf(Peak(10.0, 4.0, 0.5)),
+        ),
+        AppCategory.DINING to Curve(
+            0.04,
+            weekday = listOf(Peak(12.0, 1.5, 0.45), Peak(18.5, 2.0, 0.55)),
+            weekend = listOf(Peak(11.5, 2.5, 0.5), Peak(18.5, 2.5, 0.6)),
+        ),
+        AppCategory.EVENTS to Curve(
+            0.03,
+            weekday = listOf(Peak(19.0, 2.0, 0.45)),
+            weekend = listOf(Peak(14.0, 3.0, 0.45), Peak(19.0, 2.5, 0.55)),
         ),
         AppCategory.HEALTH to Curve(
             0.08,

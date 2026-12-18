@@ -97,7 +97,7 @@ class SearchOnlyVisibilityTest {
 
         // Reddit was the only News app, so News disappears; People has only Signal (count 1).
         val headers = headerSummaries(activity)
-        assertEquals(listOf("People 1"), headers)
+        assertEquals(listOf("Chat 1"), headers)
 
         // Expanding People lists only Signal, not X.
         val peoplePos = headerPosition(activity, AppCategory.COMMUNICATION)
@@ -132,8 +132,8 @@ class SearchOnlyVisibilityTest {
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
         assertTrue(dialog.isShowing)
 
-        // Filter by "people" (category name) and toggle X and Facebook.
-        dialog.findViewById<EditText>(R.id.visibilityFilter)!!.setText("people")
+        // Filter by "chat" (category name) and toggle X and Facebook.
+        dialog.findViewById<EditText>(R.id.visibilityFilter)!!.setText("chat")
         idle()
         val list = dialog.findViewById<RecyclerView>(R.id.visibilityList)!!
         layoutRecycler(list)
@@ -200,7 +200,7 @@ class SearchOnlyVisibilityTest {
         val activity = openSheetWithApps(twitter, signal, reddit)
 
         // Initially hidden apps are excluded, and the drawer shows the peek row with count 2.
-        assertEquals(listOf("People 1"), headerSummaries(activity))
+        assertEquals(listOf("Chat 1"), headerSummaries(activity))
         val peekPos = peekHiddenPosition(activity)
         assertTrue(peekPos >= 0)
         assertEquals(AppModel.PeekHidden(hiddenCount = 2, showing = false), drawerAdapter(activity).appFilteredList[peekPos])
@@ -208,14 +208,14 @@ class SearchOnlyVisibilityTest {
         // Tapping "Show hidden apps" populates the full list temporarily.
         rowView(activity, peekPos).performClick()
         idle()
-        assertEquals(listOf("News 1", "People 2"), headerSummaries(activity).sorted())
+        assertEquals(listOf("Chat 2", "News 1"), headerSummaries(activity).sorted())
         val hidePos = peekHiddenPosition(activity)
         assertEquals(AppModel.PeekHidden(hiddenCount = 2, showing = true), drawerAdapter(activity).appFilteredList[hidePos])
 
         // Closing the drawer ends the temporary peek so hidden apps are hidden again next visit.
         activity.onBackPressedDispatcher.onBackPressed()
         settle()
-        assertEquals(listOf("People 1"), headerSummaries(activity))
+        assertEquals(listOf("Chat 1"), headerSummaries(activity))
         assertEquals(
             AppModel.PeekHidden(hiddenCount = 2, showing = false),
             drawerAdapter(activity).appFilteredList[peekHiddenPosition(activity)],

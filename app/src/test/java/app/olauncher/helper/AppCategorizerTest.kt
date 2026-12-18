@@ -15,6 +15,17 @@ class AppCategorizerTest {
             "com.google.android.apps.books Play Books" to AppCategory.BOOKS,
             "com.goodreads Goodreads" to AppCategory.BOOKS,
             "com.google.android.apps.maps Google Maps" to AppCategory.TRAVEL,
+            "com.teslamotors.tesla Tesla" to AppCategory.TRAVEL,
+            "com.spothero.spothero SpotHero" to AppCategory.TRAVEL,
+            "net.sharewire.parkmobilev2 ParkMobile" to AppCategory.TRAVEL,
+            "com.opentable OpenTable" to AppCategory.DINING,
+            "com.resy.android Resy" to AppCategory.DINING,
+            "com.yelp.android Yelp" to AppCategory.DINING,
+            "com.amc AMC Theatres" to AppCategory.EVENTS,
+            "com.regalcinemas.regal Regal" to AppCategory.EVENTS,
+            "com.cinemark.mobile Cinemark" to AppCategory.EVENTS,
+            "com.ticketmaster.mobile.android.na Ticketmaster" to AppCategory.EVENTS,
+            "com.bamnetworks.mobile.android.ballpark MLB Ballpark" to AppCategory.EVENTS,
             "com.spotify.music Spotify" to AppCategory.AUDIO,
             "com.google.android.apps.youtube.music YouTube Music" to AppCategory.AUDIO,
             "au.com.shiftyjelly.pocketcasts Pocket Casts" to AppCategory.AUDIO,
@@ -25,13 +36,19 @@ class AppCategorizerTest {
             "com.economist.lamarr The Economist" to AppCategory.NEWS,
             "com.bbc.news BBC News" to AppCategory.NEWS,
             "flipboard.app Flipboard" to AppCategory.NEWS,
-            "com.google.android.gm Gmail" to AppCategory.COMMUNICATION,
-            "com.Slack Slack" to AppCategory.COMMUNICATION,
-            "com.microsoft.teams Teams" to AppCategory.COMMUNICATION,
+            "com.google.android.gm Gmail" to AppCategory.MAIL,
+            "com.microsoft.office.outlook Outlook" to AppCategory.MAIL,
+            "ch.protonmail.android Proton Mail" to AppCategory.MAIL,
+            "com.Slack Slack" to AppCategory.PRODUCTIVITY,
+            "com.microsoft.teams Teams" to AppCategory.PRODUCTIVITY,
             "notion.id Notion" to AppCategory.PRODUCTIVITY,
             "com.strava Strava" to AppCategory.HEALTH,
             "com.whatsapp WhatsApp" to AppCategory.COMMUNICATION,
+            "com.google.android.apps.dynamite Google Chat" to AppCategory.COMMUNICATION,
             "com.google.android.apps.photos Google Photos" to AppCategory.COMMUNICATION,
+            "com.parentsquare.psapp ParentSquare" to AppCategory.FAMILY,
+            "com.classdojo.android ClassDojo" to AppCategory.FAMILY,
+            "com.remind101 Remind" to AppCategory.FAMILY,
             "com.dd.doordash DoorDash" to AppCategory.SHOPPING,
             "com.openai.chatgpt ChatGPT" to AppCategory.AI_AGENTS,
             "com.anthropic.claude Claude" to AppCategory.AI_AGENTS,
@@ -106,6 +123,64 @@ class AppCategorizerTest {
     }
 
     @Test
+    fun travelDiningAndEventsAreSeparate() {
+        assertEquals(
+            AppCategory.TRAVEL,
+            AppCategorizer.resolveCategory(
+                null,
+                "com.example.nav",
+                "City Maps",
+                ApplicationInfo.CATEGORY_MAPS,
+            ),
+        )
+        assertEquals(
+            AppCategory.TRAVEL,
+            AppCategorizer.categoryFromText("com.example.lot Street Parking"),
+        )
+        assertEquals(
+            AppCategory.DINING,
+            AppCategorizer.categoryFromText("com.example.tables Dinner Reservation"),
+        )
+        assertEquals(
+            AppCategory.EVENTS,
+            AppCategorizer.categoryFromText("com.example.movies Alamo Drafthouse"),
+        )
+        assertEquals(
+            AppCategory.EVENTS,
+            AppCategorizer.categoryFromText("com.example.tix Concert Tickets"),
+        )
+    }
+
+    @Test
+    fun chatMailSocialFamilyAndWorkAreSeparate() {
+        assertEquals(
+            AppCategory.COMMUNICATION,
+            AppCategorizer.categoryFromText("com.example.chat Personal Chat"),
+        )
+        assertEquals(
+            AppCategory.MAIL,
+            AppCategorizer.categoryFromText("com.example.inbox Fast Email"),
+        )
+        assertEquals(
+            AppCategory.SOCIAL,
+            AppCategorizer.resolveCategory(
+                null,
+                "com.example.feed",
+                "Local Social",
+                ApplicationInfo.CATEGORY_SOCIAL,
+            ),
+        )
+        assertEquals(
+            AppCategory.FAMILY,
+            AppCategorizer.categoryFromText("com.example.kids School Parent Portal"),
+        )
+        assertEquals(
+            AppCategory.PRODUCTIVITY,
+            AppCategorizer.categoryFromText("com.example.work Team Meeting"),
+        )
+    }
+
+    @Test
     fun semanticEvidenceCorrectsMisleadingAndroidCategories() {
         val examples = listOf(
             CategoryExample(
@@ -118,7 +193,7 @@ class AppCategorizerTest {
                 "example.teams",
                 "Teams",
                 ApplicationInfo.CATEGORY_PRODUCTIVITY,
-                AppCategory.COMMUNICATION,
+                AppCategory.PRODUCTIVITY,
             ),
             CategoryExample(
                 "example.wallet",
@@ -130,7 +205,7 @@ class AppCategorizerTest {
                 "example.theatres",
                 "Local Theatres",
                 ApplicationInfo.CATEGORY_UNDEFINED,
-                AppCategory.TRAVEL,
+                AppCategory.EVENTS,
             ),
             // The store you get apps from is a tool, not a game.
             CategoryExample(
@@ -249,7 +324,7 @@ class AppCategorizerTest {
             "com.android.settings Settings" to AppCategory.TOOLS,
             "com.google.android.apps.chromecast.app Google Home" to AppCategory.TOOLS,
             "com.google.android.apps.messaging Messages" to AppCategory.COMMUNICATION,
-            "com.instagram.android Instagram" to AppCategory.COMMUNICATION,
+            "com.instagram.android Instagram" to AppCategory.SOCIAL,
             "com.venmo Venmo" to AppCategory.FINANCE,
             "com.chase.sig.android Chase" to AppCategory.FINANCE,
             "com.amazon.mShop.android.shopping Amazon Shopping" to AppCategory.SHOPPING,
