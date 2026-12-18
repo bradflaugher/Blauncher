@@ -132,8 +132,8 @@ class SearchOnlyVisibilityTest {
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
         assertTrue(dialog.isShowing)
 
-        // Filter by "people" (category name) and toggle X and Facebook.
-        dialog.findViewById<EditText>(R.id.visibilityFilter)!!.setText("people")
+        // Filter by "chat" (category name) and toggle X and Facebook.
+        dialog.findViewById<EditText>(R.id.visibilityFilter)!!.setText("chat")
         idle()
         val list = dialog.findViewById<RecyclerView>(R.id.visibilityList)!!
         layoutRecycler(list)
