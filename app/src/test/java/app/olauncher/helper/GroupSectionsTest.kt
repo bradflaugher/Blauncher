@@ -34,13 +34,13 @@ class GroupSectionsTest {
 
     @Test
     fun everyCategoryStartsAsOneClosedRowInListOrder() {
-        assertEquals(listOf("[Agents 2]", "[Video 2 ✦]", "[Places 1]"), build(rows))
+        assertEquals(listOf("[Agents 2]", "[Video 2 ✦]", "[Travel 1]"), build(rows))
     }
 
     @Test
     fun theOpenCategoryListsItsAppsUnderItsHeader() {
         assertEquals(
-            listOf("[Agents 2]", "[Video 2 ✦ open]", "Netflix", "YouTube", "[Places 1]"),
+            listOf("[Agents 2]", "[Video 2 ✦ open]", "Netflix", "YouTube", "[Travel 1]"),
             build(rows, expanded = GroupSections.key(0, AppCategory.MEDIA)),
         )
     }
@@ -49,12 +49,12 @@ class GroupSectionsTest {
     fun privateSpaceKeepsItsPlaceAndGroupsItsOwnApps() {
         val withPrivate = rows + Row("Private space", null, section = true) + Row("Signal", AppCategory.COMMUNICATION)
         assertEquals(
-            listOf("[Agents 2]", "[Video 2 ✦]", "[Places 1]", "Private space", "[People 1 open]", "Signal"),
+            listOf("[Agents 2]", "[Video 2 ✦]", "[Travel 1]", "Private space", "[Chat 1 open]", "Signal"),
             build(withPrivate, expanded = GroupSections.key(1, AppCategory.COMMUNICATION)),
         )
         // The same key in the main section opens nothing in Private Space.
         assertEquals(
-            listOf("[Agents 2]", "[Video 2 ✦]", "[Places 1]", "Private space", "[People 1]"),
+            listOf("[Agents 2]", "[Video 2 ✦]", "[Travel 1]", "Private space", "[Chat 1]"),
             build(withPrivate, expanded = GroupSections.key(0, AppCategory.COMMUNICATION)),
         )
     }

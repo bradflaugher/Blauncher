@@ -83,7 +83,7 @@ class HomeSearchTest {
         type(activity, "maps")
         type(activity, "")
 
-        assertEquals(listOf("Places 2", "Video 1").sorted(), headerSummaries(activity).sorted())
+        assertEquals(listOf("Travel 2", "Video 1").sorted(), headerSummaries(activity).sorted())
         assertEquals(emptyList<String>(), listedLabels(activity))
     }
 
@@ -455,7 +455,7 @@ class HomeSearchTest {
             .map { it.appLabel }
             .filter { it.isNotEmpty() }
 
-    /** "Places 2" for each category header listed, in order. */
+    /** "Travel 2" for each category header listed, in order. */
     private fun headerSummaries(activity: MainActivity): List<String> =
         adapter(activity).appFilteredList
             .filterIsInstance<AppModel.GroupHeader>()
