@@ -4,7 +4,12 @@ object Constants {
 
     object Key {
         const val FLAG = "flag"
+        const val DOCK_DRAFT_JSON = "dock_draft_json"
+        const val DOCK_CUSTOM_ICON = "dock_custom_icon"
     }
+
+    /** Sentinel package stored on a swipe gesture when the user points it at Blauncher's own drawer. */
+    const val SWIPE_APP_DRAWER_PACKAGE = "blauncher:drawer"
 
     object UserState {
         const val START = "START"
@@ -28,9 +33,10 @@ object Constants {
     const val FLAG_SET_PASSWORD_APP = 14
     const val FLAG_SET_SWIPE_UP_APP = 15
     const val FLAG_SET_APP_STORE = 16
+    const val FLAG_SET_DOCK_SHORTCUT = 17
 
     /** Flags whose drawer visit picks an app for a slot rather than launching one. */
-    val APP_PICKER_FLAGS = FLAG_SET_SWIPE_LEFT_APP..FLAG_SET_APP_STORE
+    val APP_PICKER_FLAGS = FLAG_SET_SWIPE_LEFT_APP..FLAG_SET_DOCK_SHORTCUT
 
     /**
      * Password managers the home-screen shortcut binds to on its own when none has been

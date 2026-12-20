@@ -1,5 +1,4 @@
-- Split Places into Travel (maps, cars, parking & trips), Dining (restaurants & reservations), and Events (theaters, tickets & venues).
-- Split People into Chat, Mail, Social, and Family (kids & school apps), with work chat & meetings in Focus.
-- Split Media into Video, Audio (music & podcasts), and Books.
-- Configurable App store in Settings -> Home screen -> App store.
-- Drawer actions: Add an app, temporary Show hidden apps peek, and bulk hidden apps in Settings.
+- Round icon-only Home dock (0–6 buttons, no text): pin Apps & search, apps, shortcuts, web links, or ssh:// links.
+- 118 built-in monochrome icons (AI, terminal, daily apps) plus Android 15 auto-monochrome and optional soft tint.
+- Standard Android widgets (0–3) with optional monochrome filter and hairline frame, plus a built-in Date widget toggle.
+- Cleaner open app drawer with full-width combo search, and Apps & search available for swipe gestures.

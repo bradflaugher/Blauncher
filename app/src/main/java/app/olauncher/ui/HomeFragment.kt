@@ -3,6 +3,8 @@ package app.olauncher.ui
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
@@ -14,22 +16,24 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
-import android.view.ViewGroup.MarginLayoutParams
 import android.view.WindowInsets
-import android.view.inputmethod.EditorInfo
 import android.view.animation.DecelerateInterpolator
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.core.os.bundleOf
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -37,12 +41,21 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
+import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeShortcut
+import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
+import app.olauncher.data.ShortcutGlyph
+import app.olauncher.data.ShortcutKind
+import app.olauncher.data.WidgetHeight
 import app.olauncher.databinding.FragmentHomeBinding
+import app.olauncher.helper.BlauncherWidgetHostView
+import app.olauncher.helper.DockIconLoader
+import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.Onboarding
 import app.olauncher.helper.Tip
 import app.olauncher.helper.Typefaces
@@ -53,7 +66,8 @@ import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.isProfileAvailable
 import app.olauncher.helper.openCalendar
-import app.olauncher.helper.openSearch
+import app.olauncher.helper.openSshLink
+import app.olauncher.helper.openWebLink
 import app.olauncher.helper.sendSearch
 import app.olauncher.helper.showToast
 import app.olauncher.listener.OnSwipeTouchListener
@@ -65,24 +79,13 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * The home screen and the app drawer, as one surface. At rest it is the date on top and, along
- * the bottom, a unified search bar next to a key glyph that opens the password manager;
- * everything else is gestures on the empty space.
+ * The home screen and the app drawer, as one surface. At rest it is the date on top, an open
+ * middle canvas (blank by default, or optionally holding up to three Android widgets), and 0 to 4
+ * optional round icon-only dock buttons along the bottom.
  *
- * The search bar sits on top of a sheet holding every app. Swiping up anywhere lifts the sheet
- * under the finger: the bar rides up to the top of the screen and the apps fill in below it,
- * while the date and prompts fade. Tapping the bar does the same and raises the keyboard; what
- * is typed narrows the apps below to the ones it matches, best first. Swiping down from the top
- * of the list, back, or the home button puts the sheet away again. There is one search: an app
- * opens only when tapped, and enter (or the send button) always hands the text to the chosen
- * search engine, since "weather" may name an installed app and still be meant for the web.
- *
- * Until the user has found the drawer, settings, and what the date and key do, a tip card above
- * the search bar teaches them one at a time (see [Onboarding]).
- *
- * The search bar is a multi-line composer. Its text is treated as a draft: it survives
- * leaving the screen, settings, rotation and a launcher restart, and is only dropped once a
- * browser has accepted it, an app has been opened from it, or the user taps clear.
+ * Tapping the Apps & search dock button (or typing on a keyboard, scrolling the mouse wheel, or
+ * swiping a gesture bound to Apps & search) lifts the app drawer sheet with the combo app/web
+ * search bar at the top and smart-ordered app categories below it, while Home fades away.
  */
 class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener {
 
@@ -104,7 +107,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     private val accessibilityActionIds = mutableListOf<Int>()
     private lateinit var drawerList: AppDrawerList
 
-    /** How far the sheet is lifted: 0 at rest with only the search row showing, 1 fully open. */
+    /** Cached host views per appWidgetId so resume does not needlessly re-inflate live widgets. */
+    private val widgetViews = mutableMapOf<Int, BlauncherWidgetHostView>()
+    private var renderedWidgetSignature: String = ""
+    private var lastDockWidthPx: Int = 0
+
+    /** How far the sheet is lifted: 0 at rest on Home, 1 fully open. */
     private var sheetProgress = 0f
     private var dragStartProgress = 0f
     private var sheetAnimator: ValueAnimator? = null
@@ -137,6 +145,13 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         initSheet(savedInstanceState?.getBoolean(KEY_SHEET_OPEN) == true)
         initSearchBar()
         initCoachCard()
+        binding.homeDock.addOnLayoutChangeListener { v, left, _, right, _, _, _, _, _ ->
+            val width = right - left
+            if (width > 0 && width != lastDockWidthPx && _binding != null) {
+                lastDockWidthPx = width
+                v.post { if (_binding != null) populateHomeDock() }
+            }
+        }
     }
 
     override fun onResume() {
@@ -161,30 +176,21 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     override fun onPause() {
         super.onPause()
         saveSearchDraft()
-        // Clearing focus re-runs populateCoachCard(), so stop the glyph only after it.
         _binding?.searchInput?.hideKeyboard()
         stopCoachAnimation()
     }
 
     override fun onClick(view: View) {
         when (view.id) {
-            // Home button for recents feature disabled
-            // R.id.recents -> {}
             R.id.date -> {
                 prefs.learnTip(Tip.HOME_SHORTCUTS)
                 openCalendarApp()
             }
 
-            R.id.passwordManager -> {
-                prefs.learnTip(Tip.HOME_SHORTCUTS)
-                openPasswordManager()
-            }
-
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.coachCard -> when (Onboarding.nextHomeTip(prefs.learnedTips)) {
-                Tip.OPEN_DRAWER -> openSheet()
+                Tip.OPEN_DRAWER -> focusSearch()
                 Tip.OPEN_SETTINGS -> openSettings()
-                // Nothing to perform for this one: tapping the card says "got it".
                 Tip.HOME_SHORTCUTS -> {
                     prefs.learnTip(Tip.HOME_SHORTCUTS)
                     populateCoachCard()
@@ -209,9 +215,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.passwordManager -> if (openPicker(Constants.FLAG_SET_PASSWORD_APP))
-                prefs.learnTip(Tip.HOME_SHORTCUTS)
-
             R.id.date -> if (openPicker(Constants.FLAG_SET_CALENDAR_APP)) {
                 prefs.learnTip(Tip.HOME_SHORTCUTS)
                 prefs.calendarAppPackage = ""
@@ -245,27 +248,23 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             setHomeAlignment(it)
         }
         viewModel.closeAppSheet.observe(viewLifecycleOwner) { closeSheet(animate = isResumed) }
-        // Home button for recents feature disabled
-        // viewModel.showRecentApps.observe(viewLifecycleOwner) {
-        //     binding.recents.performClick()
-        // }
     }
 
     private fun initSwipeTouchListener() {
         val context = requireContext()
         binding.mainLayout.setOnTouchListener(getSwipeGestureListener(context))
+        binding.homeContent.setOnTouchListener(getSwipeGestureListener(context))
+        binding.widgetArea.setOnTouchListener(getSwipeGestureListener(context))
         // Tappable views route their taps through the swipe listener so a swipe that starts
         // on them still works as a gesture.
         binding.date.setOnTouchListener(getViewSwipeTouchListener(context, binding.date))
-        binding.passwordManager.setOnTouchListener(getViewSwipeTouchListener(context, binding.passwordManager))
-        // The tip card sits where a thumb naturally starts the swipe it is teaching.
         binding.coachCard.setOnTouchListener(getViewSwipeTouchListener(context, binding.coachCard))
     }
 
     /**
-     * Keyboard and mouse on Home (ChromeOS, desktop windowing): the wheel opens the app sheet like
-     * a swipe up, a right-click opens settings like a long press, a letter starts a search with
-     * that letter, and up or Enter opens the sheet, while nothing else has focus.
+     * Keyboard and mouse on Home (ChromeOS, desktop windowing): the wheel opens the app sheet,
+     * a right-click opens settings like a long press, a letter starts a search with that letter,
+     * and up or Enter opens the sheet, while nothing else has focus.
      */
     private fun initPointerAndKeyInput() {
         binding.mainLayout.setOnGenericMotionListener { _, event ->
@@ -292,7 +291,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 return@setOnKeyListener false
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 if (letter) {
-                    // The letter is the first of the search; the rest go straight to the bar.
                     event.unicodeChar.takeIf { it != 0 }?.let { binding.searchInput.append(it.toChar().toString()) }
                     focusSearch()
                 } else openSheet()
@@ -315,7 +313,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 true
             }
         }
-        add(getString(R.string.tip_open_drawer_action)) { openSheet() }
+        add(getString(R.string.tip_open_drawer_action)) { focusSearch() }
         if (prefs.swipeUpEnabled)
             add(swipeAppLabel(prefs.appNameSwipeUp, R.string.swipe_up_app)) { openSwipeUpApp() }
         add(getString(R.string.tip_open_settings_action)) { openSettings() }
@@ -332,20 +330,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         if (appName.isBlank()) getString(fallback) else getString(R.string.open_app_named, appName)
 
     private fun initClickListeners() {
-        // Home button for recents feature disabled
-        // binding.recents.setOnClickListener(this)
         binding.setDefaultLauncher.setOnClickListener(this)
         binding.setDefaultLauncher.setOnLongClickListener(this)
-        // Touch goes through the swipe listeners above, which consume it before the view's own
-        // click handling; these listeners serve keyboards and accessibility ACTION_CLICK instead.
         binding.date.setOnClickListener(this)
         binding.date.setOnLongClickListener(this)
-        binding.passwordManager.setOnClickListener(this)
-        binding.passwordManager.setOnLongClickListener(this)
         binding.coachCard.setOnClickListener(this)
         binding.coachCard.setOnLongClickListener(this)
-        // Name what a tap and a long press do instead of TalkBack's generic "activate" and
-        // "long press". The key's tap label names its app, so it is set in populatePasswordManager().
         ViewCompat.replaceAccessibilityAction(
             binding.date, AccessibilityActionCompat.ACTION_CLICK,
             getString(R.string.open_calendar), null
@@ -353,10 +343,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         ViewCompat.replaceAccessibilityAction(
             binding.date, AccessibilityActionCompat.ACTION_LONG_CLICK,
             getString(R.string.choose_calendar_app), null
-        )
-        ViewCompat.replaceAccessibilityAction(
-            binding.passwordManager, AccessibilityActionCompat.ACTION_LONG_CLICK,
-            getString(R.string.choose_password_manager), null
         )
     }
 
@@ -367,7 +353,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             requireContext().showToast(R.string.tips_skipped, Toast.LENGTH_LONG)
         }
         binding.searchInput.setOnFocusChangeListener { _, hasFocus ->
-            // Searching happens on the open sheet, with the apps to choose from below the bar.
             if (hasFocus) openSheet()
         }
     }
@@ -376,15 +361,16 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     private fun populateCoachCard() {
         val binding = _binding ?: return
         val tip = Onboarding.nextHomeTip(prefs.learnedTips)
-        val show = tip != null
-        binding.coachCard.isVisible = show
+        binding.coachCard.isVisible = tip != null
         stopCoachAnimation()
-        if (!show || tip == null) return
+        if (tip == null) return
 
         val step = Onboarding.homeStep(tip)
         val total = Onboarding.homeTips.size
         binding.coachStep.text =
             getString(if (step == 1) R.string.tip_welcome_step else R.string.tip_step, step, total)
+        val secondaryGlyph = prefs.homeShortcuts.firstOrNull { it.kind != ShortcutKind.APP_DRAWER }?.glyph
+            ?: ShortcutGlyph.KEY
         val content = when (tip) {
             Tip.OPEN_SETTINGS -> CoachContent(
                 R.drawable.ic_touch_hold, R.string.tip_open_settings_title,
@@ -392,7 +378,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             )
 
             Tip.HOME_SHORTCUTS -> CoachContent(
-                prefs.shortcutGlyph.icon, R.string.tip_home_shortcuts_title,
+                secondaryGlyph.icon, R.string.tip_home_shortcuts_title,
                 R.string.tip_home_shortcuts_body, R.string.got_it,
             )
 
@@ -404,28 +390,25 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.coachIcon.setImageResource(content.icon)
         binding.coachTitle.setText(content.title)
         binding.coachBody.setText(content.body)
-        // TalkBack reads "double-tap to open apps" rather than a bare "double-tap to activate".
         ViewCompat.replaceAccessibilityAction(
             binding.coachCard,
             AccessibilityActionCompat.ACTION_CLICK,
             getString(content.action),
             null,
         )
-        // The glyph only moves on a visible screen, never under the sheet.
         if (isResumed && sheetProgress == 0f) startCoachAnimation()
     }
 
     /** What the tip card shows for one tip, and what TalkBack calls tapping it. */
     private class CoachContent(
-        @DrawableRes val icon: Int,
-        @StringRes val title: Int,
-        @StringRes val body: Int,
-        @StringRes val action: Int,
+        @param:DrawableRes val icon: Int,
+        @param:StringRes val title: Int,
+        @param:StringRes val body: Int,
+        @param:StringRes val action: Int,
     )
 
     /** A slow swell on the tip's glyph, the nudge for a tap or a long-press. */
     private fun startCoachAnimation() {
-        // Animations switched off in system settings leave the glyph still.
         if (!ValueAnimator.areAnimatorsEnabled()) return
         coachAnimator = ObjectAnimator.ofPropertyValuesHolder(
             binding.coachIcon,
@@ -462,24 +445,17 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         )
         binding.drawerTipDismiss.setOnClickListener { learnAppMenuTip() }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeSheetOnBack)
-        // Scrolling the list puts the keyboard away so the apps have the room; the text stays.
         binding.appList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING) _binding?.searchInput?.hideKeyboard()
             }
         })
-        // The resting position depends on the sheet's height and the search row's, both of which
-        // change with the keyboard, a growing draft and rotation.
         binding.sheet.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applySheetProgress() }
         binding.mainLayout.callback = object : SheetDragLayout.Callback {
             override fun canDragSheet(x: Float, y: Float, up: Boolean): Boolean {
                 val canDrag = if (up) {
-                    // Up on Home is the swipe-up app; the sheet opens from the search bar. A sheet
-                    // still settling can be caught and pushed back up, though.
                     sheetProgress > 0f && sheetProgress < 1f
                 } else {
-                    // Down on Home is the swipe-down gesture. On the open sheet, pull it down from
-                    // the search row, or from the list once it is scrolled to the top.
                     sheetProgress > 0f &&
                             (y < binding.sheet.top + binding.sheet.translationY + binding.appList.top ||
                                     !binding.appList.canScrollVertically(-1))
@@ -502,7 +478,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 val open = when {
                     velocityY < -fling -> true
                     velocityY > fling -> false
-                    // A short pull is enough to open from rest, and to close from open.
                     dragStartProgress < 0.5f -> sheetProgress > 0.2f
                     else -> sheetProgress > 0.8f
                 }
@@ -512,7 +487,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         setSheetProgress(if (startOpen) 1f else 0f)
     }
 
-    /** Lifts the sheet: the search row to the top, every app below it. */
+    /** Lifts the sheet: the search bar to the top, every app category below it. */
     private fun openSheet() {
         if (_binding == null) return
         animateSheet(1f)
@@ -530,8 +505,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     }
 
     private fun animateSheet(target: Float) {
-        // Already on its way there: a second request (a tap that also focuses the bar) must not
-        // restart the motion.
         if (sheetAnimator?.isRunning == true && sheetTarget == target) return
         sheetAnimator?.cancel()
         sheetAnimator = null
@@ -546,12 +519,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
     }
 
-    /** How far the sheet travels: from the open position down to where only the search row shows. */
+    /** Full travel distance of the sheet from completely off-screen at rest to fully open at top. */
     private fun restOffset(): Float {
         val binding = _binding ?: return 0f
-        val row = binding.searchRow
-        val margin = (row.layoutParams as MarginLayoutParams).bottomMargin
-        return (binding.sheet.height - row.bottom - margin).coerceAtLeast(0).toFloat()
+        return binding.sheet.height.coerceAtLeast(1).toFloat()
     }
 
     private fun setSheetProgress(progress: Float) {
@@ -560,44 +531,38 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         sheetProgress = progress.coerceIn(0f, 1f)
         closeSheetOnBack.isEnabled = sheetProgress > 0f
         if (old == 0f && sheetProgress > 0f) {
-            // On the way up: catch up with installs and the time of day, quiet the tip card.
             viewModel.refreshAppOrder()
             viewModel.getAppList()
             stopCoachAnimation()
             binding.drawerTip.isVisible = !prefs.isTipLearned(Tip.APP_MENU)
         }
         if (old < 1f && sheetProgress == 1f) {
-            // A tip counts as learned only once its screen has actually opened.
             prefs.learnTip(Tip.OPEN_DRAWER)
         }
         if (old > 0f && sheetProgress == 0f) {
-            // Back at rest: each visit to the apps starts at the top with every category closed.
             drawerList.reset()
             populateCoachCard()
         }
         applySheetProgress()
     }
 
-    /** Places the sheet and fades Home and the apps for the current [sheetProgress]. */
+    /** Places the sheet and cross-fades Home and the app drawer for the current [sheetProgress]. */
     private fun applySheetProgress() {
         val binding = _binding ?: return
         val progress = sheetProgress
         val travel = restOffset()
         binding.sheet.translationY = travel * (1f - progress)
+        binding.sheet.alpha = (progress * 2f).coerceIn(0f, 1f)
+        binding.sheet.isInvisible = progress == 0f
         binding.sheetScrim.alpha = progress
-        // Home fades out over the first half of the lift, the apps fade in after it starts.
+
         val homeAlpha = (1f - progress * 2f).coerceAtLeast(0f)
         val appsAlpha = ((progress - 0.2f) / 0.8f).coerceIn(0f, 1f)
-        binding.date.alpha = homeAlpha
-        binding.bottomPrompts.alpha = homeAlpha
-        binding.date.isInvisible = homeAlpha == 0f
-        binding.bottomPrompts.isInvisible = homeAlpha == 0f
+        binding.homeContent.alpha = homeAlpha
+        binding.homeContent.isInvisible = homeAlpha == 0f
         binding.appList.alpha = appsAlpha
         binding.drawerTip.alpha = appsAlpha
-        // Out of sight is out of reach, for TalkBack and keyboard focus alike.
         binding.appList.isInvisible = progress == 0f
-        // The prompts sit just above the resting search row, however tall the draft has made it.
-        binding.bottomPrompts.translationY = travel + binding.searchRow.top - binding.sheet.height
     }
 
     private fun learnAppMenuTip() {
@@ -607,14 +572,11 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     private fun openSettings() {
         if (!navigateFromHome(R.id.action_mainFragment_to_settingsFragment)) return
-        // A tip counts as learned only once its screen has actually opened.
         prefs.learnTip(Tip.OPEN_SETTINGS)
         viewModel.firstOpen(false)
     }
 
     private fun initSearchBar() {
-        // The window is edge to edge: pad the root clear of the system bars and display cutout,
-        // and at the bottom clear of the keyboard too, so the search bar rises above it while typing.
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainLayout) { root, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -625,11 +587,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
         binding.searchBar.setOnClickListener { focusSearch() }
         binding.searchIcon.setOnClickListener { focusSearch() }
-        // Accessibility ACTION_CLICK and keyboards land here.
         binding.searchInput.setOnClickListener { focusSearch() }
-        // Every finger tap on the field lands here too, including the one that first gives it
-        // focus. On that tap Android skips performClick() and relies on its own show request,
-        // which is exactly the request that gets dropped after coming back from another app.
         binding.searchInput.setOnTouchListener(TapListener { focusSearch() })
         binding.searchSend.setOnClickListener { submitSearch() }
         binding.searchClear.setOnClickListener {
@@ -637,8 +595,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             prefs.searchDraft = ""
             focusSearch()
         }
-        // The visible hint goes while there is text (below), but TalkBack keeps reading it as the
-        // field's label, so a draft never leaves an unnamed edit box.
         ViewCompat.setAccessibilityDelegate(binding.searchInput, object : AccessibilityDelegateCompat() {
             override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
                 super.onInitializeAccessibilityNodeInfo(host, info)
@@ -648,18 +604,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.searchInput.doAfterTextChanged { text ->
             val hasText = !text.isNullOrBlank()
             binding.searchClear.isVisible = hasText
-            // While composing, the slot beside the bar becomes the send button.
             binding.searchSend.isVisible = hasText
-            binding.passwordManager.isVisible = !hasText
-            // An unseen hint still sizes a TextView: with the clear button taking width, the long
-            // hint would wrap and make the bar a line taller around a one-line search. Only an
-            // empty bar has one.
             binding.searchInput.hint = if (text.isNullOrEmpty()) getString(R.string.search_hint) else null
             drawerList.filter(text ?: "")
         }
-        // The field stays multi-line, so long text wraps and grows the bar, but the keyboard is
-        // told it is a one-line field: its enter key becomes Go and submits instead of adding
-        // a line break.
         binding.searchInput.setRawInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
         binding.searchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO) {
@@ -667,7 +615,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 true
             } else false
         }
-        // Hardware keyboards: enter submits too, and Shift+Enter still starts a new line.
         binding.searchInput.setOnKeyListener { _, keyCode, event ->
             val enter = keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
             if (!enter || event.isShiftPressed) return@setOnKeyListener false
@@ -676,7 +623,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
     }
 
-    /** Focuses the composer and raises the keyboard, verifying that it actually came up. */
+    /** Opens the app drawer sheet, focuses the search composer, and raises the keyboard. */
     private fun focusSearch() {
         openSheet()
         val input = binding.searchInput
@@ -685,12 +632,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         raiseKeyboard(attempt = 0)
     }
 
-    /**
-     * Asks for the keyboard through both entry points, then checks the window's IME inset a
-     * moment later and asks again if it is still hidden. A single request is dropped often
-     * enough to feel random, most reliably on the first tap after returning from another app,
-     * when the input-method manager has not yet caught up with the field's new focus.
-     */
     private fun raiseKeyboard(attempt: Int) {
         val input = _binding?.searchInput ?: return
         if (!input.hasFocus()) return
@@ -700,6 +641,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             WindowCompat.getInsetsController(requireActivity().window, current)
                 .show(WindowInsetsCompat.Type.ime())
             val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            @Suppress("DEPRECATION")
             imm.showSoftInput(current, InputMethodManager.SHOW_IMPLICIT)
             if (attempt < MAX_KEYBOARD_ATTEMPTS) {
                 current.postDelayed({
@@ -714,7 +656,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         return ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true
     }
 
-    /** Calls [onTap] on a finger-up that did not travel; never consumes the event. */
     private inner class TapListener(private val onTap: () -> Unit) : View.OnTouchListener {
         private var downX = 0f
         private var downY = 0f
@@ -738,11 +679,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
     }
 
-    /**
-     * A tap on an app in the sheet. The sheet stays up under the app's opening animation and is
-     * put away once Home has left the screen (see MainActivity.backToHomeScreen); a failed
-     * launch leaves it where it was.
-     */
     private fun launchFromSheet(app: AppModel) {
         val now = SystemClock.uptimeMillis()
         if (now - lastLaunchAt < LAUNCH_DEBOUNCE_MS) return
@@ -752,10 +688,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         else binding.searchInput.hideKeyboard()
     }
 
-    /**
-     * Enter and the send button: sends the composed text to the chosen search engine. The field
-     * is emptied only after an app accepted the query, so a missing browser never eats the text.
-     */
     private fun submitSearch() {
         val query = binding.searchInput.text?.toString()?.trim().orEmpty()
         if (query.isEmpty()) return
@@ -774,7 +706,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         prefs.searchDraft = input.text?.toString().orEmpty()
     }
 
-    /** Puts an unsent draft back into the field, cursor at the end, without raising the keyboard. */
     private fun restoreSearchDraft() {
         val draft = prefs.searchDraft
         if (draft.isBlank() || binding.searchInput.text?.isNotEmpty() == true) return
@@ -788,64 +719,381 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     private fun populateHomeScreen() {
         populateDate()
-        populatePasswordManager()
+        populateHomeDock()
+        populateWidgets()
     }
 
     private fun populateDate() {
+        binding.date.isVisible = prefs.showDateWidget
+        if (!prefs.showDateWidget) return
         val dateText = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date())
         binding.date.text = dateText.replace(".,", ",")
         binding.date.typeface = Typefaces.forWeight(prefs.dateBold)
     }
 
     /**
-     * Keeps the password shortcut bound to an installed app: drops a binding whose app is gone
-     * (not one whose profile is merely paused or locked), adopts a known password manager when
-     * nothing is chosen, and names the glyph after it for accessibility. An unbound glyph is
-     * drawn faded as the cue to pick an app.
+     * Renders the 0 to 4 round icon-only buttons along the bottom of Home. Keeps default
+     * password-manager slots auto-bound, drops uninstalled apps (never paused profiles), and
+     * routes swipe gestures cleanly through each button.
      */
-    private fun populatePasswordManager() {
+    private fun populateHomeDock() {
         val context = requireContext()
-        if (prefs.passwordAppPackage.isNotBlank() &&
-            isProfileAvailable(context, prefs.passwordAppUser) &&
-            !isPackageInstalled(context, prefs.passwordAppPackage, prefs.passwordAppUser)
-        ) {
-            prefs.clearPasswordApp()
-        }
-        if (prefs.passwordAppPackage.isBlank()) {
-            detectPasswordManager(context)?.let { app ->
-                prefs.passwordAppName = app.appLabel
-                prefs.passwordAppPackage = app.appPackage
-                prefs.passwordAppUser = app.user.toString()
-                prefs.passwordAppClassName = app.activityClassName
+        val rawShortcuts = prefs.homeShortcuts
+        var changed = false
+        val resolved = rawShortcuts.map { shortcut ->
+            var current = shortcut
+            if (current.kind == ShortcutKind.APP &&
+                current.packageName.isNotBlank() &&
+                isProfileAvailable(context, current.user) &&
+                !isPackageInstalled(context, current.packageName, current.user)
+            ) {
+                current = current.copy(packageName = "", activityClassName = null, user = "")
+                changed = true
             }
+            if (current.kind == ShortcutKind.APP && current.packageName.isBlank() && current.autoPasswordManager) {
+                detectPasswordManager(context)?.let { detected ->
+                    current = current.copy(
+                        label = detected.appLabel,
+                        packageName = detected.appPackage,
+                        activityClassName = detected.activityClassName,
+                        user = detected.user.toString(),
+                    )
+                    changed = true
+                }
+            }
+            current
         }
-        val bound = prefs.passwordAppPackage.isNotBlank()
-        binding.passwordManager.setImageResource(prefs.shortcutGlyph.icon)
-        // "Password manager, Bitwarden": what the glyph is, then which app it opens.
-        binding.passwordManager.contentDescription =
-            if (bound) getString(R.string.setting_value, getString(R.string.password_manager), prefs.passwordAppName)
-            else getString(R.string.password_manager)
-        ViewCompat.replaceAccessibilityAction(
-            binding.passwordManager, AccessibilityActionCompat.ACTION_CLICK,
-            if (bound) getString(R.string.open_app_named, prefs.passwordAppName)
-            else getString(R.string.choose_password_manager),
-            null
-        )
-        binding.passwordManager.alpha = if (bound) 1f else 0.5f
-    }
+        if (changed) prefs.homeShortcuts = resolved
 
-    private fun openPasswordManager() {
-        if (prefs.passwordAppPackage.isBlank()) {
-            requireContext().showToast(R.string.choose_password_manager)
-            openPicker(Constants.FLAG_SET_PASSWORD_APP)
+        val dock = binding.homeDock
+        dock.removeAllViews()
+        if (resolved.isEmpty()) {
+            dock.isVisible = false
             return
         }
-        launchApp(
-            appName = prefs.passwordAppName,
-            packageName = prefs.passwordAppPackage,
-            activityClassName = prefs.passwordAppClassName,
-            userString = prefs.passwordAppUser
+        dock.isVisible = true
+
+        val density = resources.displayMetrics.density
+        val horizontalMarginPx = resources.getDimensionPixelSize(R.dimen.home_margin_horizontal)
+        val availableWidthPx = (dock.width.takeIf { it > 0 }
+            ?: (resources.displayMetrics.widthPixels - horizontalMarginPx * 2)).coerceAtLeast(1)
+        val (targetButtonDp, targetMarginDp) = when {
+            resolved.size >= 6 -> 48 to 5
+            resolved.size == 5 -> 52 to 7
+            resolved.size == 4 -> 56 to 10
+            else -> 56 to 14
+        }
+        val minMarginPx = (2 * density).toInt().coerceAtLeast(1)
+        val targetButtonPx = (targetButtonDp * density).toInt()
+        val targetMarginPx = (targetMarginDp * density).toInt()
+        val slotPx = (availableWidthPx / resolved.size).coerceAtLeast(1)
+        val buttonSize = minOf(targetButtonPx, (slotPx - minMarginPx * 2).coerceAtLeast(1))
+        val sideMargin = minOf(targetMarginPx, ((slotPx - buttonSize) / 2).coerceAtLeast(minMarginPx))
+        val glyphPad = (buttonSize * 0.26f).toInt()
+        val appIconPad = (buttonSize * 0.17f).toInt()
+        val iconStyle = prefs.dockIconStyle
+
+        resolved.forEach { shortcut ->
+            val button = ImageView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(buttonSize, buttonSize).apply {
+                    marginStart = sideMargin
+                    marginEnd = sideMargin
+                }
+                setBackgroundResource(R.drawable.bg_quick_action)
+                clipToOutline = true
+                isClickable = true
+                isFocusable = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                alpha = if (shortcut.isBound) 1f else 0.5f
+                contentDescription = shortcut.label.ifBlank { shortcut.glyph.label }
+                tag = shortcut.id
+                DockIconLoader.bind(this, shortcut, iconStyle, glyphPad, appIconPad)
+            }
+            ViewCompat.replaceAccessibilityAction(
+                button,
+                AccessibilityActionCompat.ACTION_CLICK,
+                if (shortcut.kind == ShortcutKind.APP_DRAWER) getString(R.string.tip_open_drawer_action)
+                else if (shortcut.isBound) getString(R.string.open_app_named, button.contentDescription)
+                else getString(R.string.choose_password_manager),
+                null,
+            )
+            ViewCompat.replaceAccessibilityAction(
+                button,
+                AccessibilityActionCompat.ACTION_LONG_CLICK,
+                getString(R.string.dock_edit_action),
+                null,
+            )
+            button.setOnClickListener { activateDockShortcut(shortcut) }
+            button.setOnLongClickListener {
+                editDockShortcut(shortcut)
+                true
+            }
+            button.setOnTouchListener(object : ViewSwipeTouchListener(context, button) {
+                override fun onSwipeLeft() {
+                    super.onSwipeLeft()
+                    openSwipeLeftApp()
+                }
+
+                override fun onSwipeRight() {
+                    super.onSwipeRight()
+                    openSwipeRightApp()
+                }
+
+                override fun onSwipeUp() {
+                    super.onSwipeUp()
+                    openSwipeUpApp()
+                }
+
+                override fun onSwipeDown() {
+                    super.onSwipeDown()
+                    swipeDownAction()
+                }
+
+                override fun onClick(view: View) {
+                    super.onClick(view)
+                    activateDockShortcut(shortcut)
+                }
+
+                override fun onLongClick(view: View) {
+                    super.onLongClick(view)
+                    editDockShortcut(shortcut)
+                }
+            })
+            dock.addView(button)
+        }
+    }
+
+    private fun activateDockShortcut(shortcut: HomeShortcut) {
+        when (shortcut.kind) {
+            ShortcutKind.APP_DRAWER -> focusSearch()
+
+            ShortcutKind.APP -> {
+                prefs.learnTip(Tip.HOME_SHORTCUTS)
+                if (shortcut.packageName.isBlank()) {
+                    requireContext().showToast(R.string.choose_password_manager)
+                    pickAppForDockShortcut(shortcut, customIcon = false)
+                    return
+                }
+                launchApp(
+                    appName = shortcut.label,
+                    packageName = shortcut.packageName,
+                    activityClassName = shortcut.activityClassName,
+                    userString = shortcut.user,
+                )
+            }
+
+            ShortcutKind.PINNED_SHORTCUT -> {
+                prefs.learnTip(Tip.HOME_SHORTCUTS)
+                launchShortcut(
+                    shortcutId = shortcut.shortcutId,
+                    packageName = shortcut.packageName,
+                    shortcutLabel = shortcut.label,
+                    userString = shortcut.user,
+                )
+            }
+
+            ShortcutKind.WEB_LINK -> {
+                prefs.learnTip(Tip.HOME_SHORTCUTS)
+                openWebLink(requireContext(), shortcut.url)
+            }
+
+            ShortcutKind.SSH_LINK -> {
+                prefs.learnTip(Tip.HOME_SHORTCUTS)
+                openSshLink(requireContext(), shortcut.url)
+            }
+        }
+    }
+
+    private fun editDockShortcut(shortcut: HomeShortcut) {
+        DockShortcutEditor.show(
+            context = requireContext(),
+            prefs = prefs,
+            existing = shortcut,
+            onPickApp = { draft, customIcon -> pickAppForDockShortcut(draft, customIcon) },
+            onSaved = {
+                prefs.learnTip(Tip.HOME_SHORTCUTS)
+                populateHomeDock()
+                populateCoachCard()
+            },
         )
+    }
+
+    private fun pickAppForDockShortcut(draft: HomeShortcut, customIcon: Boolean) {
+        val persistedDraft = draft.copy(kind = ShortcutKind.APP, url = "")
+        viewModel.pendingDockDraft = persistedDraft
+        viewModel.pendingDockCustomIcon = customIcon
+        openPicker(Constants.FLAG_SET_DOCK_SHORTCUT) {
+            putString(Constants.Key.DOCK_DRAFT_JSON, HomeShortcut.toJson(listOf(persistedDraft)))
+            putBoolean(Constants.Key.DOCK_CUSTOM_ICON, customIcon)
+        }
+    }
+
+    /**
+     * Renders the optional Android AppWidgets in the middle canvas of Home. When none are added,
+     * the container stays GONE so the middle of Home remains a blank surface for gestures.
+     */
+    private fun populateWidgets() {
+        val context = requireContext()
+        val manager = AppWidgetManager.getInstance(context)
+        val stored = prefs.homeWidgets
+        val valid = if (manager == null) {
+            stored
+        } else {
+            val kept = mutableListOf<HomeWidget>()
+            stored.forEach { widget ->
+                if (manager.getAppWidgetInfo(widget.appWidgetId) != null) {
+                    kept += widget
+                } else {
+                    HomeWidgetHost.deleteWidgetId(context, widget.appWidgetId)
+                }
+            }
+            if (kept.size != stored.size) prefs.homeWidgets = kept
+            kept
+        }
+
+        val container = binding.widgetContainer
+        val monochrome = prefs.widgetsMonochrome
+        val framed = prefs.widgetsFramed
+        val signature = valid.joinToString("|") { "${it.appWidgetId}:${it.heightDp}" } +
+            ":mono=$monochrome:frame=$framed"
+        if (signature == renderedWidgetSignature && container.isVisible == valid.isNotEmpty()) {
+            return
+        }
+        renderedWidgetSignature = signature
+
+        val validIds = valid.mapTo(mutableSetOf()) { it.appWidgetId }
+        widgetViews.keys.filter { it !in validIds }.forEach { widgetViews.remove(it) }
+
+        container.removeAllViews()
+        if (valid.isEmpty() || manager == null) {
+            container.isVisible = false
+            return
+        }
+        container.isVisible = true
+
+        val host = HomeWidgetHost.get(context)
+        val density = resources.displayMetrics.density
+        val spacingPx = (12 * density).toInt()
+        val framePadPx = if (framed) (8 * density).toInt() else 0
+
+        valid.forEachIndexed { index, widget ->
+            val info = manager.getAppWidgetInfo(widget.appWidgetId) ?: return@forEachIndexed
+            val hostView = widgetViews.getOrPut(widget.appWidgetId) {
+                (host.createView(context.applicationContext, widget.appWidgetId, info) as BlauncherWidgetHostView).apply {
+                    setAppWidget(widget.appWidgetId, info)
+                }
+            }
+            (hostView.parent as? ViewGroup)?.removeView(hostView)
+            hostView.applyMonochrome(monochrome)
+            hostView.onWidgetLongPress = { showWidgetActions(widget, info) }
+
+            val wrapper = FrameLayout(context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (widget.heightDp * density).toInt(),
+                ).apply {
+                    if (index > 0) topMargin = spacingPx
+                }
+                if (framed) {
+                    setBackgroundResource(R.drawable.bg_coach_card)
+                    clipToOutline = true
+                    setPadding(framePadPx, framePadPx, framePadPx, framePadPx)
+                }
+            }
+            wrapper.addView(
+                hostView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            wrapper.addOnLayoutChangeListener { v, left, _, right, _, _, _, _, _ ->
+                val wPx = (right - left - v.paddingLeft - v.paddingRight).coerceAtLeast(0)
+                if (wPx > 0) {
+                    val widthDp = wPx / density
+                    val heightDp = (widget.heightDp - if (framed) 16 else 0).coerceAtLeast(48).toFloat()
+                    hostView.updateSizeDp(widthDp, heightDp)
+                }
+            }
+            container.addView(wrapper)
+        }
+    }
+
+    private fun showWidgetActions(widget: HomeWidget, info: AppWidgetProviderInfo) {
+        val context = requireContext()
+        val all = prefs.homeWidgets
+        val idx = all.indexOfFirst { it.appWidgetId == widget.appWidgetId }
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+
+        actions += getString(R.string.widget_resize) to { showWidgetResizeDialog(widget) }
+        if (idx > 0) {
+            actions += getString(R.string.widget_move_up) to {
+                prefs.moveHomeWidget(widget.appWidgetId, -1)
+                renderedWidgetSignature = ""
+                populateWidgets()
+            }
+        }
+        if (idx in 0 until all.lastIndex) {
+            actions += getString(R.string.widget_move_down) to {
+                prefs.moveHomeWidget(widget.appWidgetId, 1)
+                renderedWidgetSignature = ""
+                populateWidgets()
+            }
+        }
+        val reconfigurable = info.configure != null &&
+            (info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE) != 0
+        if (reconfigurable) {
+            actions += getString(R.string.widget_reconfigure) to {
+                try {
+                    viewModel.isWidgetBinding = true
+                    HomeWidgetHost.get(context).startAppWidgetConfigureActivityForResult(
+                        requireActivity(),
+                        widget.appWidgetId,
+                        0,
+                        MainActivity.REQUEST_RECONFIGURE_WIDGET,
+                        null,
+                    )
+                } catch (_: Exception) {
+                    viewModel.isWidgetBinding = false
+                }
+            }
+        }
+        actions += getString(R.string.remove) to {
+            HomeWidgetHost.deleteWidgetId(context, widget.appWidgetId)
+            prefs.removeHomeWidget(widget.appWidgetId)
+            widgetViews.remove(widget.appWidgetId)
+            renderedWidgetSignature = ""
+            populateWidgets()
+            context.showToast(R.string.widget_removed)
+        }
+
+        AlertDialog.Builder(context)
+            .setTitle(widget.label.ifBlank { getString(R.string.home_widgets) })
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions[which].second.invoke()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun showWidgetResizeDialog(widget: HomeWidget) {
+        val context = requireContext()
+        val presets = WidgetHeight.entries
+        val current = WidgetHeight.nearest(widget.heightDp)
+        val checked = presets.indexOf(current)
+        AlertDialog.Builder(context)
+            .setTitle(R.string.widget_resize)
+            .setSingleChoiceItems(
+                presets.map { getString(it.labelRes) }.toTypedArray(),
+                checked,
+            ) { dialog, which ->
+                prefs.saveHomeWidget(widget.copy(heightDp = presets[which].heightDp))
+                renderedWidgetSignature = ""
+                populateWidgets()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
     }
 
     private fun launchAppOrShortcut(
@@ -856,6 +1104,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         isShortcut: Boolean,
         userString: String,
     ) {
+        if (packageName == Constants.SWIPE_APP_DRAWER_PACKAGE) {
+            focusSearch()
+            return
+        }
         if (isShortcut && !shortcutId.isNullOrEmpty()) {
             launchShortcut(
                 packageName = packageName,
@@ -901,10 +1153,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         )
     }
 
-    /**
-     * Until a swipe has an app, the swipe opens the picker for it (with a toast saying so), so a
-     * gesture never does nothing. Returns true when it did that instead of launching.
-     */
     private fun pickSwipeAppIfUnset(packageName: String, flag: Int, @StringRes prompt: Int): Boolean {
         if (packageName.isNotBlank()) return false
         if (openPicker(flag)) requireContext().showToast(prompt)
@@ -953,20 +1201,17 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         )
     }
 
-    /** Opens the app picker for [flag] (an app for a gesture, the date or the key); returns whether it opened. */
-    private fun openPicker(flag: Int): Boolean {
-        if (!navigateFromHome(R.id.action_mainFragment_to_appListFragment, bundleOf(Constants.Key.FLAG to flag)))
+    private fun openPicker(flag: Int, extraArgs: (Bundle.() -> Unit)? = null): Boolean {
+        val args = Bundle().apply {
+            putInt(Constants.Key.FLAG, flag)
+            extraArgs?.invoke(this)
+        }
+        if (!navigateFromHome(R.id.action_mainFragment_to_appListFragment, args))
             return false
         viewModel.getAppList()
         return true
     }
 
-    /**
-     * Follows one of Home's own actions, but only while Home is still the current destination.
-     * Input arrives in bursts (a single wheel flick sends several scroll events, a swipe can end
-     * on a tap target), and once the first event has left Home the rest must not open another
-     * copy of the drawer or settings on top of it. Returns whether it navigated.
-     */
     private fun navigateFromHome(actionId: Int, args: Bundle? = null): Boolean {
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.mainFragment) return false
@@ -981,7 +1226,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     private fun swipeDownAction() {
         when (prefs.swipeDownAction) {
-            Constants.SwipeDownAction.SEARCH -> openSearch(requireContext())
+            Constants.SwipeDownAction.SEARCH -> focusSearch()
             else -> expandNotificationDrawer(requireContext())
         }
     }
@@ -1023,7 +1268,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
             override fun onClick() {
                 super.onClick()
-                // Tapping empty space only dismisses the keyboard; the draft stays put.
                 _binding?.searchInput?.hideKeyboard()
             }
         }
@@ -1067,6 +1311,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         sheetAnimator?.cancel()
         sheetAnimator = null
         stopCoachAnimation()
+        widgetViews.clear()
+        renderedWidgetSignature = ""
         super.onDestroyView()
         accessibilityActionIds.clear()
         _binding = null

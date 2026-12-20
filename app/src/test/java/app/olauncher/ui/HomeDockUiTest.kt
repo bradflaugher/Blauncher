@@ -1,0 +1,304 @@
+package app.olauncher.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ApplicationProvider
+import app.olauncher.MainActivity
+import app.olauncher.MainViewModel
+import app.olauncher.R
+import app.olauncher.data.AppCategory
+import app.olauncher.data.AppModel
+import app.olauncher.data.Constants
+import app.olauncher.data.DockIconSource
+import app.olauncher.data.DockIconStyle
+import app.olauncher.data.HomeShortcut
+import app.olauncher.data.Prefs
+import app.olauncher.data.ShortcutGlyph
+import app.olauncher.data.ShortcutKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class HomeDockUiTest {
+
+    private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
+
+    @Before
+    fun setUp() {
+        Prefs(app).apply {
+            firstOpen = false
+            launcherRestartTimestamp = System.currentTimeMillis()
+            learnAllTips()
+        }
+    }
+
+    @Test
+    fun homeDockRendersZeroToFourRoundIconsWithNoTextBeneath() {
+        // Default: 2 icon-only ImageViews (Apps & search + Password manager).
+        val defaultActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        val defaultDock = defaultActivity.findViewById<LinearLayout>(R.id.homeDock)
+        assertEquals(View.VISIBLE, defaultDock.visibility)
+        assertEquals(2, defaultDock.childCount)
+        assertTrue((0 until defaultDock.childCount).all { defaultDock.getChildAt(it) is ImageView })
+
+        // 0 buttons hides the dock completely.
+        Prefs(app).homeShortcuts = emptyList()
+        val emptyActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        assertEquals(View.GONE, emptyActivity.findViewById<LinearLayout>(R.id.homeDock).visibility)
+
+        // 5 buttons (with centered Search button) render 5 round icon-only ImageViews.
+        Prefs(app).homeShortcuts = listOf(
+            HomeShortcut(id = "bw", kind = ShortcutKind.APP, label = "Bitwarden", glyph = ShortcutGlyph.KEY, packageName = "com.x8bit.bitwarden"),
+            HomeShortcut(id = "gem", kind = ShortcutKind.APP, label = "Gemini", glyph = ShortcutGlyph.GEMINI, packageName = "com.google.android.apps.bard"),
+            HomeShortcut.appDrawer(),
+            HomeShortcut(id = "agy", kind = ShortcutKind.SSH_LINK, label = "Antigravity", glyph = ShortcutGlyph.ANTIGRAVITY, url = "ssh://brad@omarchy/#antigravity"),
+            HomeShortcut(id = "cam", kind = ShortcutKind.APP, label = "Camera", glyph = ShortcutGlyph.CAMERA, packageName = "com.android.camera2"),
+        )
+        val fiveActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        val fiveDock = fiveActivity.findViewById<LinearLayout>(R.id.homeDock)
+        assertEquals(View.VISIBLE, fiveDock.visibility)
+        assertEquals(5, fiveDock.childCount)
+        assertTrue((0 until fiveDock.childCount).all { fiveDock.getChildAt(it) is ImageView })
+    }
+
+    @Test
+    fun tappingSshAndWebDockButtonsLaunchesExpectedIntents() {
+        Prefs(app).homeShortcuts = listOf(
+            HomeShortcut.appDrawer(),
+            HomeShortcut(
+                id = "agy",
+                kind = ShortcutKind.SSH_LINK,
+                label = "Antigravity",
+                glyph = ShortcutGlyph.ANTIGRAVITY,
+                url = "ssh://brad@omarchy/#antigravity",
+            ),
+            HomeShortcut(
+                id = "web",
+                kind = ShortcutKind.WEB_LINK,
+                label = "Claude",
+                glyph = ShortcutGlyph.CLAUDE,
+                url = "https://claude.ai",
+            ),
+        )
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
+
+        // Tap SSH button -> ACTION_VIEW ssh://brad@omarchy/#antigravity
+        dock.getChildAt(1).performClick()
+        idle()
+        val sshIntent = shadowOf(activity).nextStartedActivity
+        assertNotNull(sshIntent)
+        assertEquals(Intent.ACTION_VIEW, sshIntent.action)
+        assertEquals("ssh://brad@omarchy/#antigravity", sshIntent.dataString)
+
+        // Tap Web button -> ACTION_VIEW https://claude.ai
+        dock.getChildAt(2).performClick()
+        idle()
+        val webIntent = shadowOf(activity).nextStartedActivity
+        assertNotNull(webIntent)
+        assertEquals(Intent.ACTION_VIEW, webIntent.action)
+        assertEquals("https://claude.ai", webIntent.dataString)
+    }
+
+    @Test
+    fun openDrawerShowsOnlyComboSearchWithoutPersistentPasswordButton() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
+
+        dock.getChildAt(0).performClick()
+        settle()
+
+        val sheet = activity.findViewById<View>(R.id.sheet)
+        assertEquals(View.VISIBLE, sheet.visibility)
+        assertEquals(0f, sheet.translationY)
+        // Search row only contains searchBar + searchSend (no persistent key button).
+        val searchRow = activity.findViewById<LinearLayout>(R.id.searchRow)
+        assertEquals(2, searchRow.childCount)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.searchSend).visibility)
+        assertNull(searchRow.findViewById<View>(R.id.homeDock))
+    }
+
+    @Test
+    fun settingsHomeDockAndWidgetTogglesUpdatePrefs() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        activity.findViewById<View>(R.id.mainLayout).performContextClick()
+        idle()
+
+        val iconStyleView = activity.findViewById<TextView>(R.id.dockIconStyle)
+        assertEquals(activity.getString(R.string.dock_icon_style_monochrome), iconStyleView.text.toString())
+        iconStyleView.performClick()
+        idle()
+        assertEquals(DockIconStyle.SOFT_TINT, Prefs(app).dockIconStyle)
+        assertEquals(activity.getString(R.string.dock_icon_style_soft_tint), iconStyleView.text.toString())
+
+        val dateWidget = activity.findViewById<TextView>(R.id.dateWidgetToggle)
+        assertEquals(activity.getString(R.string.on), dateWidget.text.toString())
+        dateWidget.performClick()
+        idle()
+        assertFalse(Prefs(app).showDateWidget)
+        assertEquals(activity.getString(R.string.off), dateWidget.text.toString())
+
+        val widgetMono = activity.findViewById<TextView>(R.id.widgetsMonochrome)
+        assertEquals(activity.getString(R.string.on), widgetMono.text.toString())
+        widgetMono.performClick()
+        idle()
+        assertFalse(Prefs(app).widgetsMonochrome)
+        assertEquals(activity.getString(R.string.off), widgetMono.text.toString())
+
+        val widgetFrame = activity.findViewById<TextView>(R.id.widgetsFrame)
+        assertEquals(activity.getString(R.string.widgets_frame_hairline), widgetFrame.text.toString())
+        widgetFrame.performClick()
+        idle()
+        assertFalse(Prefs(app).widgetsFramed)
+        assertEquals(activity.getString(R.string.widgets_frame_none), widgetFrame.text.toString())
+    }
+
+    @Test
+    fun swipeUpBoundToAppDrawerOpensDrawerSheet() {
+        Prefs(app).apply {
+            swipeUpEnabled = true
+            appPackageSwipeUp = Constants.SWIPE_APP_DRAWER_PACKAGE
+            appNameSwipeUp = app.getString(R.string.swipe_choose_drawer)
+            homeShortcuts = emptyList()
+        }
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+
+        val mainLayout = activity.findViewById<View>(R.id.mainLayout)
+        val downTime = SystemClock.uptimeMillis()
+        mainLayout.dispatchTouchEvent(MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, 200f, 700f, 0))
+        mainLayout.dispatchTouchEvent(MotionEvent.obtain(downTime, downTime + 20, MotionEvent.ACTION_MOVE, 200f, 500f, 0))
+        mainLayout.dispatchTouchEvent(MotionEvent.obtain(downTime, downTime + 40, MotionEvent.ACTION_MOVE, 200f, 300f, 0))
+        mainLayout.dispatchTouchEvent(MotionEvent.obtain(downTime, downTime + 60, MotionEvent.ACTION_UP, 200f, 150f, 0))
+        settle()
+
+        val sheet = activity.findViewById<View>(R.id.sheet)
+        assertEquals(View.VISIBLE, sheet.visibility)
+        assertEquals(0f, sheet.translationY)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun sixDockButtonsFitWithinNarrow320dpWindowWithoutClipping() {
+        Prefs(app).homeShortcuts = listOf(
+            HomeShortcut(id = "1", kind = ShortcutKind.APP, label = "A", glyph = ShortcutGlyph.KEY, packageName = "a.pkg"),
+            HomeShortcut(id = "2", kind = ShortcutKind.APP, label = "B", glyph = ShortcutGlyph.GEMINI, packageName = "b.pkg"),
+            HomeShortcut.appDrawer(id = "3"),
+            HomeShortcut(id = "4", kind = ShortcutKind.SSH_LINK, label = "D", glyph = ShortcutGlyph.ANTIGRAVITY, url = "ssh://brad@omarchy"),
+            HomeShortcut(id = "5", kind = ShortcutKind.APP, label = "E", glyph = ShortcutGlyph.MAIL, packageName = "e.pkg"),
+            HomeShortcut(id = "6", kind = ShortcutKind.APP, label = "F", glyph = ShortcutGlyph.CAMERA, packageName = "f.pkg"),
+        )
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+
+        val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
+        assertEquals(6, dock.childCount)
+        var totalUsedPx = 0
+        for (i in 0 until dock.childCount) {
+            val child = dock.getChildAt(i)
+            val lp = child.layoutParams as LinearLayout.LayoutParams
+            totalUsedPx += lp.width + lp.marginStart + lp.marginEnd
+            assertTrue("Button $i width should stay positive", lp.width > 0)
+        }
+        assertTrue(
+            "Expected 6 buttons ($totalUsedPx px) to fit inside ${dock.width} px dock",
+            totalUsedPx <= dock.width,
+        )
+    }
+
+    @Test
+    fun selectingAppForDockPreservesExplicitCustomIcon() {
+        val viewModel = MainViewModel(app)
+        val existing = HomeShortcut(
+            id = "custom-slot",
+            kind = ShortcutKind.APP,
+            label = "Old",
+            glyph = ShortcutGlyph.ANTIGRAVITY,
+            iconSource = DockIconSource.GLYPH,
+            packageName = "com.old.app",
+        )
+        Prefs(app).homeShortcuts = listOf(existing)
+        viewModel.pendingDockDraft = existing
+        viewModel.pendingDockCustomIcon = true
+
+        viewModel.selectedApp(
+            AppModel.App(
+                appLabel = "Calendar",
+                key = null,
+                appPackage = "com.google.android.calendar",
+                activityClassName = null,
+                isNew = false,
+                user = Process.myUserHandle(),
+                category = AppCategory.PRODUCTIVITY,
+            ),
+            Constants.FLAG_SET_DOCK_SHORTCUT,
+        )
+
+        val saved = Prefs(app).homeShortcuts.first { it.id == "custom-slot" }
+        assertEquals("com.google.android.calendar", saved.packageName)
+        assertEquals(ShortcutGlyph.ANTIGRAVITY, saved.glyph)
+        assertEquals(DockIconSource.GLYPH, saved.iconSource)
+
+        // When no explicit icon was chosen, picking an app applies the smart suggestion.
+        val freshDraft = HomeShortcut.appDrawer(id = "auto-slot")
+        viewModel.pendingDockDraft = freshDraft
+        viewModel.pendingDockCustomIcon = false
+        viewModel.selectedApp(
+            AppModel.App(
+                appLabel = "Calendar",
+                key = null,
+                appPackage = "com.google.android.calendar",
+                activityClassName = null,
+                isNew = false,
+                user = Process.myUserHandle(),
+                category = AppCategory.PRODUCTIVITY,
+            ),
+            Constants.FLAG_SET_DOCK_SHORTCUT,
+        )
+        val autoSaved = Prefs(app).homeShortcuts.first { it.id == "auto-slot" }
+        assertEquals("com.google.android.calendar", autoSaved.packageName)
+        assertEquals(ShortcutGlyph.CALENDAR, autoSaved.glyph)
+    }
+
+    @Test
+    fun reconfigureWidgetResultClearsWidgetBindingFlag() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+        viewModel.isWidgetBinding = true
+
+        activity.handleWidgetConfigureResult(MainActivity.REQUEST_RECONFIGURE_WIDGET, Activity.RESULT_CANCELED)
+
+        assertFalse(viewModel.isWidgetBinding)
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun settle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+}

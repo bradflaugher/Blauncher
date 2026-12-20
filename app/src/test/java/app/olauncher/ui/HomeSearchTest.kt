@@ -169,29 +169,32 @@ class HomeSearchTest {
     }
 
     @Test
-    fun theSheetRestsWithOnlyTheSearchBarShowing() {
+    fun theSheetRestsHiddenWithTheHomeDockShowing() {
         val activity = homeWithApps("Maps")
 
         assertFalse(isSheetOpen(activity))
+        assertEquals(View.INVISIBLE, activity.findViewById<View>(R.id.sheet).visibility)
         assertEquals(View.INVISIBLE, activity.findViewById<View>(R.id.appList).visibility)
-        // The bar sits on screen, along the bottom.
+        // The round bottom dock buttons sit along the bottom.
         val root = activity.findViewById<View>(R.id.mainLayout)
-        val bar = Rect().also { activity.findViewById<View>(R.id.searchBar).getGlobalVisibleRect(it) }
-        assertTrue(bar.height() > 0)
-        assertTrue(bar.top > root.height / 2)
+        val dock = Rect().also { activity.findViewById<View>(R.id.homeDock).getGlobalVisibleRect(it) }
+        assertTrue(dock.height() > 0)
+        assertTrue(dock.top > root.height / 2)
     }
 
     @Test
-    fun tappingTheBarLiftsTheSheetAndBackPutsItAway() {
+    fun tappingTheSearchDockButtonLiftsTheSheetAndBackPutsItAway() {
         val activity = homeWithApps("Maps")
         val root = activity.findViewById<View>(R.id.mainLayout)
+        val dock = activity.findViewById<android.widget.LinearLayout>(R.id.homeDock)
 
-        activity.findViewById<EditText>(R.id.searchInput).performClick()
+        dock.getChildAt(0).performClick()
         settle()
 
         assertTrue(isSheetOpen(activity))
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.sheet).visibility)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.appList).visibility)
-        // The bar has ridden up to the top of the screen.
+        // The search bar has ridden up to the top of the screen.
         val bar = Rect().also { activity.findViewById<View>(R.id.searchBar).getGlobalVisibleRect(it) }
         assertTrue(bar.top < root.height / 4)
 
@@ -199,6 +202,7 @@ class HomeSearchTest {
         settle()
 
         assertFalse(isSheetOpen(activity))
+        assertEquals(View.INVISIBLE, activity.findViewById<View>(R.id.sheet).visibility)
         assertEquals(View.INVISIBLE, activity.findViewById<View>(R.id.appList).visibility)
     }
 

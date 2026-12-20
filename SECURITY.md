@@ -32,8 +32,10 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
 - The app requests no `INTERNET` permission; nothing is sent off the device.
 - The app does not hold `QUERY_ALL_PACKAGES`. It sees only launchable apps
   (what the drawer lists), the home app, installed app stores
-  (`CATEGORY_APP_MARKET`), and the default browser and web-search handler,
-  declared as `<queries>` in the manifest.
+  (`CATEGORY_APP_MARKET`), installed widget providers
+  (`android.appwidget.action.APPWIDGET_UPDATE`), SSH URI handlers
+  (`ssh://`), and the default browser and web-search handler, declared as
+  `<queries>` in the manifest.
 - Backups are off: `android:allowBackup="false"`, and the data-extraction
   rules exclude every domain from both cloud backup and device-to-device
   transfer (which ignores `allowBackup`), so app data (including locally
@@ -65,6 +67,15 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
   (`ACTION_SEND`, `text/plain`) extracts only an `http`/`https` address and
   opens the web link editor for explicit confirmation — nothing is saved
   until the user taps **Save**, and non-web text is rejected immediately.
+- Home dock buttons (0 to 6 round icon-only shortcuts) and standard Android
+  widget bindings (`AppWidgetHost` widget IDs and height presets) are stored
+  in the same backup-excluded local preferences. Dock **Web links** enforce
+  the same `http`/`https`-only validation, and dock **SSH links** accept only
+  `ssh://` URIs handed off via `ACTION_VIEW` to the user's installed SSH
+  client (still rejecting `javascript:`, `file:`, or `intent:` URIs). Third-
+  party Android widgets render via Android's `AppWidgetHost` sandbox with
+  explicit system bind confirmation; Blauncher itself still holds no
+  `INTERNET` permission and never reads widget network data.
 - **Send feedback**, **Share Blauncher** and **Rate Blauncher** in Settings
   are plain intents: an `ACTION_VIEW` of the GitHub new-issue page in the
   browser, the system share sheet (`ACTION_SEND`) with a fixed line and the

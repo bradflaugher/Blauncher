@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-EzwwiWn8jce2OOK0XFFNG4iv+NyFUCOQhQTmfFHis/Q='">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Blauncher — a launcher that gets out of the way</title>
-  <meta name="description" content="Blauncher is a minimal, gesture-driven Android launcher: a black screen, the date, one search bar for your apps and the web, and a key to your passwords. No internet permission. Free and open source.">
+  <meta name="description" content="Blauncher is a minimal, gesture-driven Android launcher: a black screen, 0 to 6 round monochrome dock buttons, optional calm Android widgets, and one combo search for your apps and the web. No internet permission. Free and open source.">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://bradflaugher.github.io/Blauncher/">
@@ -59,7 +59,7 @@
       <div class="hero-text">
       <time class="today" id="today" aria-hidden="true"></time>
       <h1>Blauncher</h1>
-      <p class="lede">A minimal, gesture-driven Android launcher that gets out of the way. A black screen, the date, one search bar for your apps and the web, and a key to your passwords. No app icons, no dock, no widgets.</p>
+      <p class="lede">A minimal, gesture-driven Android launcher that gets out of the way. A black screen with 0 to 6 round icon-only dock buttons, optional monochrome Android widgets, and one combo search for your apps and the web.</p>
       <div class="actions">
         <a class="play" href="https://play.google.com/store/apps/details?id=com.bradflaugher.blauncher"><img src="img/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a>
         <a class="round" href="#private" aria-label="Privacy: what Blauncher never does" title="Private by construction">
@@ -75,22 +75,22 @@
       <div class="wrap">
         <p class="kicker">Screens</p>
         <h2 id="screens-h">Almost nothing, on purpose.</h2>
-        <p class="intro">Tap the search bar for your apps. Long-press for settings. That is the whole interface, and a small tip card teaches it on first run, one gesture at a time.</p>
+        <p class="intro">Tap Search (or swipe) for your apps and combo web search. Long-press empty space for settings. A small tip card teaches the basics on first run, one gesture at a time.</p>
         <ul class="shots">
           <li><figure>
-            <div class="phone" data-c="focus"><img src="img/home.webp" width="540" height="960" loading="lazy" alt="Home screen: the date at the top, and at the bottom a search bar reading Search apps and the web, beside a round shortcut button wearing a key glyph"></div>
-            <figcaption><b>Home</b>The date, a search bar, a key.</figcaption>
+            <div class="phone" data-c="focus"><img src="img/home.webp" width="540" height="960" loading="lazy" alt="Home screen: a monochrome standard Android digital clock widget in a hairline frame, and five round icon-only monochrome dock buttons along the bottom with Search centered"></div>
+            <figcaption><b>Home</b>Round icon dock and optional calm widgets.</figcaption>
           </figure></li>
           <li><figure>
-            <div class="phone" data-c="people"><img src="img/drawer.webp" width="540" height="960" loading="lazy" alt="App drawer: the search bar at the top, a one-line tip, then categories, each with its own coloured glyph and a small app count; People is open, its apps listed under it"></div>
-            <figcaption><b>Your apps</b>Categories, sorted on the device.</figcaption>
+            <div class="phone" data-c="people"><img src="img/drawer.webp" width="540" height="960" loading="lazy" alt="App drawer: full-width combo search bar at the top, then categories, each with its own coloured glyph and a small app count"></div>
+            <figcaption><b>Your apps</b>Combo search and categories, sorted on the device.</figcaption>
           </figure></li>
           <li><figure>
-            <div class="phone" data-c="ai"><img src="img/tips.webp" width="540" height="960" loading="lazy" alt="First run: the home screen with a tip card above the search bar reading Welcome, tip 1 of 3, Tap the search bar for your apps"></div>
+            <div class="phone" data-c="ai"><img src="img/tips.webp" width="540" height="960" loading="lazy" alt="First run: the home screen with a tip card above the round icon dock reading Welcome, tip 1 of 3, Tap Search for your apps"></div>
             <figcaption><b>First run</b>One tip at a time, then gone.</figcaption>
           </figure></li>
           <li><figure>
-            <div class="phone" data-c="shopping"><img src="img/settings.webp" width="540" height="960" loading="lazy" alt="Settings: the Blauncher card with Help and FAQ, Send feedback, Share Blauncher and Rate Blauncher, then Smart ordering"></div>
+            <div class="phone" data-c="shopping"><img src="img/settings.webp" width="540" height="960" loading="lazy" alt="Settings: Home dock with customizable round buttons, Widgets with built-in Date toggle and standard Android widgets, and Monochrome / Hairline options"></div>
             <figcaption><b>Settings</b>A long-press away.</figcaption>
           </figure></li>
         </ul>
@@ -106,17 +106,17 @@
           <details name="drawer" open data-c="focus">
             <summary><svg class="glyph" aria-hidden="true"><use href="#i-focus"/></svg>Home <span class="count">4</span></summary>
             <ul>
-              <li><b>Almost nothing on it.</b> The date up top; along the bottom, a search bar and a shortcut button. The middle of the screen is empty on purpose.</li>
-              <li><b>The date</b> opens your calendar; hold it to pick another app, and place it left, centre or right.</li>
-              <li><b>The shortcut button</b> finds your password manager on its own (Bitwarden, 1Password, Proton Pass, KeePassDX and others) and wears a key. Point it at any app and pick from some thirty line-art glyphs.</li>
-              <li><b>Swipe</b> up, left or right for three apps of your choice (the first swipe each way asks which), and down for notifications.</li>
+              <li><b>0 to 6 round icon-only buttons.</b> Along the bottom sit crisp circular buttons with no text beneath them: pin Apps &amp; search, any app, pinned shortcuts, web links, or <code>ssh://</code> links (or clear them all for a pure gesture home).</li>
+              <li><b>118+ monochrome icons &amp; Android 15 auto-mono.</b> Built-in vector glyphs for AI and terminal agents (Gemini, Antigravity, Claude, ChatGPT, Grok, Codex, Cursor, Ollama and more) plus daily apps, Android 15 monochrome icons, or soft tint.</li>
+              <li><b>Optional standard Android widgets.</b> Keep the middle blank, or host up to 3 standard Android widgets with optional monochrome styling and hairline frames, plus a toggle for Blauncher's built-in Date widget.</li>
+              <li><b>Swipe</b> up, left or right for three apps (or Apps &amp; search) of your choice, and down for notifications.</li>
             </ul>
           </details>
           <details name="drawer" data-c="tools">
             <summary><svg class="glyph" aria-hidden="true"><use href="#i-search"/></svg>Search <span class="count">3</span></summary>
             <ul>
-              <li><b>One search for apps and the web.</b> Tap the bar and it rides up to the top of the screen with the keyboard, your app categories below it.</li>
-              <li><b>One rule:</b> an app opens only when you tap it, and Enter always searches the web. Type a few letters and the matching apps come up, best match first.</li>
+              <li><b>One search for apps and the web.</b> Tap Search (or swipe to Apps &amp; search) and the drawer lifts cleanly with a full-width combo search bar and your app categories below it.</li>
+              <li><b>One rule:</b> an app opens only when you tap it, and Enter (or the send button) always searches the web. Type a few letters and the matching apps come up, best match first.</li>
               <li><b>Your engine, your browser.</b> divid3 by default, or DuckDuckGo, Google, Bing, Brave, Kagi, Startpage, Ecosia, Perplexity or ChatGPT, in your default browser; or let the browser pick.</li>
             </ul>
           </details>
@@ -154,14 +154,14 @@
         <h2 id="gestures-h">The whole interface.</h2>
         <p class="intro">There are no visible buttons to learn. Everything is a gesture or a tap on text, and <b>Settings&nbsp;&rsaquo; Help and FAQ</b> lists every one of them on one page.</p>
         <ul class="gestures">
-          <li class="big"><span class="g">Tap the search bar</span><span class="what">Your apps, with the keyboard up</span></li>
+          <li class="big"><span class="g">Tap Search</span><span class="what">Your apps and combo search, with the keyboard up</span></li>
           <li class="big"><span class="g">Long-press empty space</span><span class="what">Settings, the one to remember</span></li>
-          <li><span class="g">Tap the date</span><span class="what">Your calendar</span></li>
-          <li><span class="g">Tap the key</span><span class="what">Your password manager, or any app</span></li>
+          <li><span class="g">Tap the date</span><span class="what">Your calendar (built-in Date widget)</span></li>
+          <li><span class="g">Tap a dock icon</span><span class="what">Apps, shortcuts, web or ssh:// links (hold to edit)</span></li>
           <li><span class="g">Swipe down</span><span class="what">Notifications, or search</span></li>
-          <li><span class="g">Swipe up</span><span class="what">An app you choose</span></li>
-          <li><span class="g">Swipe left</span><span class="what">An app you choose</span></li>
-          <li><span class="g">Swipe right</span><span class="what">An app you choose</span></li>
+          <li><span class="g">Swipe up</span><span class="what">An app you choose, or Apps &amp; search</span></li>
+          <li><span class="g">Swipe left</span><span class="what">An app you choose, or Apps &amp; search</span></li>
+          <li><span class="g">Swipe right</span><span class="what">An app you choose, or Apps &amp; search</span></li>
         </ul>
       </div>
     </section>

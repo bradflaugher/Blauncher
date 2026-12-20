@@ -1,6 +1,8 @@
 package app.olauncher
 
 import android.app.Application
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -12,7 +14,14 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.DockIconSource
+import app.olauncher.data.HomeShortcut
+import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
+import app.olauncher.data.ShortcutGlyph
+import app.olauncher.data.ShortcutKind
+import app.olauncher.data.WidgetHeight
+import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.SmartOrder
 import app.olauncher.helper.getAppsList
@@ -43,6 +52,49 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Suppress backToHomeScreen during Private Space lock/unlock auth
     var isPrivateSpaceToggling = false
+
+    /** Suppress backToHomeScreen while Android's widget bind/configure activity is on screen. */
+    var isWidgetBinding = false
+
+    /** Pending widget being bound or configured (retained across activity recreation). */
+    var pendingWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+    var pendingWidgetProvider: AppWidgetProviderInfo? = null
+
+    /** Fires with the added widget's display label after bind/configure commits it. */
+    val widgetAdded = SingleLiveEvent<String>()
+
+    /** Pending dock button being assigned an app/shortcut/web link from AppDrawerFragment. */
+    var pendingDockDraft: HomeShortcut? = null
+    /** True when the user explicitly chose (or is editing) an icon and should keep it. */
+    var pendingDockCustomIcon = false
+
+    fun commitPendingWidget(context: Context): String? {
+        val widgetId = pendingWidgetId
+        val provider = pendingWidgetProvider
+        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+        pendingWidgetProvider = null
+        isWidgetBinding = false
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || provider == null) return null
+
+        val density = context.resources.displayMetrics.density.coerceAtLeast(1f)
+        val minHeightDp = (provider.minHeight / density).toInt()
+        val height = WidgetHeight.forMinHeightDp(minHeightDp)
+        val label = HomeWidgetHost.providerDisplayLabel(context, provider)
+        prefs.saveHomeWidget(HomeWidget(appWidgetId = widgetId, label = label, heightDp = height.heightDp))
+        refreshHome()
+        widgetAdded.value = label
+        return label
+    }
+
+    fun cancelPendingWidget(context: Context) {
+        isWidgetBinding = false
+        val widgetId = pendingWidgetId
+        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+        pendingWidgetProvider = null
+        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            HomeWidgetHost.deleteWidgetId(context, widgetId)
+        }
+    }
 
     val resetLauncherLiveData = SingleLiveEvent<Unit?>()
     /** Asks Home to put its app sheet away, as pressing the home button does in any launcher. */
@@ -75,7 +127,79 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             Constants.FLAG_SET_CALENDAR_APP -> saveCalendarApp(appModel)
             Constants.FLAG_SET_PASSWORD_APP -> savePasswordApp(appModel)
             Constants.FLAG_SET_APP_STORE -> saveAppStore(appModel)
+            Constants.FLAG_SET_DOCK_SHORTCUT -> saveDockShortcut(appModel)
         }
+    }
+
+    private fun saveDockShortcut(appModel: AppModel) {
+        val draft = pendingDockDraft ?: HomeShortcut.appDrawer(id = java.util.UUID.randomUUID().toString())
+        val keepCustomIcon = pendingDockCustomIcon
+        pendingDockDraft = null
+        pendingDockCustomIcon = false
+        val updated = when (appModel) {
+            is AppModel.App -> {
+                val suggested = if (keepCustomIcon) null else ShortcutGlyph.suggestForPackage(appModel.appPackage, appModel.appLabel)
+                draft.copy(
+                    kind = ShortcutKind.APP,
+                    label = appModel.appLabel,
+                    glyph = if (keepCustomIcon) draft.glyph else (suggested ?: draft.glyph),
+                    iconSource = when {
+                        keepCustomIcon -> draft.iconSource
+                        suggested != null -> DockIconSource.GLYPH
+                        else -> DockIconSource.APP_ICON_MONO
+                    },
+                    packageName = appModel.appPackage,
+                    activityClassName = appModel.activityClassName,
+                    shortcutId = "",
+                    user = appModel.user.toString(),
+                    url = "",
+                    autoPasswordManager = false,
+                )
+            }
+
+            is AppModel.PinnedShortcut -> {
+                val suggested = if (keepCustomIcon) {
+                    draft.glyph
+                } else {
+                    ShortcutGlyph.suggestForSsh(appModel.appLabel, appModel.appLabel)
+                        .takeIf { appModel.appPackage.lowercase().contains("connectbot") || appModel.appPackage.lowercase().contains("termux") }
+                        ?: ShortcutGlyph.suggestForPackage(appModel.appPackage, appModel.appLabel)
+                        ?: draft.glyph
+                }
+                draft.copy(
+                    kind = ShortcutKind.PINNED_SHORTCUT,
+                    label = appModel.appLabel,
+                    glyph = suggested,
+                    iconSource = if (keepCustomIcon) draft.iconSource else DockIconSource.GLYPH,
+                    packageName = appModel.appPackage,
+                    activityClassName = null,
+                    shortcutId = appModel.shortcutId,
+                    user = appModel.user.toString(),
+                    url = "",
+                    autoPasswordManager = false,
+                )
+            }
+
+            is AppModel.Link -> {
+                val suggested = if (keepCustomIcon) draft.glyph else ShortcutGlyph.suggestForWebUrl(appModel.url, appModel.appLabel)
+                draft.copy(
+                    kind = ShortcutKind.WEB_LINK,
+                    label = appModel.appLabel,
+                    glyph = suggested,
+                    iconSource = DockIconSource.GLYPH,
+                    packageName = "",
+                    activityClassName = null,
+                    shortcutId = "",
+                    user = "",
+                    url = appModel.url,
+                    autoPasswordManager = false,
+                )
+            }
+
+            else -> return
+        }
+        prefs.saveHomeShortcut(updated)
+        refreshHome()
     }
 
     private fun saveAppStore(appModel: AppModel) {

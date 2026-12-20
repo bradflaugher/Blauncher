@@ -1,11 +1,15 @@
 package app.olauncher.helper
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
 import android.content.pm.LauncherApps
 import android.os.Bundle
 import app.olauncher.R
+import app.olauncher.data.HomeWidget
+import app.olauncher.data.Prefs
+import app.olauncher.data.WidgetHeight
 
-/** Invisible, content-free confirmation step for pin requests; a platform Activity is enough. */
+/** Invisible confirmation step for system pin requests (shortcuts and optional Home widgets). */
 class PinItemActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +35,7 @@ class PinItemActivity : Activity() {
                 handleShortcutRequest(pinItemRequest)
 
             LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET ->
-                showToast(R.string.pin_widgets_not_supported)
+                handleWidgetRequest(pinItemRequest)
 
             else -> showToast(R.string.pin_unknown_request)
         }
@@ -48,6 +52,35 @@ class PinItemActivity : Activity() {
             showToast(message)
         } else {
             showToast(R.string.pin_invalid_shortcut)
+        }
+    }
+
+    private fun handleWidgetRequest(pinItemRequest: LauncherApps.PinItemRequest) {
+        val prefs = Prefs(this)
+        if (prefs.homeWidgets.size >= HomeWidget.MAX_COUNT) {
+            showToast(R.string.widget_max_reached)
+            return
+        }
+        val providerInfo = pinItemRequest.getAppWidgetProviderInfo(this)
+        if (providerInfo == null) {
+            showToast(R.string.pin_widget_failed)
+            return
+        }
+        val host = HomeWidgetHost.get(this)
+        val widgetId = host.allocateAppWidgetId()
+        val extras = Bundle().apply {
+            putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+        }
+        if (pinItemRequest.accept(extras)) {
+            val density = resources.displayMetrics.density.coerceAtLeast(1f)
+            val minHeightDp = (providerInfo.minHeight / density).toInt()
+            val height = WidgetHeight.forMinHeightDp(minHeightDp)
+            val label = HomeWidgetHost.providerDisplayLabel(this, providerInfo)
+            prefs.saveHomeWidget(HomeWidget(appWidgetId = widgetId, label = label, heightDp = height.heightDp))
+            showToast(R.string.pin_widget_pinned)
+        } else {
+            HomeWidgetHost.deleteWidgetId(this, widgetId)
+            showToast(R.string.pin_widget_failed)
         }
     }
 }

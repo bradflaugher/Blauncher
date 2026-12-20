@@ -212,6 +212,27 @@ fun openWebLink(context: Context, url: String): Boolean {
     }
 }
 
+/**
+ * Hands a validated `ssh://` URI (for example `ssh://brad@omarchy/#antigravity`) to an installed
+ * SSH client such as ConnectBot. Non-ssh schemes are rejected before building the intent.
+ */
+fun openSshLink(context: Context, url: String): Boolean {
+    val normalized = app.olauncher.data.HomeShortcut.normalizeSshUrl(url)
+    if (normalized == null) {
+        context.showToast(R.string.ssh_link_invalid)
+        return false
+    }
+    val intent = Intent(Intent.ACTION_VIEW, normalized.toUri())
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return try {
+        context.startActivity(intent)
+        true
+    } catch (_: Exception) {
+        context.showToast(R.string.no_ssh_app)
+        false
+    }
+}
+
 fun isPackageInstalled(context: Context, packageName: String, userString: String): Boolean {
     val launcher = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     val activityInfo = launcher.getActivityList(packageName, getUserHandleFromString(context, userString))
