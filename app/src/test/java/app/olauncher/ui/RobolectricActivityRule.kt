@@ -1,0 +1,57 @@
+package app.olauncher.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Looper
+import app.olauncher.MainActivity
+import app.olauncher.helper.ioDispatcher
+import kotlinx.coroutines.Dispatchers
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+
+/**
+ * Keeps Robolectric activity tests deterministic and isolated:
+ * - Runs [ioDispatcher] work synchronously on the test thread so `getAppsList` / `getPrivateSpaceApps`
+ *   cannot outlive a test and race with Robolectric's teardown (`ShadowActivityThread.currentApplication()`).
+ * - Destroys every launched [ActivityController] in [finished], cancelling `lifecycleScope` / `viewModelScope`
+ *   jobs, unregistering receivers, and draining pending main-looper callbacks before the sandbox resets.
+ */
+class RobolectricActivityRule : TestWatcher() {
+
+    private val controllers = mutableListOf<ActivityController<*>>()
+
+    override fun starting(description: Description) {
+        ioDispatcher = Dispatchers.Main.immediate
+    }
+
+    fun buildMainActivity(intent: Intent? = null): MainActivity =
+        buildMainController(intent).get()
+
+    fun buildMainController(intent: Intent? = null): ActivityController<MainActivity> =
+        track(Robolectric.buildActivity(MainActivity::class.java, intent).setup())
+
+    fun <T : Activity> track(controller: ActivityController<T>): ActivityController<T> {
+        controllers += controller
+        return controller
+    }
+
+    override fun finished(description: Description) {
+        try {
+            controllers.asReversed().forEach { controller ->
+                runCatching {
+                    val activity = controller.get()
+                    if (!activity.isDestroyed) {
+                        controller.pause().stop().destroy()
+                    }
+                }
+            }
+            controllers.clear()
+            runCatching { shadowOf(Looper.getMainLooper()).idle() }
+        } finally {
+            ioDispatcher = Dispatchers.IO
+        }
+    }
+}

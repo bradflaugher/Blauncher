@@ -25,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -44,6 +45,9 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class HomeSearchTest {
+
+    @get:Rule
+    val activityRule = RobolectricActivityRule()
 
     private val app = ApplicationProvider.getApplicationContext<android.app.Application>()
 
@@ -417,7 +421,7 @@ class HomeSearchTest {
         homeWithApps(*labels.map { it to AppCategory.OTHER }.toTypedArray())
 
     private fun homeWithApps(vararg apps: Pair<String, AppCategory>): MainActivity {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         setApps(activity, *apps)
         return activity
@@ -428,7 +432,7 @@ class HomeSearchTest {
         openSheetWithApps(*labels.map { it to AppCategory.OTHER }.toTypedArray())
 
     private fun openSheetWithApps(vararg apps: Pair<String, AppCategory>): MainActivity {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         activity.findViewById<View>(R.id.mainLayout).dispatchGenericMotionEvent(wheelEvent())
         settle()

@@ -107,7 +107,9 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   **Original** icon. Drag the grip handle or tap `←` / `→` in
   **Settings → Home dock** to reorder effortlessly, or long-press any button
   on Home to slide it left/right in place. Toggle **Icon borders** between
-  **Hairline** (default) and **None** for borderless floating icons.
+  **Hairline** (default) and **None** for borderless floating icons, and set
+  **Icon spacing** to **Balanced** (default), **Spread** (edge-to-edge), or
+  **Compact**.
   An app in a paused work profile or a locked Private Space stays bound until
   it is actually uninstalled.
 - **Standard Android widgets (0–3)** — add in **Settings → Widgets → Add

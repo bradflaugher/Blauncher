@@ -5,10 +5,12 @@ import androidx.test.core.app.ApplicationProvider
 import app.olauncher.data.Prefs
 import app.olauncher.helper.Onboarding
 import app.olauncher.helper.Tip
+import app.olauncher.ui.RobolectricActivityRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -19,6 +21,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class DebugTipExtrasTest {
+
+    @get:Rule
+    val activityRule = RobolectricActivityRule()
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
@@ -31,7 +36,7 @@ class DebugTipExtrasTest {
             resetTips()
         }
         val intent = Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_SKIP_TIPS, true)
-        val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+        val controller = activityRule.buildMainController(intent)
 
         assertNull(Onboarding.nextHomeTip(prefs.learnedTips))
         assertFalse(controller.get().intent.hasExtra(MainActivity.EXTRA_SKIP_TIPS))

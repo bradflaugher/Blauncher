@@ -35,9 +35,13 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.data.SearchEngine
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Collator
+
+/** Background dispatcher for package/profile queries; overridden in Robolectric tests for determinism. */
+internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
 fun Context.showToast(message: String?, duration: Int = Toast.LENGTH_SHORT) {
     if (message.isNullOrBlank()) return
@@ -52,7 +56,7 @@ suspend fun getAppsList(
     context: Context,
     prefs: Prefs,
 ): MutableList<AppModel> {
-    return withContext(Dispatchers.IO) {
+    return withContext(ioDispatcher) {
         val appList: MutableList<AppModel> = mutableListOf()
 
         try {
@@ -112,7 +116,7 @@ private suspend fun getPinnedShortcuts(
     prefs: Prefs,
     collator: Collator,
 ): List<AppModel.PinnedShortcut> =
-    withContext(Dispatchers.IO) {
+    withContext(ioDispatcher) {
         val pinnedShortcuts = mutableListOf<AppModel.PinnedShortcut>()
         val shortcuts = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
         if (shortcuts?.hasShortcutHostPermission() == true) {
@@ -283,7 +287,7 @@ suspend fun getPrivateSpaceApps(
     context: Context,
     prefs: Prefs,
 ): MutableList<AppModel> {
-    return withContext(Dispatchers.IO) {
+    return withContext(ioDispatcher) {
         val appList: MutableList<AppModel> = mutableListOf()
         try {
             val privateSpaceHandle = getPrivateSpaceUserHandle(context) ?: return@withContext appList

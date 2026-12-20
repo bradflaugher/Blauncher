@@ -31,6 +31,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -49,6 +50,9 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class SearchOnlyVisibilityTest {
+
+    @get:Rule
+    val activityRule = RobolectricActivityRule()
 
     private val app = ApplicationProvider.getApplicationContext<android.app.Application>()
 
@@ -423,7 +427,7 @@ class SearchOnlyVisibilityTest {
     fun emptyAppListNeverPrunesStoredHiddenApps() {
         val key = AppModel.identityKeyFor("com.twitter.android", Process.myUserHandle().toString(), null)
         Prefs(app).searchOnlyApps = setOf(key)
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
 
         VisibilityEditor.show(activity, Prefs(app), emptyList()) {}
@@ -447,7 +451,7 @@ class SearchOnlyVisibilityTest {
         )
 
     private fun openSheetWithApps(vararg apps: AppModel): MainActivity {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         activity.findViewById<View>(R.id.mainLayout).dispatchGenericMotionEvent(wheelEvent())
         settle()
@@ -475,7 +479,7 @@ class SearchOnlyVisibilityTest {
         }
 
     private fun openSettingsWithApps(vararg apps: AppModel): MainActivity {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         navHost.navController.navigate(R.id.action_mainFragment_to_settingsFragment)

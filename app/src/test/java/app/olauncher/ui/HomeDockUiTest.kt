@@ -21,6 +21,7 @@ import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.DockIconSource
+import app.olauncher.data.DockSpacing
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.Prefs
 import app.olauncher.data.ShortcutGlyph
@@ -32,6 +33,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -43,6 +45,9 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class HomeDockUiTest {
+
+    @get:Rule
+    val activityRule = RobolectricActivityRule()
 
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
 
@@ -58,7 +63,7 @@ class HomeDockUiTest {
     @Test
     fun homeDockRendersZeroToFourRoundIconsWithNoTextBeneath() {
         // Default: 2 icon-only ImageViews (Apps & search + Password manager).
-        val defaultActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val defaultActivity = activityRule.buildMainActivity()
         idle()
         val defaultDock = defaultActivity.findViewById<LinearLayout>(R.id.homeDock)
         assertEquals(View.VISIBLE, defaultDock.visibility)
@@ -67,7 +72,7 @@ class HomeDockUiTest {
 
         // 0 buttons hides the dock completely.
         Prefs(app).homeShortcuts = emptyList()
-        val emptyActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val emptyActivity = activityRule.buildMainActivity()
         idle()
         assertEquals(View.GONE, emptyActivity.findViewById<LinearLayout>(R.id.homeDock).visibility)
 
@@ -79,7 +84,7 @@ class HomeDockUiTest {
             HomeShortcut(id = "agy", kind = ShortcutKind.SSH_LINK, label = "Antigravity", glyph = ShortcutGlyph.ANTIGRAVITY, url = "ssh://brad@omarchy/#antigravity"),
             HomeShortcut(id = "cam", kind = ShortcutKind.APP, label = "Camera", glyph = ShortcutGlyph.CAMERA, packageName = "com.android.camera2"),
         )
-        val fiveActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val fiveActivity = activityRule.buildMainActivity()
         idle()
         val fiveDock = fiveActivity.findViewById<LinearLayout>(R.id.homeDock)
         assertEquals(View.VISIBLE, fiveDock.visibility)
@@ -106,7 +111,7 @@ class HomeDockUiTest {
                 url = "https://claude.ai",
             ),
         )
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
 
@@ -129,7 +134,7 @@ class HomeDockUiTest {
 
     @Test
     fun openDrawerShowsOnlyComboSearchWithoutPersistentPasswordButton() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
 
@@ -148,7 +153,7 @@ class HomeDockUiTest {
 
     @Test
     fun settingsHomeDockAndWidgetTogglesUpdatePrefs() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         activity.findViewById<View>(R.id.mainLayout).performContextClick()
         idle()
@@ -159,6 +164,17 @@ class HomeDockUiTest {
         idle()
         assertFalse(Prefs(app).dockIconBorders)
         assertEquals(activity.getString(R.string.widgets_frame_none), iconBordersView.text.toString())
+
+        val iconSpacingView = activity.findViewById<TextView>(R.id.dockIconSpacing)
+        assertEquals(activity.getString(R.string.dock_spacing_balanced), iconSpacingView.text.toString())
+        iconSpacingView.performClick()
+        idle()
+        assertEquals(DockSpacing.SPREAD, Prefs(app).dockIconSpacing)
+        assertEquals(activity.getString(R.string.dock_spacing_spread), iconSpacingView.text.toString())
+        iconSpacingView.performClick()
+        idle()
+        assertEquals(DockSpacing.COMPACT, Prefs(app).dockIconSpacing)
+        assertEquals(activity.getString(R.string.dock_spacing_compact), iconSpacingView.text.toString())
 
         val dateWidget = activity.findViewById<TextView>(R.id.dateWidgetToggle)
         assertEquals(activity.getString(R.string.on), dateWidget.text.toString())
@@ -184,7 +200,7 @@ class HomeDockUiTest {
 
     @Test
     fun settingsSearchAndJumpChipsFilterCleanly() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         activity.findViewById<View>(R.id.mainLayout).performContextClick()
         idle()
@@ -228,7 +244,7 @@ class HomeDockUiTest {
             appNameSwipeUp = app.getString(R.string.swipe_choose_drawer)
             homeShortcuts = emptyList()
         }
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
 
         val mainLayout = activity.findViewById<View>(R.id.mainLayout)
@@ -245,32 +261,66 @@ class HomeDockUiTest {
     }
 
     @Test
-    @Config(qualifiers = "w320dp-h640dp-mdpi")
-    fun sixDockButtonsFitWithinNarrow320dpWindowWithoutClipping() {
-        Prefs(app).homeShortcuts = listOf(
+    fun dockSpacingPresetsWidenGapsFromCompactToBalancedToSpread() {
+        val fiveShortcuts = listOf(
             HomeShortcut(id = "1", kind = ShortcutKind.APP, label = "A", glyph = ShortcutGlyph.KEY, packageName = "a.pkg"),
             HomeShortcut(id = "2", kind = ShortcutKind.APP, label = "B", glyph = ShortcutGlyph.GEMINI, packageName = "b.pkg"),
             HomeShortcut.appDrawer(id = "3"),
-            HomeShortcut(id = "4", kind = ShortcutKind.SSH_LINK, label = "D", glyph = ShortcutGlyph.ANTIGRAVITY, url = "ssh://brad@omarchy"),
+            HomeShortcut(id = "4", kind = ShortcutKind.APP, label = "D", glyph = ShortcutGlyph.CHATGPT, packageName = "d.pkg"),
+            HomeShortcut(id = "5", kind = ShortcutKind.SSH_LINK, label = "E", glyph = ShortcutGlyph.ANTIGRAVITY, url = "ssh://user@box"),
+        )
+        fun gapFor(spacing: DockSpacing): Int {
+            Prefs(app).apply {
+                homeShortcuts = fiveShortcuts
+                dockIconSpacing = spacing
+            }
+            val activity = activityRule.buildMainActivity()
+            idle()
+            val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
+            val second = dock.getChildAt(1).layoutParams as LinearLayout.LayoutParams
+            return second.marginStart
+        }
+
+        val compactGap = gapFor(DockSpacing.COMPACT)
+        val balancedGap = gapFor(DockSpacing.BALANCED)
+        val spreadGap = gapFor(DockSpacing.SPREAD)
+        assertTrue("Expected Balanced ($balancedGap) > Compact ($compactGap)", balancedGap > compactGap)
+        assertTrue("Expected Spread ($spreadGap) > Balanced ($balancedGap)", spreadGap > balancedGap)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun sixDockButtonsFitWithinNarrow320dpWindowWithoutClipping() {
+        val sixShortcuts = listOf(
+            HomeShortcut(id = "1", kind = ShortcutKind.APP, label = "A", glyph = ShortcutGlyph.KEY, packageName = "a.pkg"),
+            HomeShortcut(id = "2", kind = ShortcutKind.APP, label = "B", glyph = ShortcutGlyph.GEMINI, packageName = "b.pkg"),
+            HomeShortcut.appDrawer(id = "3"),
+            HomeShortcut(id = "4", kind = ShortcutKind.SSH_LINK, label = "D", glyph = ShortcutGlyph.ANTIGRAVITY, url = "ssh://brad@box"),
             HomeShortcut(id = "5", kind = ShortcutKind.APP, label = "E", glyph = ShortcutGlyph.MAIL, packageName = "e.pkg"),
             HomeShortcut(id = "6", kind = ShortcutKind.APP, label = "F", glyph = ShortcutGlyph.CAMERA, packageName = "f.pkg"),
         )
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        idle()
+        DockSpacing.entries.forEach { spacing ->
+            Prefs(app).apply {
+                homeShortcuts = sixShortcuts
+                dockIconSpacing = spacing
+            }
+            val activity = activityRule.buildMainActivity()
+            idle()
 
-        val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
-        assertEquals(6, dock.childCount)
-        var totalUsedPx = 0
-        for (i in 0 until dock.childCount) {
-            val child = dock.getChildAt(i)
-            val lp = child.layoutParams as LinearLayout.LayoutParams
-            totalUsedPx += lp.width + lp.marginStart + lp.marginEnd
-            assertTrue("Button $i width should stay positive", lp.width > 0)
+            val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
+            assertEquals(6, dock.childCount)
+            var totalUsedPx = 0
+            for (i in 0 until dock.childCount) {
+                val child = dock.getChildAt(i)
+                val lp = child.layoutParams as LinearLayout.LayoutParams
+                totalUsedPx += lp.width + lp.marginStart + lp.marginEnd
+                assertTrue("Button $i width should stay positive ($spacing)", lp.width > 0)
+            }
+            assertTrue(
+                "Expected 6 buttons ($totalUsedPx px) to fit inside ${dock.width} px dock ($spacing)",
+                totalUsedPx <= dock.width,
+            )
         }
-        assertTrue(
-            "Expected 6 buttons ($totalUsedPx px) to fit inside ${dock.width} px dock",
-            totalUsedPx <= dock.width,
-        )
     }
 
     @Test
@@ -360,7 +410,7 @@ class HomeDockUiTest {
             ),
         )
         Prefs(app).homeShortcuts = cases
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
 
         cases.forEach { shortcut ->
@@ -385,7 +435,7 @@ class HomeDockUiTest {
 
     @Test
     fun reconfigureWidgetResultClearsWidgetBindingFlag() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         idle()
         val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
         viewModel.isWidgetBinding = true

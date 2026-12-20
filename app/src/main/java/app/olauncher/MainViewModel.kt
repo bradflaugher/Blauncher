@@ -375,8 +375,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var appListRefreshJob: Job? = null
+
     fun getAppList() {
-        viewModelScope.launch {
+        appListRefreshJob?.cancel()
+        appListRefreshJob = viewModelScope.launch {
             appList.value = getAppsList(appContext, prefs)
         }
         getPrivateSpaceAppList()

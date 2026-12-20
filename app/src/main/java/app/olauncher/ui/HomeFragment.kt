@@ -47,6 +47,7 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.DockSpacing
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
@@ -793,31 +794,69 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
         dock.isVisible = true
 
+        val count = resolved.size
         val density = resources.displayMetrics.density
         val horizontalMarginPx = resources.getDimensionPixelSize(R.dimen.home_margin_horizontal)
         val availableWidthPx = (dock.width.takeIf { it > 0 }
             ?: (resources.displayMetrics.widthPixels - horizontalMarginPx * 2)).coerceAtLeast(1)
-        val (targetButtonDp, targetMarginDp) = when {
-            resolved.size >= 6 -> 48 to 5
-            resolved.size == 5 -> 52 to 7
-            resolved.size == 4 -> 56 to 10
-            else -> 56 to 14
+        val targetButtonDp = when {
+            count >= 6 -> 48
+            count == 5 -> 52
+            else -> 56
         }
-        val minMarginPx = (2 * density).toInt().coerceAtLeast(1)
+        val minGapPx = (4 * density).toInt().coerceAtLeast(2)
         val targetButtonPx = (targetButtonDp * density).toInt()
-        val targetMarginPx = (targetMarginDp * density).toInt()
-        val slotPx = (availableWidthPx / resolved.size).coerceAtLeast(1)
-        val buttonSize = minOf(targetButtonPx, (slotPx - minMarginPx * 2).coerceAtLeast(1))
-        val sideMargin = minOf(targetMarginPx, ((slotPx - buttonSize) / 2).coerceAtLeast(minMarginPx))
+        val slotPx = (availableWidthPx / count).coerceAtLeast(1)
+        val buttonSize = minOf(targetButtonPx, (slotPx - minGapPx).coerceAtLeast(1))
+
+        val spacing = prefs.dockIconSpacing
+        val interiorGapPx: Int
+        val outerMarginPx: Int
+        when {
+            count == 1 -> {
+                interiorGapPx = 0
+                outerMarginPx = 0
+            }
+
+            spacing == DockSpacing.SPREAD -> {
+                val maxSpanPx = minOf(availableWidthPx, (520 * density).toInt())
+                val leftoverPx = (maxSpanPx - buttonSize * count).coerceAtLeast(0)
+                interiorGapPx = leftoverPx / (count - 1)
+                outerMarginPx = 0
+            }
+
+            spacing == DockSpacing.BALANCED -> {
+                val maxSlotPx = (96 * density).toInt()
+                val effectiveSlotPx = minOf(slotPx, maxSlotPx)
+                val sidePx = ((effectiveSlotPx - buttonSize) / 2).coerceAtLeast(0)
+                interiorGapPx = sidePx * 2
+                outerMarginPx = sidePx
+            }
+
+            else -> { // COMPACT
+                val compactMarginDp = when {
+                    count >= 6 -> 5
+                    count == 5 -> 7
+                    count == 4 -> 10
+                    else -> 14
+                }
+                val sidePx = minOf(
+                    (compactMarginDp * density).toInt(),
+                    ((slotPx - buttonSize) / 2).coerceAtLeast(0),
+                )
+                interiorGapPx = sidePx * 2
+                outerMarginPx = sidePx
+            }
+        }
         val showBorders = prefs.dockIconBorders
         val glyphPad = (buttonSize * if (showBorders) 0.26f else 0.21f).toInt()
         val appIconPad = (buttonSize * if (showBorders) 0.17f else 0.12f).toInt()
 
-        resolved.forEach { shortcut ->
+        resolved.forEachIndexed { index, shortcut ->
             val button = ImageView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(buttonSize, buttonSize).apply {
-                    marginStart = sideMargin
-                    marginEnd = sideMargin
+                    marginStart = if (index == 0) outerMarginPx else interiorGapPx
+                    marginEnd = if (index == resolved.lastIndex) outerMarginPx else 0
                 }
                 setBackgroundResource(
                     if (showBorders) R.drawable.bg_quick_action else R.drawable.bg_quick_action_borderless

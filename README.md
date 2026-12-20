@@ -42,7 +42,8 @@ for a rating).
 
 - **A calm home screen with a 0–6 icon-only dock.** Along the bottom sit
   0 to 6 crisp icon-only buttons with no text beneath them (toggle circular
-  **Icon borders** between *Hairline* and *None*, or clear all buttons for a
+  **Icon borders** between *Hairline* and *None*, choose **Icon spacing**
+  between *Balanced*, *Spread*, and *Compact*, or clear all buttons for a
   pure gesture screen). Pin **Apps & search**, any installed Android app,
   Android pinned shortcuts (such as ConnectBot hosts), web links, or direct
   `ssh://` links. On first run you get **Apps & search** (`🔍`) plus your

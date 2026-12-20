@@ -1,6 +1,8 @@
 package app.olauncher.listener
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.view.GestureDetector
 import android.view.GestureDetector.SimpleOnGestureListener
 import android.view.HapticFeedbackConstants
@@ -8,16 +10,18 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
 import app.olauncher.data.Constants
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListener {
     private var longPressOn = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pendingLongPress = Runnable {
+        if (longPressOn) {
+            longPressOn = false
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            onLongClick(v)
+        }
+    }
     private val gestureDetector: GestureDetector
 
     override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
@@ -27,6 +31,7 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
                 view.isPressed = false
                 // A release before the extra long-press delay elapses cancels the pending action.
                 longPressOn = false
+                mainHandler.removeCallbacks(pendingLongPress)
             }
         }
         return gestureDetector.onTouchEvent(motionEvent)
@@ -52,15 +57,8 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
 
         override fun onLongPress(e: MotionEvent) {
             longPressOn = true
-            GlobalScope.launch {
-                delay(Constants.LONG_PRESS_DELAY_MS)
-                withContext(Dispatchers.Main) {
-                    if (isActive && longPressOn) {
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        onLongClick(view)
-                    }
-                }
-            }
+            mainHandler.removeCallbacks(pendingLongPress)
+            mainHandler.postDelayed(pendingLongPress, Constants.LONG_PRESS_DELAY_MS)
             super.onLongPress(e)
         }
 

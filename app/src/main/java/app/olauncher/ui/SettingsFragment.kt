@@ -46,6 +46,7 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.Constants
+import app.olauncher.data.DockSpacing
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
@@ -294,6 +295,11 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             populateHomeDock()
             viewModel.refreshHome()
         }
+        binding.homeDockSettings.dockIconSpacing.setOnClickListener {
+            prefs.dockIconSpacing = prefs.dockIconSpacing.next()
+            populateHomeDock()
+            viewModel.refreshHome()
+        }
 
         binding.widgetSettings.dateWidgetToggle.setOnClickListener {
             prefs.showDateWidget = !prefs.showDateWidget
@@ -486,6 +492,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                     SearchableRow(
                         view = binding.homeDockSettings.rowDockBorders,
                         keywords = { "icon borders hairline none ring outline circle dock" },
+                    ),
+                    SearchableRow(
+                        view = binding.homeDockSettings.rowDockSpacing,
+                        keywords = { "icon spacing gap spread balanced compact wide dock layout" },
                     ),
                 ),
             ),
@@ -741,6 +751,15 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             if (prefs.dockIconBorders) R.string.widgets_frame_hairline else R.string.widgets_frame_none
         )
         dockIconBorders.describeAs(R.string.dock_icon_borders)
+
+        dockIconSpacing.text = getString(
+            when (prefs.dockIconSpacing) {
+                DockSpacing.BALANCED -> R.string.dock_spacing_balanced
+                DockSpacing.SPREAD -> R.string.dock_spacing_spread
+                DockSpacing.COMPACT -> R.string.dock_spacing_compact
+            }
+        )
+        dockIconSpacing.describeAs(R.string.dock_icon_spacing)
 
         dockAdapter?.submit(shortcuts, prefs.dockIconBorders)
     }

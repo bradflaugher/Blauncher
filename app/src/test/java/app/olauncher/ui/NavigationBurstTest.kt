@@ -13,6 +13,7 @@ import app.olauncher.R
 import app.olauncher.data.Prefs
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -30,6 +31,9 @@ import java.time.Duration
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class NavigationBurstTest {
 
+    @get:Rule
+    val activityRule = RobolectricActivityRule()
+
     @Before
     fun setUp() {
         Prefs(ApplicationProvider.getApplicationContext()).apply {
@@ -41,7 +45,7 @@ class NavigationBurstTest {
 
     @Test
     fun aWheelFlickLiftsTheAppSheetInPlace() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         val home = activity.findViewById<View>(R.id.mainLayout)
 
         repeat(6) { home.dispatchGenericMotionEvent(wheelEvent(home)) }
@@ -55,7 +59,7 @@ class NavigationBurstTest {
 
     @Test
     fun repeatedRightClicksOpenOneSettings() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         val home = activity.findViewById<View>(R.id.mainLayout)
 
         repeat(3) { home.performContextClick() }
@@ -67,7 +71,7 @@ class NavigationBurstTest {
 
     @Test
     fun aDoubleTapInSettingsOpensOnePicker() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         activity.findViewById<View>(R.id.mainLayout).performContextClick()
         idle()
 

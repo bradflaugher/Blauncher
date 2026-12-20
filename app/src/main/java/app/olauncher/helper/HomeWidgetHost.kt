@@ -99,15 +99,29 @@ object HomeWidgetHost {
     @Volatile
     private var host: AppWidgetHost? = null
 
+    @Volatile
+    private var hostContext: Context? = null
+
     fun get(context: Context): AppWidgetHost {
-        return host ?: synchronized(this) {
-            host ?: object : AppWidgetHost(context.applicationContext, HOST_ID) {
-                override fun onCreateView(
-                    context: Context,
-                    appWidgetId: Int,
-                    appWidget: AppWidgetProviderInfo?,
-                ): AppWidgetHostView = BlauncherWidgetHostView(context)
-            }.also { host = it }
+        val appContext = context.applicationContext
+        val current = host
+        if (current != null && hostContext === appContext) return current
+        return synchronized(this) {
+            val locked = host
+            if (locked != null && hostContext === appContext) {
+                locked
+            } else {
+                object : AppWidgetHost(appContext, HOST_ID) {
+                    override fun onCreateView(
+                        context: Context,
+                        appWidgetId: Int,
+                        appWidget: AppWidgetProviderInfo?,
+                    ): AppWidgetHostView = BlauncherWidgetHostView(context)
+                }.also {
+                    hostContext = appContext
+                    host = it
+                }
+            }
         }
     }
 

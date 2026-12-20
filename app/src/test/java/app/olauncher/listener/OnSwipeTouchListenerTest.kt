@@ -36,9 +36,9 @@ class OnSwipeTouchListenerTest {
             val end = SystemClock.uptimeMillis()
             listener.onTouch(view, MotionEvent.obtain(down, end, endAction, 10f, 10f, 0))
         }
-        // Then wait out the launcher's own extra delay before it acts.
-        Thread.sleep(Constants.LONG_PRESS_DELAY_MS + 200)
-        shadowOf(Looper.getMainLooper()).idle()
+        // Then advance past the launcher's own extra delay before it acts.
+        shadowOf(Looper.getMainLooper())
+            .idleFor(Duration.ofMillis(Constants.LONG_PRESS_DELAY_MS + 50L))
         return longClicks
     }
 
