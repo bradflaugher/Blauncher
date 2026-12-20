@@ -21,6 +21,9 @@ import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.StringReader
 import java.util.UUID
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.tan
 
 /**
  * Local-only importer and monochrome renderer for user-provided SVG icons.
@@ -43,6 +46,7 @@ object CustomSvgIcons {
 
     private val CMD_PATTERN = Regex("[MmZzLlHhVvCcSsQqTtAa]")
     private val NUM_PATTERN = Regex("[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?")
+    private val TRANSFORM_OP_PATTERN = Regex("([a-zA-Z]+)\\s*\\(([^)]*)\\)")
     private val PARAM_COUNTS = mapOf(
         'M' to 2, 'm' to 2, 'L' to 2, 'l' to 2, 'T' to 2, 't' to 2,
         'H' to 1, 'h' to 1, 'V' to 1, 'v' to 1,
@@ -59,6 +63,7 @@ object CustomSvgIcons {
         val stroke: Boolean,
         val strokeWidth: Float,
         val evenOdd: Boolean,
+        val transform: List<Float>? = null,
     )
 
     internal data class ParsedSvg(
@@ -154,10 +159,19 @@ object CustomSvgIcons {
                 val stroke: String?,
                 val strokeWidth: Float,
                 val evenOdd: Boolean,
+                val transform: Matrix,
             )
 
             val styleStack = ArrayDeque<StyleState>()
-            styleStack.addLast(StyleState(fill = null, stroke = null, strokeWidth = 2f, evenOdd = false))
+            styleStack.addLast(
+                StyleState(
+                    fill = null,
+                    stroke = null,
+                    strokeWidth = 2f,
+                    evenOdd = false,
+                    transform = Matrix(),
+                )
+            )
 
             var event = parser.eventType
             while (event != XmlPullParser.END_DOCUMENT) {
@@ -172,11 +186,18 @@ object CustomSvgIcons {
                             val strokeAttr = attr(parser, "stroke")
                             val swAttr = attr(parser, "stroke-width")?.removeSuffix("px")?.toFloatOrNull()
                             val fillRule = attr(parser, "fill-rule")
+                            val transformAttr = attr(parser, "transform")
+                            val nextTransform = Matrix(parent.transform)
+                            if (!transformAttr.isNullOrBlank()) {
+                                val local = parseTransform(transformAttr) ?: return null
+                                nextTransform.preConcat(local)
+                            }
                             val next = StyleState(
                                 fill = fillAttr ?: parent.fill,
                                 stroke = strokeAttr ?: parent.stroke,
                                 strokeWidth = swAttr ?: parent.strokeWidth,
                                 evenOdd = if (fillRule != null) fillRule.equals("evenodd", true) else parent.evenOdd,
+                                transform = nextTransform,
                             )
                             styleStack.addLast(next)
 
@@ -193,12 +214,18 @@ object CustomSvgIcons {
                                         val explicitNoFill = next.fill?.equals("none", true) == true
                                         val hasFill = !explicitNoFill && (next.fill != null || !hasStroke)
                                         if (hasFill || hasStroke) {
+                                            val matrixValues = if (next.transform.isIdentity) {
+                                                null
+                                            } else {
+                                                FloatArray(9).also { next.transform.getValues(it) }.toList()
+                                            }
                                             shapes += ParsedShape(
                                                 pathData = pathData,
                                                 fill = hasFill,
                                                 stroke = hasStroke,
                                                 strokeWidth = next.strokeWidth.coerceIn(0.25f, 8f),
                                                 evenOdd = next.evenOdd,
+                                                transform = matrixValues,
                                             )
                                         }
                                     }
@@ -305,19 +332,22 @@ object CustomSvgIcons {
         val n = d.length
         var cmd = '\u0000'
         while (i < n) {
+            val start = i
             val ch = d[i]
             if (ch.isWhitespace() || ch == ',') {
                 i++
                 continue
             }
             if (CMD_PATTERN.matches(ch.toString())) {
-                cmd = ch
                 if (out.isNotEmpty()) out.append(' ')
-                out.append(cmd)
+                out.append(ch)
+                // Close-path takes no parameters; require an explicit command afterward.
+                cmd = if (ch == 'Z' || ch == 'z') '\u0000' else ch
                 i++
                 continue
             }
             val count = PARAM_COUNTS[cmd] ?: return null
+            if (count <= 0) return null
             if (cmd == 'A' || cmd == 'a') {
                 for (p in 0 until 7) {
                     while (i < n && (d[i].isWhitespace() || d[i] == ',')) i++
@@ -339,10 +369,74 @@ object CustomSvgIcons {
                     i = m.range.last + 1
                 }
             }
+            if (i <= start) return null
             if (cmd == 'M') cmd = 'L'
             else if (cmd == 'm') cmd = 'l'
         }
         return out.toString().takeIf { it.isNotBlank() }
+    }
+
+    /** Parses an SVG `transform` attribute into an Android [Matrix], returning null if unsupported or malformed. */
+    internal fun parseTransform(raw: String): Matrix? {
+        val result = Matrix()
+        var pos = 0
+        val len = raw.length
+        var sawOp = false
+        while (pos < len) {
+            while (pos < len && (raw[pos].isWhitespace() || raw[pos] == ',')) pos++
+            if (pos >= len) break
+            val match = TRANSFORM_OP_PATTERN.matchAt(raw, pos) ?: return null
+            val fn = match.groupValues[1].lowercase()
+            val args = NUM_PATTERN.findAll(match.groupValues[2])
+                .mapNotNull { it.value.toFloatOrNull()?.takeIf { v -> v.isFinite() } }
+                .toList()
+            // Reject stray non-numeric garbage inside the argument list.
+            val cleanedArgs = NUM_PATTERN.replace(match.groupValues[2], "").replace(",", "").trim()
+            if (cleanedArgs.isNotEmpty()) return null
+
+            val op = Matrix()
+            when (fn) {
+                "translate" -> when (args.size) {
+                    1 -> op.setTranslate(args[0], 0f)
+                    2 -> op.setTranslate(args[0], args[1])
+                    else -> return null
+                }
+                "scale" -> when (args.size) {
+                    1 -> op.setScale(args[0], args[0])
+                    2 -> op.setScale(args[0], args[1])
+                    else -> return null
+                }
+                "rotate" -> when (args.size) {
+                    1 -> op.setRotate(args[0])
+                    3 -> op.setRotate(args[0], args[1], args[2])
+                    else -> return null
+                }
+                "skewx" -> if (args.size == 1) {
+                    val skew = tan(Math.toRadians(args[0].toDouble())).toFloat()
+                    if (!skew.isFinite() || abs(skew) > 1e6f) return null
+                    op.setSkew(skew, 0f)
+                } else return null
+                "skewy" -> if (args.size == 1) {
+                    val skew = tan(Math.toRadians(args[0].toDouble())).toFloat()
+                    if (!skew.isFinite() || abs(skew) > 1e6f) return null
+                    op.setSkew(0f, skew)
+                } else return null
+                "matrix" -> if (args.size == 6) {
+                    op.setValues(
+                        floatArrayOf(
+                            args[0], args[2], args[4],
+                            args[1], args[3], args[5],
+                            0f, 0f, 1f,
+                        )
+                    )
+                } else return null
+                else -> return null
+            }
+            result.preConcat(op)
+            sawOp = true
+            pos = match.range.last + 1
+        }
+        return if (sawOp) result else null
     }
 
     private fun attr(parser: XmlPullParser, name: String): String? = parser.getAttributeValue(null, name)
@@ -409,8 +503,18 @@ object CustomSvgIcons {
         }
         private val compiled = svg.shapes.mapNotNull { shape ->
             val path = runCatching { PathParser.createPathFromPathData(shape.pathData) }.getOrNull() ?: return@mapNotNull null
+            var strokeScale = 1f
+            shape.transform?.let { values ->
+                val arr = values.toFloatArray()
+                val shapeMatrix = Matrix().apply { setValues(arr) }
+                path.transform(shapeMatrix)
+                val sx = hypot(arr[Matrix.MSCALE_X].toDouble(), arr[Matrix.MSKEW_Y].toDouble())
+                val sy = hypot(arr[Matrix.MSKEW_X].toDouble(), arr[Matrix.MSCALE_Y].toDouble())
+                val avg = ((sx + sy) / 2.0).toFloat()
+                if (avg.isFinite() && avg > 0f) strokeScale = avg
+            }
             if (shape.evenOdd) path.fillType = Path.FillType.EVEN_ODD
-            shape to path
+            Triple(shape, path, strokeScale)
         }
         private val matrix = Matrix()
         private val scratchPath = Path()
@@ -427,7 +531,7 @@ object CustomSvgIcons {
             matrix.setScale(scale, scale)
             matrix.postTranslate(dx, dy)
 
-            compiled.forEach { (shape, srcPath) ->
+            compiled.forEach { (shape, srcPath, strokeScale) ->
                 scratchPath.reset()
                 srcPath.transform(matrix, scratchPath)
                 scratchPath.fillType = srcPath.fillType
@@ -435,7 +539,7 @@ object CustomSvgIcons {
                     canvas.drawPath(scratchPath, fillPaint)
                 }
                 if (shape.stroke) {
-                    strokePaint.strokeWidth = (shape.strokeWidth * scale).coerceAtLeast(1f)
+                    strokePaint.strokeWidth = (shape.strokeWidth * strokeScale * scale).coerceAtLeast(1f)
                     canvas.drawPath(scratchPath, strokePaint)
                 }
             }

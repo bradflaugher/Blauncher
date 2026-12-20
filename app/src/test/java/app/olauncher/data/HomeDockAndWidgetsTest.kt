@@ -194,6 +194,40 @@ class HomeDockAndWidgetsTest {
         val arcSvg = """<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1016 0a8 8 0 00-16 0z"/></svg>"""
         assertNotNull(CustomSvgIcons.parseSvg(arcSvg))
 
+        // Unexpected parameters after Z/z fail immediately instead of looping.
+        assertNull(CustomSvgIcons.normalizePathData("M0 0Z0"))
+        assertNull(CustomSvgIcons.normalizePathData("M0 0z 1 2"))
+        assertNull(CustomSvgIcons.parseSvg("""<svg viewBox="0 0 24 24"><path d="M0 0Z0"/></svg>"""))
+        assertNotNull(CustomSvgIcons.normalizePathData("M0 0ZM5 5L10 10Z"))
+
+        // Inherited & element transforms are retained accurately; unsupported transforms are rejected.
+        val transformedSvg = """
+            <svg viewBox="0 0 24 24">
+              <g transform="translate(12 12)">
+                <circle r="4"/>
+                <g transform="scale(0.5)">
+                  <rect x="-2" y="-2" width="4" height="4" transform="rotate(90)"/>
+                </g>
+              </g>
+            </svg>
+        """.trimIndent()
+        val transformed = CustomSvgIcons.parseSvg(transformedSvg)
+        assertNotNull(transformed)
+        assertEquals(2, transformed!!.shapes.size)
+        val circleMatrix = transformed.shapes[0].transform
+        assertNotNull(circleMatrix)
+        assertEquals(12f, circleMatrix!![android.graphics.Matrix.MTRANS_X], 0.01f)
+        assertEquals(12f, circleMatrix[android.graphics.Matrix.MTRANS_Y], 0.01f)
+        val rectMatrix = transformed.shapes[1].transform
+        assertNotNull(rectMatrix)
+        assertEquals(12f, rectMatrix!![android.graphics.Matrix.MTRANS_X], 0.01f)
+        assertEquals(12f, rectMatrix[android.graphics.Matrix.MTRANS_Y], 0.01f)
+        assertNull(
+            CustomSvgIcons.parseSvg(
+                """<svg viewBox="0 0 24 24"><g transform="perspective(10)"><circle cx="12" cy="12" r="4"/></g></svg>"""
+            )
+        )
+
         // Invalid / non-SVG / empty input is rejected safely.
         assertNull(CustomSvgIcons.parseSvg("not xml at all"))
         assertNull(CustomSvgIcons.parseSvg("<html><body>hi</body></html>"))
