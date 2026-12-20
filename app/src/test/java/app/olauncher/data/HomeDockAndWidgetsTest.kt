@@ -228,6 +228,21 @@ class HomeDockAndWidgetsTest {
             )
         )
 
+        // Inline CSS style attributes take precedence over XML presentation attributes.
+        val styledSvg = """
+            <svg viewBox="0 0 24 24">
+              <path fill="#fff" style="fill:none;stroke:#000;stroke-width:3px;fill-rule:evenodd" d="M2 2L22 22"/>
+              <path style="display:none" d="M0 0L10 10"/>
+            </svg>
+        """.trimIndent()
+        val styled = CustomSvgIcons.parseSvg(styledSvg)
+        assertNotNull(styled)
+        assertEquals(1, styled!!.shapes.size)
+        assertFalse(styled.shapes[0].fill)
+        assertTrue(styled.shapes[0].stroke)
+        assertEquals(3f, styled.shapes[0].strokeWidth, 0.01f)
+        assertTrue(styled.shapes[0].evenOdd)
+
         // Invalid / non-SVG / empty input is rejected safely.
         assertNull(CustomSvgIcons.parseSvg("not xml at all"))
         assertNull(CustomSvgIcons.parseSvg("<html><body>hi</body></html>"))

@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
@@ -24,6 +25,7 @@ import app.olauncher.data.HomeShortcut
 import app.olauncher.data.Prefs
 import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.ShortcutKind
+import app.olauncher.helper.CustomSvgIcons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -323,6 +325,62 @@ class HomeDockUiTest {
         val autoSaved = Prefs(app).homeShortcuts.first { it.id == "auto-slot" }
         assertEquals("com.google.android.calendar", autoSaved.packageName)
         assertEquals(ShortcutGlyph.GOOGLECALENDAR, autoSaved.glyph)
+    }
+
+    @Test
+    fun dockShortcutEditorPreservesCustomSvgOnNonAppShortcuts() {
+        val svg = """<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>"""
+        val customIcon = CustomSvgIcons.save(app, svg, "Badge")!!
+        val cases = listOf(
+            HomeShortcut(
+                id = "drawer-svg",
+                kind = ShortcutKind.APP_DRAWER,
+                label = "Search",
+                glyph = ShortcutGlyph.SEARCH,
+                iconSource = DockIconSource.CUSTOM_SVG,
+                customIconId = customIcon.id,
+            ),
+            HomeShortcut(
+                id = "web-svg",
+                kind = ShortcutKind.WEB_LINK,
+                label = "Docs",
+                glyph = ShortcutGlyph.GLOBE,
+                iconSource = DockIconSource.CUSTOM_SVG,
+                customIconId = customIcon.id,
+                url = "https://example.com",
+            ),
+            HomeShortcut(
+                id = "ssh-svg",
+                kind = ShortcutKind.SSH_LINK,
+                label = "Box",
+                glyph = ShortcutGlyph.SSH,
+                iconSource = DockIconSource.CUSTOM_SVG,
+                customIconId = customIcon.id,
+                url = "ssh://user@host",
+            ),
+        )
+        Prefs(app).homeShortcuts = cases
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+
+        cases.forEach { shortcut ->
+            DockShortcutEditor.show(
+                context = activity,
+                prefs = Prefs(app),
+                existing = shortcut,
+                onPickApp = { _, _ -> },
+                onSaved = {},
+            )
+            idle()
+            val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestDialog() as AlertDialog
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            idle()
+
+            val saved = Prefs(app).homeShortcuts.first { it.id == shortcut.id }
+            assertEquals(DockIconSource.CUSTOM_SVG, saved.iconSource)
+            assertEquals(customIcon.id, saved.customIconId)
+        }
+        CustomSvgIcons.delete(app, customIcon.id)
     }
 
     @Test

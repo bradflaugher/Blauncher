@@ -281,10 +281,17 @@ object DockShortcutEditor {
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val rawLabel = labelInput.text?.toString()?.trim().orEmpty()
+            val nonAppIconSource = if (draft.iconSource == DockIconSource.CUSTOM_SVG && draft.customIconId.isNotBlank()) {
+                DockIconSource.CUSTOM_SVG
+            } else {
+                DockIconSource.GLYPH
+            }
+            val nonAppCustomIconId = if (nonAppIconSource == DockIconSource.CUSTOM_SVG) draft.customIconId else ""
             val finalShortcut = when (draft.kind) {
                 ShortcutKind.APP_DRAWER -> draft.copy(
                     label = rawLabel.ifBlank { context.getString(R.string.dock_target_apps_drawer) },
-                    iconSource = DockIconSource.GLYPH,
+                    iconSource = nonAppIconSource,
+                    customIconId = nonAppCustomIconId,
                     autoPasswordManager = false,
                 )
 
@@ -319,7 +326,8 @@ object DockShortcutEditor {
                         url = normalized,
                         label = finalLabel,
                         glyph = if (userTouchedIcon) draft.glyph else ShortcutGlyph.suggestForWebUrl(normalized, finalLabel),
-                        iconSource = DockIconSource.GLYPH,
+                        iconSource = nonAppIconSource,
+                        customIconId = nonAppCustomIconId,
                         autoPasswordManager = false,
                     )
                 }
@@ -335,7 +343,8 @@ object DockShortcutEditor {
                         url = normalized,
                         label = finalLabel,
                         glyph = if (userTouchedIcon) draft.glyph else ShortcutGlyph.suggestForSsh(normalized, finalLabel),
-                        iconSource = DockIconSource.GLYPH,
+                        iconSource = nonAppIconSource,
+                        customIconId = nonAppCustomIconId,
                         autoPasswordManager = false,
                     )
                 }

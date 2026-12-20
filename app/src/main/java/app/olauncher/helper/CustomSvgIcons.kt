@@ -159,6 +159,10 @@ object CustomSvgIcons {
                 val stroke: String?,
                 val strokeWidth: Float,
                 val evenOdd: Boolean,
+                val fillOpacity: Float,
+                val strokeOpacity: Float,
+                val displayNone: Boolean,
+                val visibilityHidden: Boolean,
                 val transform: Matrix,
             )
 
@@ -169,6 +173,10 @@ object CustomSvgIcons {
                     stroke = null,
                     strokeWidth = 2f,
                     evenOdd = false,
+                    fillOpacity = 1f,
+                    strokeOpacity = 1f,
+                    displayNone = false,
+                    visibilityHidden = false,
                     transform = Matrix(),
                 )
             )
@@ -182,11 +190,27 @@ object CustomSvgIcons {
                             ignoreDepth++
                         } else {
                             val parent = styleStack.last()
-                            val fillAttr = attr(parser, "fill")
-                            val strokeAttr = attr(parser, "stroke")
-                            val swAttr = attr(parser, "stroke-width")?.removeSuffix("px")?.toFloatOrNull()
-                            val fillRule = attr(parser, "fill-rule")
-                            val transformAttr = attr(parser, "transform")
+                            val inlineStyle = parseInlineStyle(attr(parser, "style"))
+                            fun prop(name: String): String? = inlineStyle[name] ?: attr(parser, name)
+
+                            val fillAttr = prop("fill")
+                            val strokeAttr = prop("stroke")
+                            val swAttr = prop("stroke-width")?.removeSuffix("px")?.toFloatOrNull()
+                            val fillRule = prop("fill-rule")
+                            val fillOpacityAttr = prop("fill-opacity")?.toFloatOrNull()
+                            val strokeOpacityAttr = prop("stroke-opacity")?.toFloatOrNull()
+                            val opacityAttr = prop("opacity")?.toFloatOrNull()
+                            val displayAttr = prop("display")
+                            val visibilityAttr = prop("visibility")
+                            val nextDisplayNone = parent.displayNone ||
+                                displayAttr.equals("none", true) ||
+                                (opacityAttr != null && opacityAttr <= 0f)
+                            val nextVisibilityHidden = when {
+                                visibilityAttr.equals("hidden", true) || visibilityAttr.equals("collapse", true) -> true
+                                visibilityAttr.equals("visible", true) -> false
+                                else -> parent.visibilityHidden
+                            }
+                            val transformAttr = prop("transform")
                             val nextTransform = Matrix(parent.transform)
                             if (!transformAttr.isNullOrBlank()) {
                                 val local = parseTransform(transformAttr) ?: return null
@@ -197,6 +221,10 @@ object CustomSvgIcons {
                                 stroke = strokeAttr ?: parent.stroke,
                                 strokeWidth = swAttr ?: parent.strokeWidth,
                                 evenOdd = if (fillRule != null) fillRule.equals("evenodd", true) else parent.evenOdd,
+                                fillOpacity = fillOpacityAttr ?: parent.fillOpacity,
+                                strokeOpacity = strokeOpacityAttr ?: parent.strokeOpacity,
+                                displayNone = nextDisplayNone,
+                                visibilityHidden = nextVisibilityHidden,
                                 transform = nextTransform,
                             )
                             styleStack.addLast(next)
@@ -204,15 +232,21 @@ object CustomSvgIcons {
                             if (tag == "svg") {
                                 seenSvgRoot = true
                                 viewBox = parseViewBox(parser)
-                            } else if (seenSvgRoot && shapes.size < MAX_SHAPES) {
+                            } else if (seenSvgRoot && !next.displayNone && !next.visibilityHidden && shapes.size < MAX_SHAPES) {
                                 val pathData = elementToPathData(tag, parser)
                                 if (!pathData.isNullOrBlank()) {
                                     // Verify PathParser accepts it before keeping.
                                     val validPath = runCatching { PathParser.createPathFromPathData(pathData) }.getOrNull()
                                     if (validPath != null) {
-                                        val hasStroke = next.stroke != null && !next.stroke.equals("none", true)
-                                        val explicitNoFill = next.fill?.equals("none", true) == true
-                                        val hasFill = !explicitNoFill && (next.fill != null || !hasStroke)
+                                        val hasStroke = next.stroke != null &&
+                                            !next.stroke.equals("none", true) &&
+                                            !next.stroke.equals("transparent", true) &&
+                                            next.strokeOpacity > 0f
+                                        val explicitNoFill = next.fill?.equals("none", true) == true ||
+                                            next.fill?.equals("transparent", true) == true
+                                        val hasFill = !explicitNoFill &&
+                                            next.fillOpacity > 0f &&
+                                            (next.fill != null || !hasStroke)
                                         if (hasFill || hasStroke) {
                                             val matrixValues = if (next.transform.isIdentity) {
                                                 null
@@ -437,6 +471,23 @@ object CustomSvgIcons {
             pos = match.range.last + 1
         }
         return if (sawOp) result else null
+    }
+
+    private fun parseInlineStyle(styleAttr: String?): Map<String, String> {
+        if (styleAttr.isNullOrBlank()) return emptyMap()
+        val result = mutableMapOf<String, String>()
+        styleAttr.split(';').forEach { decl ->
+            val colon = decl.indexOf(':')
+            if (colon <= 0) return@forEach
+            val key = decl.substring(0, colon).trim().lowercase()
+            val value = decl.substring(colon + 1)
+                .replace("!important", "", ignoreCase = true)
+                .trim()
+            if (key.isNotEmpty() && value.isNotEmpty()) {
+                result[key] = value
+            }
+        }
+        return result
     }
 
     private fun attr(parser: XmlPullParser, name: String): String? = parser.getAttributeValue(null, name)
