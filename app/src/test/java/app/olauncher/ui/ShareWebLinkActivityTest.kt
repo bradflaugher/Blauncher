@@ -17,6 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -29,6 +30,9 @@ import org.robolectric.shadows.ShadowToast
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class ShareWebLinkActivityTest {
+
+    @get:Rule
+    val activityRule = RobolectricActivityRule()
 
     private val app = ApplicationProvider.getApplicationContext<android.app.Application>()
 
@@ -47,7 +51,7 @@ class ShareWebLinkActivityTest {
             putExtra(Intent.EXTRA_SUBJECT, "Hacker News")
             putExtra(Intent.EXTRA_TEXT, "Check this out https://news.ycombinator.com/news")
         }
-        val controller = Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup()
+        val controller = activityRule.track(Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup())
         idle()
 
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
@@ -82,7 +86,7 @@ class ShareWebLinkActivityTest {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, "https://example.com")
         }
-        val controller = Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup()
+        val controller = activityRule.track(Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup())
         idle()
 
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
@@ -102,7 +106,7 @@ class ShareWebLinkActivityTest {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, "HTTPS://News.YCombinator.com/")
         }
-        Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup()
+        activityRule.track(Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup())
         idle()
 
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
@@ -122,7 +126,7 @@ class ShareWebLinkActivityTest {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, "javascript:alert(1)")
         }
-        val controller = Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup()
+        val controller = activityRule.track(Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup())
         idle()
 
         assertNull(ShadowDialog.getLatestDialog())
@@ -137,7 +141,7 @@ class ShareWebLinkActivityTest {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, SpannableString("https://example.com/article"))
         }
-        val controller = Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup()
+        val controller = activityRule.track(Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup())
         idle()
 
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
@@ -148,8 +152,9 @@ class ShareWebLinkActivityTest {
         controller.saveInstanceState(savedState)
         controller.destroy()
 
-        val recreated = Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent)
-            .setup(savedState)
+        val recreated = activityRule.track(
+            Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup(savedState)
+        )
         idle()
 
         val restoredDialog = ShadowDialog.getLatestDialog() as AlertDialog

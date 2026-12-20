@@ -46,6 +46,28 @@ enum class DockIconSource {
 }
 
 /**
+ * Horizontal spacing preset for buttons in the bottom Home dock.
+ * - [BALANCED]: generous, even spacing across the dock width (default).
+ * - [SPREAD]: edge-to-edge full width with outer buttons aligned to the screen margins.
+ * - [COMPACT]: tighter centered cluster near the middle of the bottom row.
+ */
+enum class DockSpacing {
+    BALANCED,
+    SPREAD,
+    COMPACT;
+
+    fun next(): DockSpacing = when (this) {
+        BALANCED -> SPREAD
+        SPREAD -> COMPACT
+        COMPACT -> BALANCED
+    }
+
+    companion object {
+        fun fromName(name: String?): DockSpacing = entries.firstOrNull { it.name == name } ?: BALANCED
+    }
+}
+
+/**
  * One optional round button along the bottom of Home (0 to [MAX_COUNT] buttons, icons only).
  */
 data class HomeShortcut(

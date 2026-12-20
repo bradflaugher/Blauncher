@@ -58,6 +58,7 @@ class Prefs(context: Context) {
     private val SHORTCUT_GLYPH = "SHORTCUT_GLYPH"
     private val HOME_SHORTCUTS = "HOME_SHORTCUTS"
     private val DOCK_ICON_BORDERS = "DOCK_ICON_BORDERS"
+    private val DOCK_ICON_SPACING = "DOCK_ICON_SPACING"
     private val HOME_WIDGETS = "HOME_WIDGETS"
     private val SHOW_DATE_WIDGET = "SHOW_DATE_WIDGET"
     private val WIDGETS_MONOCHROME = "WIDGETS_MONOCHROME"
@@ -466,6 +467,11 @@ class Prefs(context: Context) {
     var dockIconBorders: Boolean
         get() = prefs.getBoolean(DOCK_ICON_BORDERS, true)
         set(value) = prefs.edit { putBoolean(DOCK_ICON_BORDERS, value) }
+
+    /** Horizontal spacing between bottom Home dock icons (Balanced, Spread, or Compact). */
+    var dockIconSpacing: DockSpacing
+        get() = DockSpacing.fromName(prefs.getString(DOCK_ICON_SPACING, null))
+        set(value) = prefs.edit { putString(DOCK_ICON_SPACING, value.name) }
 
     /** Optional Android AppWidgets placed in the open middle area of Home (0 to 3). */
     var homeWidgets: List<HomeWidget>

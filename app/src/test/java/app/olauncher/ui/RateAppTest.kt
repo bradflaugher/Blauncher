@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -32,6 +33,9 @@ import org.robolectric.shadows.ShadowToast
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class RateAppTest {
+
+    @get:Rule
+    val activityRule = RobolectricActivityRule()
 
     private val app = ApplicationProvider.getApplicationContext<android.app.Application>()
 
@@ -95,7 +99,7 @@ class RateAppTest {
     }
 
     private fun openSettings(): Activity {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = activityRule.buildMainActivity()
         activity.findViewById<View>(R.id.mainLayout).performContextClick()
         idle()
         return activity

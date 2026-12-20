@@ -1,6 +1,8 @@
 package app.olauncher.listener
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.view.GestureDetector
 import android.view.GestureDetector.SimpleOnGestureListener
 import android.view.HapticFeedbackConstants
@@ -8,12 +10,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnTouchListener
 import app.olauncher.data.Constants
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 /*
@@ -24,6 +20,14 @@ Source: https://www.tutorialspoint.com/how-to-handle-swipe-gestures-in-kotlin
 internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
     private var longPressOn = false
     private var touchedView: View? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pendingLongPress = Runnable {
+        if (longPressOn) {
+            longPressOn = false
+            touchedView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            onLongClick()
+        }
+    }
 
     //    private var doubleTapOn = false
     private val gestureDetector: GestureDetector
@@ -31,8 +35,10 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
     override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
         touchedView = view
         // A release, or the system taking the gesture over, cancels the pending long press.
-        if (motionEvent.action == MotionEvent.ACTION_UP || motionEvent.action == MotionEvent.ACTION_CANCEL)
+        if (motionEvent.action == MotionEvent.ACTION_UP || motionEvent.action == MotionEvent.ACTION_CANCEL) {
             longPressOn = false
+            mainHandler.removeCallbacks(pendingLongPress)
+        }
         return gestureDetector.onTouchEvent(motionEvent)
     }
 
@@ -67,15 +73,8 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
 
         override fun onLongPress(e: MotionEvent) {
             longPressOn = true
-            GlobalScope.launch {
-                delay(Constants.LONG_PRESS_DELAY_MS)
-                withContext(Dispatchers.Main) {
-                    if (isActive && longPressOn) {
-                        touchedView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        onLongClick()
-                    }
-                }
-            }
+            mainHandler.removeCallbacks(pendingLongPress)
+            mainHandler.postDelayed(pendingLongPress, Constants.LONG_PRESS_DELAY_MS)
             super.onLongPress(e)
         }
 

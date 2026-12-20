@@ -261,6 +261,10 @@
     <string name="edit_dock_button">Edit button</string>
     <string name="dock_empty">No buttons on Home (0 of 6)</string>
     <string name="dock_icon_borders">Icon borders</string>
+    <string name="dock_icon_spacing">Icon spacing</string>
+    <string name="dock_spacing_balanced">Balanced</string>
+    <string name="dock_spacing_spread">Spread</string>
+    <string name="dock_spacing_compact">Compact</string>
     <string name="dock_drag_to_reorder">Drag to reorder</string>
     <string name="dock_position_status">Position %1$d of %2$d</string>
     <string name="dock_target_apps_drawer">Apps &amp; search</string>

@@ -85,6 +85,9 @@ android {
             all { test ->
                 // Robolectric reaches into FileDescriptor internals that newer JDKs no longer export.
                 test.jvmArgs '--add-exports=java.base/jdk.internal.access=ALL-UNNAMED'
+                test.testLogging {
+                    exceptionFormat = 'full'
+                }
             }
         }
     }
