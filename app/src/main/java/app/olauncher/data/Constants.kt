@@ -4,7 +4,8 @@ object Constants {
 
     object Key {
         const val FLAG = "flag"
-        const val DOCK_SLOT_ID = "dock_slot_id"
+        const val DOCK_DRAFT_JSON = "dock_draft_json"
+        const val DOCK_CUSTOM_ICON = "dock_custom_icon"
     }
 
     /** Sentinel package stored on a swipe gesture when the user points it at Blauncher's own drawer. */

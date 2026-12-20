@@ -919,9 +919,13 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     }
 
     private fun pickAppForDockShortcut(draft: HomeShortcut, customIcon: Boolean) {
-        viewModel.pendingDockDraft = draft
+        val persistedDraft = draft.copy(kind = ShortcutKind.APP, url = "")
+        viewModel.pendingDockDraft = persistedDraft
         viewModel.pendingDockCustomIcon = customIcon
-        openPicker(Constants.FLAG_SET_DOCK_SHORTCUT)
+        openPicker(Constants.FLAG_SET_DOCK_SHORTCUT) {
+            putString(Constants.Key.DOCK_DRAFT_JSON, HomeShortcut.toJson(listOf(persistedDraft)))
+            putBoolean(Constants.Key.DOCK_CUSTOM_ICON, customIcon)
+        }
     }
 
     /**
@@ -1197,8 +1201,11 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         )
     }
 
-    private fun openPicker(flag: Int): Boolean {
-        val args = Bundle().apply { putInt(Constants.Key.FLAG, flag) }
+    private fun openPicker(flag: Int, extraArgs: (Bundle.() -> Unit)? = null): Boolean {
+        val args = Bundle().apply {
+            putInt(Constants.Key.FLAG, flag)
+            extraArgs?.invoke(this)
+        }
         if (!navigateFromHome(R.id.action_mainFragment_to_appListFragment, args))
             return false
         viewModel.getAppList()

@@ -18,6 +18,7 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeShortcut
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.hideKeyboard
@@ -49,6 +50,13 @@ class AppDrawerFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         flag = arguments?.getInt(Constants.Key.FLAG, flag) ?: flag
+        if (flag == Constants.FLAG_SET_DOCK_SHORTCUT && viewModel.pendingDockDraft == null) {
+            val restored = HomeShortcut.fromJson(arguments?.getString(Constants.Key.DOCK_DRAFT_JSON))?.firstOrNull()
+            if (restored != null) {
+                viewModel.pendingDockDraft = restored
+                viewModel.pendingDockCustomIcon = arguments?.getBoolean(Constants.Key.DOCK_CUSTOM_ICON, false) ?: false
+            }
+        }
         initViews()
         initAdapter()
         viewModel.appList.observe(viewLifecycleOwner) {

@@ -421,9 +421,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             prefs = prefs,
             existing = shortcut,
             onPickApp = { draft, customIcon ->
-                viewModel.pendingDockDraft = draft
+                val persistedDraft = draft.copy(kind = ShortcutKind.APP, url = "")
+                viewModel.pendingDockDraft = persistedDraft
                 viewModel.pendingDockCustomIcon = customIcon
-                showAppList(Constants.FLAG_SET_DOCK_SHORTCUT)
+                showAppList(Constants.FLAG_SET_DOCK_SHORTCUT) {
+                    putString(Constants.Key.DOCK_DRAFT_JSON, HomeShortcut.toJson(listOf(persistedDraft)))
+                    putBoolean(Constants.Key.DOCK_CUSTOM_ICON, customIcon)
+                }
             },
             onSaved = {
                 if (_binding != null) populateHomeDock()
@@ -1077,8 +1081,11 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         else describeSwipeAppState(binding.swipeRightApp, true)
     }
 
-    private fun showAppList(flag: Int) {
-        val args = Bundle().apply { putInt(Constants.Key.FLAG, flag) }
+    private fun showAppList(flag: Int, extraArgs: (Bundle.() -> Unit)? = null) {
+        val args = Bundle().apply {
+            putInt(Constants.Key.FLAG, flag)
+            extraArgs?.invoke(this)
+        }
         if (navigateFromSettings(R.id.action_settingsFragment_to_appListFragment, args))
             viewModel.getAppList()
     }
