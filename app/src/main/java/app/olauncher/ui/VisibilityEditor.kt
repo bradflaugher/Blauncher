@@ -286,9 +286,10 @@ object VisibilityEditor {
                 val category = entry.primaryCategory
                 if (category != null) {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
+                    val glyphTint = (textColors.defaultColor and 0x00FFFFFF) or (204 shl 24)
                     TextViewCompat.setCompoundDrawableTintList(
                         this,
-                        ColorStateList.valueOf(category.color),
+                        ColorStateList.valueOf(glyphTint),
                     )
                 } else {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)

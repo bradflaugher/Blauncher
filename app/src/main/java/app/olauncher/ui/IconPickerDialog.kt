@@ -17,7 +17,6 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
-import app.olauncher.data.AppCategory
 import app.olauncher.data.DockIconSource
 import app.olauncher.data.GlyphGroup
 import app.olauncher.data.HomeShortcut
@@ -35,7 +34,7 @@ import app.olauncher.helper.getColorFromAttr
 object IconPickerDialog {
 
     private sealed class Item {
-        data class Header(val title: String, val count: Int, val color: Int) : Item()
+        data class Header(val title: String, val count: Int) : Item()
         data class Custom(val icon: CustomSvgIcons.CustomIcon) : Item()
         data class Glyph(val glyph: ShortcutGlyph) : Item()
     }
@@ -61,6 +60,7 @@ object IconPickerDialog {
 
         val density = context.resources.displayMetrics.density
         val primaryColor = context.getColorFromAttr(R.attr.primaryColor)
+        val mutedColor = context.getColorFromAttr(R.attr.primaryColorTrans80)
         val inverseColor = context.getColorFromAttr(R.attr.primaryInverseColor)
 
         val dialog = AlertDialog.Builder(context)
@@ -151,7 +151,7 @@ object IconPickerDialog {
                     is Item.Header -> {
                         val tv = holder.itemView as TextView
                         tv.text = "${item.title} · ${item.count}"
-                        tv.setTextColor(item.color)
+                        tv.setTextColor(mutedColor)
                     }
 
                     is Item.Custom -> {
@@ -240,7 +240,6 @@ object IconPickerDialog {
                         Item.Header(
                             title = context.getString(R.string.dock_custom_svg_group),
                             count = customMatches.size,
-                            color = AppCategory.AI_AGENTS.color,
                         )
                     )
                     customMatches.forEach { items.add(Item.Custom(it)) }
@@ -254,7 +253,7 @@ object IconPickerDialog {
             GlyphGroup.entries.forEach { group ->
                 val groupItems = matches.filter { it.group == group }
                 if (groupItems.isNotEmpty()) {
-                    items.add(Item.Header(group.label, groupItems.size, group.accentCategory.color))
+                    items.add(Item.Header(group.label, groupItems.size))
                     groupItems.forEach { items.add(Item.Glyph(it)) }
                 }
             }

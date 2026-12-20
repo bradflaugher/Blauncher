@@ -9,14 +9,14 @@ import app.olauncher.R
  * Powered by open-source icon sets: Lucide (ISC), Simple Icons (CC0-1.0), and LobeHub Icons (MIT).
  * Stored by enum name so adding or reordering entries never changes a user's existing choice.
  */
-enum class GlyphGroup(val label: String, val accentCategory: AppCategory) {
-    CORE("Launcher & Core", AppCategory.TOOLS),
-    AGENTS("AI & Agents", AppCategory.AI_AGENTS),
-    APPS("Popular Apps", AppCategory.SOCIAL),
-    COMMUNICATION("Communication", AppCategory.COMMUNICATION),
-    WORK("Work & Dev", AppCategory.PRODUCTIVITY),
-    MEDIA("Media & Reading", AppCategory.MEDIA),
-    LIFE("Travel & Daily", AppCategory.TRAVEL),
+enum class GlyphGroup(val label: String) {
+    CORE("Launcher & Core"),
+    AGENTS("AI & Agents"),
+    APPS("Popular Apps"),
+    COMMUNICATION("Communication"),
+    WORK("Work & Dev"),
+    MEDIA("Media & Reading"),
+    LIFE("Travel & Daily"),
 }
 
 enum class ShortcutGlyph(

@@ -241,7 +241,8 @@ class AppDrawerList(
             row.text = category.displayName
             row.isChecked = category in checked
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
-            TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(category.color))
+            val glyphTint = (row.textColors.defaultColor and 0x00FFFFFF) or (204 shl 24)
+            TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(glyphTint))
             row.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) checked.add(category) else checked.remove(category)
             }

@@ -27,8 +27,7 @@
         android:text="@string/drawer_and_search_summary"
         android:textColor="?attr/primaryColor" />
 
-    <!-- Passive status line, deliberately styled unlike the tappable rows below.
-         The group names are tinted with their category colors in code. -->
+    <!-- Passive status line, deliberately styled unlike the tappable rows below. -->
     <TextView
         android:id="@+id/topGroups"
         style="@style/TextSmall"

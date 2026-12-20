@@ -32,7 +32,7 @@ for a rating).
 <p align="center">
   <img width="24%" src="docs/screenshots/tips.png" alt="First run: the home screen with the centered bold date, a tip card above the borderless icon dock reading Welcome, tip 1 of 3, Tap the search button for your apps">
   <img width="24%" src="docs/screenshots/home.png" alt="Home screen: a borderless monochrome standard Android digital clock widget and five borderless monochrome icon-only dock buttons along the bottom with Search centered">
-  <img width="24%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own colored glyph and a small app count">
+  <img width="24%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count">
   <img width="24%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
 </p>
 
@@ -88,7 +88,7 @@ for a rating).
 - **Search, or pick a category.** With nothing typed, your apps come up as a
   short list of categories sorted on-device (Agents, Chat, Mail, Social,
   Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, Tools,
-  and more), each with a small colored glyph and its app count.
+  and more), each with a small monochrome glyph and its app count.
   Tap one to list its apps; opening another closes it, so the list always
   fits above the keyboard. Long-press an app to change its categories,
   including several at once. To keep distracting apps or web links out of your
@@ -246,7 +246,7 @@ release notes) lives in `fastlane/metadata/android/en-US` in the layout
      the current screen as RGB.
    - `caption.py` (`uv run --with pillow tools/screenshots/caption.py`)
      adds the app name, a bold headline and a subline from `captions.tsv`,
-     centred over a soft glow in one of the drawer's category colours, and
+     centred over a soft monochrome glow, and
      writes every listed shot into `images/`. Fetch the Roboto variable font
      once (the curl line is at the top of `caption.py`).
    - The README images in `docs/screenshots` are the raw captures, without

@@ -164,7 +164,7 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
 
 Tap the search bar on the home screen. With the keyboard up there is room
 for a short list, so your apps come up as **categories** (Agents, Chat, Mail,
-Social, Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, and so on): one row each, with its small colored glyph,
+Social, Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, and so on): one row each, with its small monochrome glyph,
 its name and how many apps it holds.
 
 - **Tap a category** to list its apps under it, the ones you open most on
