@@ -60,9 +60,14 @@
     <string name="private_space">Private space</string>
     <string name="recategorize">Refresh</string>
     <string name="categories_refreshed">App groups reset to automatic</string>
-    <string name="smart_ordering">Smart ordering</string>
-    <string name="smart_ordering_summary">Groups order themselves by time of day and quietly learn from the apps you open, on this device only. Pinned groups always stay on top, in your order.</string>
-    <string name="pinned_groups">Pinned groups</string>
+    <string name="drawer_and_search">App drawer &amp; search</string>
+    <string name="drawer_and_search_short">Drawer &amp; search</string>
+    <string name="drawer_and_search_summary">Search engine, app store, and on-device categories ordered by time of day and usage.</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No matching settings</string>
+    <string name="settings_about_chip">About</string>
+    <string name="all">All</string>
+    <string name="pinned_groups">Pinned categories</string>
     <string name="pinned_count">%1$d pinned</string>
     <string name="pin_groups_in_order">Pin groups in your order</string>
     <string name="up_next_label">Right now:</string>
@@ -151,9 +156,9 @@
     <string name="faq_wrong_group_q">An app is in the wrong group</string>
     <string name="faq_wrong_group_a">Long-press it, choose Group, and tick the groups you want.</string>
     <string name="faq_order_q">Why did the order of the groups change?</string>
-    <string name="faq_order_a">Smart ordering follows the time of day and the apps you open. Pin groups or reset the learning in Settings → Smart ordering.</string>
+    <string name="faq_order_a">Smart ordering follows the time of day and the apps you open. Pin categories or reset learning in Settings → App drawer &amp; search.</string>
     <string name="faq_fewer_apps_q">Can I see fewer apps?</string>
-    <string name="faq_fewer_apps_a">Your apps open as a short list of categories. To hide distracting apps from categories while keeping them in search, go to Settings → Smart ordering → Hidden from browse. Tap Show hidden apps at the bottom of the drawer whenever you want a temporary peek at the full list.</string>
+    <string name="faq_fewer_apps_a">Your apps open as a short list of categories. To hide distracting apps from categories while keeping them in search, go to Settings → App drawer &amp; search → Hidden from browse. Tap Show hidden apps at the bottom of the drawer whenever you want a temporary peek at the full list.</string>
     <string name="faq_online_q">Does Blauncher go online?</string>
     <string name="faq_online_a">No. It has no internet permission. A search opens in your browser, which does the searching.</string>
     <string name="faq_feedback_q">Found a bug, or have an idea?</string>
@@ -249,15 +254,15 @@
     <string name="selected">Selected</string>
     <string name="not_selected">Not selected</string>
 
-    <!-- Home dock (0-4 optional round icon buttons along the bottom of Home). -->
+    <!-- Home dock (0-6 optional round icon buttons along the bottom of Home). -->
     <string name="home_dock">Home dock</string>
-    <string name="home_dock_summary">0 to 6 round icon buttons along the bottom of Home. Pin Apps &amp; search, any app, a pinned shortcut, a web link, or an SSH session.</string>
+    <string name="home_dock_summary">0 to 6 icon buttons along the bottom of Home. Drag or tap arrows to reorder; tap any button to edit.</string>
     <string name="add_dock_button">Add button</string>
     <string name="edit_dock_button">Edit button</string>
     <string name="dock_empty">No buttons on Home (0 of 6)</string>
-    <string name="dock_icon_style">Icon tint</string>
-    <string name="dock_icon_style_monochrome">Monochrome</string>
-    <string name="dock_icon_style_soft_tint">Soft tint</string>
+    <string name="dock_icon_borders">Icon borders</string>
+    <string name="dock_drag_to_reorder">Drag to reorder</string>
+    <string name="dock_position_status">Position %1$d of %2$d</string>
     <string name="dock_target_apps_drawer">Apps &amp; search</string>
     <string name="dock_target_app">App or pinned shortcut</string>
     <string name="dock_target_web_link">Web link</string>
@@ -269,7 +274,14 @@
     <string name="dock_icon_label">Icon</string>
     <string name="dock_icon_app_mono">App icon (monochrome)</string>
     <string name="dock_icon_app_color">App icon (original)</string>
-    <string name="dock_icon_search_hint">Search icons (gemini, ssh, mail…)</string>
+    <string name="dock_import_svg">Import SVG icon</string>
+    <string name="dock_custom_svg_group">Custom SVG</string>
+    <string name="dock_custom_svg_fallback">Custom SVG</string>
+    <string name="dock_custom_svg_imported">Imported %1$s</string>
+    <string name="dock_custom_svg_invalid">Could not import SVG (must be a valid SVG under 256 KB)</string>
+    <string name="dock_custom_svg_delete_title">Delete custom icon?</string>
+    <string name="dock_custom_svg_delete_msg">Remove %1$s from your saved custom SVG icons?</string>
+    <string name="dock_icon_search_hint">Search 340+ icons (chatgpt, spotify, ssh…)</string>
     <string name="dock_icon_no_matches">No matching icons</string>
     <string name="dock_name_hint">Label (for Settings &amp; TalkBack)</string>
     <string name="dock_ssh_hint">ssh://user@host/#session</string>
@@ -296,7 +308,7 @@
     <string name="add_widget">Add Android widget</string>
     <string name="widgets_empty">No Android widgets added</string>
     <string name="widgets_monochrome">Monochrome widgets</string>
-    <string name="widgets_frame">Widget frame</string>
+    <string name="widgets_frame">Widget borders</string>
     <string name="widgets_frame_hairline">Hairline</string>
     <string name="widgets_frame_none">None</string>
     <string name="widget_picker_title">Add a widget</string>

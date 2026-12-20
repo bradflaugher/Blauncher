@@ -2,14 +2,12 @@
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?attr/primaryColor">
-    <!-- A five-pointed star. -->
+    android:viewportHeight="24">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M12,3 L14.6,8.6 L20.7,9.3 L16.2,13.4 L17.4,19.5 L12,16.4 L6.6,19.5 L7.8,13.4 L3.3,9.3 L9.4,8.6 Z"
-        android:strokeColor="#FF000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="2" />
+        android:pathData="M 11.525 2.295 a .53 .53 0 0 1 .95 0 l 2.31 4.679 a 2.12 2.12 0 0 0 1.595 1.16 l 5.166 .756 a .53 .53 0 0 1 .294 .904 l -3.736 3.638 a 2.12 2.12 0 0 0 -.611 1.878 l .882 5.14 a .53 .53 0 0 1 -.771 .56 l -4.618 -2.428 a 2.12 2.12 0 0 0 -1.973 0 L 6.396 21.01 a .53 .53 0 0 1 -.77 -.56 l .881 -5.139 a 2.12 2.12 0 0 0 -.611 -1.879 L 2.16 9.795 a .53 .53 0 0 1 .294 -.906 l 5.165 -.755 a 2.12 2.12 0 0 0 1.597 -1.16 z" />
 </vector>

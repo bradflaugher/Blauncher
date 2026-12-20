@@ -7,9 +7,11 @@ import android.os.Process
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
@@ -19,11 +21,11 @@ import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.DockIconSource
-import app.olauncher.data.DockIconStyle
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.Prefs
 import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.ShortcutKind
+import app.olauncher.helper.CustomSvgIcons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -151,12 +153,12 @@ class HomeDockUiTest {
         activity.findViewById<View>(R.id.mainLayout).performContextClick()
         idle()
 
-        val iconStyleView = activity.findViewById<TextView>(R.id.dockIconStyle)
-        assertEquals(activity.getString(R.string.dock_icon_style_monochrome), iconStyleView.text.toString())
-        iconStyleView.performClick()
+        val iconBordersView = activity.findViewById<TextView>(R.id.dockIconBorders)
+        assertEquals(activity.getString(R.string.widgets_frame_hairline), iconBordersView.text.toString())
+        iconBordersView.performClick()
         idle()
-        assertEquals(DockIconStyle.SOFT_TINT, Prefs(app).dockIconStyle)
-        assertEquals(activity.getString(R.string.dock_icon_style_soft_tint), iconStyleView.text.toString())
+        assertFalse(Prefs(app).dockIconBorders)
+        assertEquals(activity.getString(R.string.widgets_frame_none), iconBordersView.text.toString())
 
         val dateWidget = activity.findViewById<TextView>(R.id.dateWidgetToggle)
         assertEquals(activity.getString(R.string.on), dateWidget.text.toString())
@@ -178,6 +180,44 @@ class HomeDockUiTest {
         idle()
         assertFalse(Prefs(app).widgetsFramed)
         assertEquals(activity.getString(R.string.widgets_frame_none), widgetFrame.text.toString())
+    }
+
+    @Test
+    fun settingsSearchAndJumpChipsFilterCleanly() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        activity.findViewById<View>(R.id.mainLayout).performContextClick()
+        idle()
+
+        // Jump-to-section strip shows all 7 section chips.
+        val jumpChips = activity.findViewById<LinearLayout>(R.id.settingsJumpChips)
+        assertEquals(7, jumpChips.childCount)
+
+        // Searching "borders" keeps Home dock + Widgets visible, hides unrelated cards.
+        val searchInput = activity.findViewById<EditText>(R.id.settingsSearchInput)
+        searchInput.setText("borders")
+        idle()
+
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsJumpScroll).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsSearchClear).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.homeDockSettings).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.widgetSettings).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.gesturesCard).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.appearanceCard).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.aboutCard).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsSearchEmpty).visibility)
+
+        // Unmatched query shows empty state.
+        searchInput.setText("zzzznotasetting")
+        idle()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsSearchEmpty).visibility)
+
+        // Clearing restores everything.
+        activity.findViewById<View>(R.id.settingsSearchClear).performClick()
+        idle()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsJumpScroll).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.gesturesCard).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsSearchEmpty).visibility)
     }
 
     @Test
@@ -284,7 +324,63 @@ class HomeDockUiTest {
         )
         val autoSaved = Prefs(app).homeShortcuts.first { it.id == "auto-slot" }
         assertEquals("com.google.android.calendar", autoSaved.packageName)
-        assertEquals(ShortcutGlyph.CALENDAR, autoSaved.glyph)
+        assertEquals(ShortcutGlyph.GOOGLECALENDAR, autoSaved.glyph)
+    }
+
+    @Test
+    fun dockShortcutEditorPreservesCustomSvgOnNonAppShortcuts() {
+        val svg = """<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>"""
+        val customIcon = CustomSvgIcons.save(app, svg, "Badge")!!
+        val cases = listOf(
+            HomeShortcut(
+                id = "drawer-svg",
+                kind = ShortcutKind.APP_DRAWER,
+                label = "Search",
+                glyph = ShortcutGlyph.SEARCH,
+                iconSource = DockIconSource.CUSTOM_SVG,
+                customIconId = customIcon.id,
+            ),
+            HomeShortcut(
+                id = "web-svg",
+                kind = ShortcutKind.WEB_LINK,
+                label = "Docs",
+                glyph = ShortcutGlyph.GLOBE,
+                iconSource = DockIconSource.CUSTOM_SVG,
+                customIconId = customIcon.id,
+                url = "https://example.com",
+            ),
+            HomeShortcut(
+                id = "ssh-svg",
+                kind = ShortcutKind.SSH_LINK,
+                label = "Box",
+                glyph = ShortcutGlyph.SSH,
+                iconSource = DockIconSource.CUSTOM_SVG,
+                customIconId = customIcon.id,
+                url = "ssh://user@host",
+            ),
+        )
+        Prefs(app).homeShortcuts = cases
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+
+        cases.forEach { shortcut ->
+            DockShortcutEditor.show(
+                context = activity,
+                prefs = Prefs(app),
+                existing = shortcut,
+                onPickApp = { _, _ -> },
+                onSaved = {},
+            )
+            idle()
+            val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestDialog() as AlertDialog
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            idle()
+
+            val saved = Prefs(app).homeShortcuts.first { it.id == shortcut.id }
+            assertEquals(DockIconSource.CUSTOM_SVG, saved.iconSource)
+            assertEquals(customIcon.id, saved.customIconId)
+        }
+        CustomSvgIcons.delete(app, customIcon.id)
     }
 
     @Test

@@ -8,10 +8,8 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
-import androidx.annotation.ColorInt
 import app.olauncher.R
 import app.olauncher.data.DockIconSource
-import app.olauncher.data.DockIconStyle
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.ShortcutKind
 
@@ -29,13 +27,22 @@ object DockIconLoader {
     fun bind(
         imageView: ImageView,
         shortcut: HomeShortcut,
-        style: DockIconStyle,
         glyphPaddingPx: Int,
         appIconPaddingPx: Int,
     ) {
         val context = imageView.context
         val primaryColor = context.getColorFromAttr(R.attr.primaryColor)
-        val tintColor = glyphTintColor(context, shortcut, style, primaryColor)
+
+        if (shortcut.iconSource == DockIconSource.CUSTOM_SVG && shortcut.customIconId.isNotBlank()) {
+            val custom = CustomSvgIcons.loadDrawable(context, shortcut.customIconId, primaryColor)
+            if (custom != null) {
+                imageView.setPadding(glyphPaddingPx, glyphPaddingPx, glyphPaddingPx, glyphPaddingPx)
+                imageView.imageTintList = null
+                imageView.colorFilter = null
+                imageView.setImageDrawable(custom)
+                return
+            }
+        }
 
         if (shortcut.kind == ShortcutKind.APP && shortcut.packageName.isNotBlank()) {
             when (shortcut.iconSource) {
@@ -45,7 +52,7 @@ object DockIconLoader {
                     if (adaptiveMono != null) {
                         imageView.setPadding(appIconPaddingPx, appIconPaddingPx, appIconPaddingPx, appIconPaddingPx)
                         imageView.colorFilter = null
-                        imageView.imageTintList = ColorStateList.valueOf(tintColor)
+                        imageView.imageTintList = ColorStateList.valueOf(primaryColor)
                         imageView.setImageDrawable(adaptiveMono)
                         return
                     }
@@ -69,7 +76,7 @@ object DockIconLoader {
                     }
                 }
 
-                DockIconSource.GLYPH -> Unit
+                DockIconSource.GLYPH, DockIconSource.CUSTOM_SVG -> Unit
             }
         }
 
@@ -77,18 +84,7 @@ object DockIconLoader {
         imageView.setPadding(glyphPaddingPx, glyphPaddingPx, glyphPaddingPx, glyphPaddingPx)
         imageView.colorFilter = null
         imageView.setImageResource(shortcut.glyph.icon)
-        imageView.imageTintList = ColorStateList.valueOf(tintColor)
-    }
-
-    @ColorInt
-    private fun glyphTintColor(
-        context: Context,
-        shortcut: HomeShortcut,
-        style: DockIconStyle,
-        @ColorInt primaryColor: Int,
-    ): Int = when (style) {
-        DockIconStyle.MONOCHROME -> primaryColor
-        DockIconStyle.SOFT_TINT -> shortcut.glyph.accentColor(context.isDarkThemeOn())
+        imageView.imageTintList = ColorStateList.valueOf(primaryColor)
     }
 
     private fun loadAppIcon(context: Context, shortcut: HomeShortcut): Drawable? {

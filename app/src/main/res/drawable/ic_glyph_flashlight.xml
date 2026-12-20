@@ -2,13 +2,26 @@
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?attr/primaryColor">
+    android:viewportHeight="24">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M8,3.5 L16,3.5 L16,7.5 L14,10 L14,20.5 L10,20.5 L10,10 L8,7.5 Z M12,13 L12,15"
-        android:strokeColor="#FF000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="1.85" />
+        android:pathData="M 12 13 v 1" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 17 2 a 1 1 0 0 1 1 1 v 4 a 3 3 0 0 1 -.6 1.8 l -.6 .8 A 4 4 0 0 0 16 12 v 8 a 2 2 0 0 1 -2 2 h -4 a 2 2 0 0 1 -2 -2 v -8 a 4 4 0 0 0 -.8 -2.4 l -.6 -.8 A 3 3 0 0 1 6 7 V 3 a 1 1 0 0 1 1 -1 z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 6 6 h 12" />
 </vector>

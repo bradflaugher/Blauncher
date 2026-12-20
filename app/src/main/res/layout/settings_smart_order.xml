@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- App drawer & search: combo search engine, app store, categories, hidden apps, and smart ordering. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/rounded_rect_shade_color"
@@ -12,16 +14,17 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="4dp"
-        android:text="@string/smart_ordering"
+        android:text="@string/drawer_and_search"
         android:textColor="?attr/primaryColor" />
 
     <TextView
+        android:id="@+id/drawerSearchSummary"
         style="@style/TextSmall"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="4dp"
         android:alpha="0.65"
-        android:text="@string/smart_ordering_summary"
+        android:text="@string/drawer_and_search_summary"
         android:textColor="?attr/primaryColor" />
 
     <!-- Passive status line, deliberately styled unlike the tappable rows below.
@@ -31,12 +34,75 @@
         style="@style/TextSmall"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="8dp"
         android:alpha="0.8"
         android:textColor="?attr/primaryColor"
         android:textStyle="italic" />
 
+    <FrameLayout
+        android:id="@+id/rowSearchEngine"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TextView
+            style="@style/TextSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="130dp"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:paddingVertical="8dp"
+            android:text="@string/search_engine"
+            android:textColor="?attr/primaryColor" />
+
+        <TextView
+            android:id="@+id/searchEngine"
+            style="@style/TextSmallBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:maxWidth="160dp"
+            android:minHeight="48dp"
+            android:padding="8dp"
+            tools:text="divid3" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/rowAppStore"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TextView
+            style="@style/TextSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="130dp"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:paddingVertical="8dp"
+            android:text="@string/app_store"
+            android:textColor="?attr/primaryColor" />
+
+        <TextView
+            android:id="@+id/appStore"
+            style="@style/TextSmallBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:maxWidth="180dp"
+            android:minHeight="48dp"
+            android:padding="8dp"
+            tools:text="Automatic (Play Store)" />
+    </FrameLayout>
+
     <LinearLayout
+        android:id="@+id/rowPinnedGroups"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -46,6 +112,7 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/rowHiddenFromBrowse"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -55,6 +122,7 @@
     </LinearLayout>
 
     <FrameLayout
+        android:id="@+id/rowRefreshCategories"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <TextView style="@style/TextSmall" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingVertical="8dp" android:text="@string/app_groups" android:textColor="?attr/primaryColor" />
@@ -62,6 +130,7 @@
     </FrameLayout>
 
     <FrameLayout
+        android:id="@+id/rowResetLearning"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <TextView style="@style/TextSmall" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingVertical="8dp" android:text="@string/usage_learning" android:textColor="?attr/primaryColor" />

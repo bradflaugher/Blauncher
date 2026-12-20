@@ -182,11 +182,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             is AppModel.Link -> {
                 val suggested = if (keepCustomIcon) draft.glyph else ShortcutGlyph.suggestForWebUrl(appModel.url, appModel.appLabel)
+                val keepCustomSvg = keepCustomIcon && draft.iconSource == DockIconSource.CUSTOM_SVG
                 draft.copy(
                     kind = ShortcutKind.WEB_LINK,
                     label = appModel.appLabel,
                     glyph = suggested,
-                    iconSource = DockIconSource.GLYPH,
+                    iconSource = if (keepCustomSvg) DockIconSource.CUSTOM_SVG else DockIconSource.GLYPH,
+                    customIconId = if (keepCustomSvg) draft.customIconId else "",
                     packageName = "",
                     activityClassName = null,
                     shortcutId = "",

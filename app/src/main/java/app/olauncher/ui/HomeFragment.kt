@@ -25,6 +25,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
@@ -54,6 +55,7 @@ import app.olauncher.data.ShortcutKind
 import app.olauncher.data.WidgetHeight
 import app.olauncher.databinding.FragmentHomeBinding
 import app.olauncher.helper.BlauncherWidgetHostView
+import app.olauncher.helper.CustomSvgIcons
 import app.olauncher.helper.DockIconLoader
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.Onboarding
@@ -111,6 +113,24 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     private val widgetViews = mutableMapOf<Int, BlauncherWidgetHostView>()
     private var renderedWidgetSignature: String = ""
     private var lastDockWidthPx: Int = 0
+    private var pendingSvgImportCallback: ((CustomSvgIcons.CustomIcon) -> Unit)? = null
+
+    private val importSvgLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        viewModel.isWidgetBinding = false
+        val callback = pendingSvgImportCallback
+        pendingSvgImportCallback = null
+        val ctx = context ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        val imported = CustomSvgIcons.importFromUri(ctx, uri)
+        if (imported == null) {
+            ctx.showToast(R.string.dock_custom_svg_invalid)
+        } else {
+            ctx.showToast(getString(R.string.dock_custom_svg_imported, imported.label))
+            callback?.invoke(imported)
+        }
+    }
 
     /** How far the sheet is lifted: 0 at rest on Home, 1 fully open. */
     private var sheetProgress = 0f
@@ -789,9 +809,9 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val slotPx = (availableWidthPx / resolved.size).coerceAtLeast(1)
         val buttonSize = minOf(targetButtonPx, (slotPx - minMarginPx * 2).coerceAtLeast(1))
         val sideMargin = minOf(targetMarginPx, ((slotPx - buttonSize) / 2).coerceAtLeast(minMarginPx))
-        val glyphPad = (buttonSize * 0.26f).toInt()
-        val appIconPad = (buttonSize * 0.17f).toInt()
-        val iconStyle = prefs.dockIconStyle
+        val showBorders = prefs.dockIconBorders
+        val glyphPad = (buttonSize * if (showBorders) 0.26f else 0.21f).toInt()
+        val appIconPad = (buttonSize * if (showBorders) 0.17f else 0.12f).toInt()
 
         resolved.forEach { shortcut ->
             val button = ImageView(context).apply {
@@ -799,15 +819,17 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                     marginStart = sideMargin
                     marginEnd = sideMargin
                 }
-                setBackgroundResource(R.drawable.bg_quick_action)
-                clipToOutline = true
+                setBackgroundResource(
+                    if (showBorders) R.drawable.bg_quick_action else R.drawable.bg_quick_action_borderless
+                )
+                clipToOutline = showBorders
                 isClickable = true
                 isFocusable = true
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 alpha = if (shortcut.isBound) 1f else 0.5f
                 contentDescription = shortcut.label.ifBlank { shortcut.glyph.label }
                 tag = shortcut.id
-                DockIconLoader.bind(this, shortcut, iconStyle, glyphPad, appIconPad)
+                DockIconLoader.bind(this, shortcut, glyphPad, appIconPad)
             }
             ViewCompat.replaceAccessibilityAction(
                 button,
@@ -910,12 +932,25 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             prefs = prefs,
             existing = shortcut,
             onPickApp = { draft, customIcon -> pickAppForDockShortcut(draft, customIcon) },
+            onImportSvg = { onImported -> launchSvgImport(onImported) },
             onSaved = {
                 prefs.learnTip(Tip.HOME_SHORTCUTS)
                 populateHomeDock()
                 populateCoachCard()
             },
         )
+    }
+
+    private fun launchSvgImport(onImported: (CustomSvgIcons.CustomIcon) -> Unit) {
+        pendingSvgImportCallback = onImported
+        viewModel.isWidgetBinding = true
+        try {
+            importSvgLauncher.launch(arrayOf("image/svg+xml", "*/*"))
+        } catch (_: Exception) {
+            viewModel.isWidgetBinding = false
+            pendingSvgImportCallback = null
+            requireContext().showToast(R.string.dock_custom_svg_invalid)
+        }
     }
 
     private fun pickAppForDockShortcut(draft: HomeShortcut, customIcon: Boolean) {

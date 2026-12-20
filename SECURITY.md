@@ -76,6 +76,11 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
   party Android widgets render via Android's `AppWidgetHost` sandbox with
   explicit system bind confirmation; Blauncher itself still holds no
   `INTERNET` permission and never reads widget network data.
+- Custom SVG dock icons imported via Android's system document picker
+  (`ACTION_OPEN_DOCUMENT`) are parsed locally with XML DTD/external-entity
+  resolution disabled, bounded in file size (256 KB) and shape count, and
+  stored under app-private storage (`filesDir/custom_icons/`), which is
+  excluded from backups and device transfer.
 - **Send feedback**, **Share Blauncher** and **Rate Blauncher** in Settings
   are plain intents: an `ACTION_VIEW` of the GitHub new-issue page in the
   browser, the system share sheet (`ACTION_SEND`) with a fixed line and the
