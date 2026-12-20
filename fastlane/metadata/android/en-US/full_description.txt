@@ -1,16 +1,16 @@
 A black screen, calm essentials, and almost nothing else.
 
-Blauncher is a minimalist, gesture-driven home screen launcher for Android: free, open source, private, and distraction-free. Keep your home screen completely blank, or add 0 to 6 round icon-only buttons along the bottom and up to 3 optional standard Android widgets in the open middle. Tap Search (or swipe) for your apps and combo web search. Long-press empty space for settings.
+Blauncher is a minimalist, dark-only, gesture-driven home screen launcher for Android: free, open source, private, and distraction-free. Keep your home screen completely blank, or add 0 to 6 borderless monochrome icon buttons along the bottom and up to 3 optional standard Android widgets in the open middle. Tap Search (or swipe) for your apps and combo web search. Long-press empty space for settings.
 
 HOME DOCK & ICONS
-• 0 to 6 icon-only buttons along the bottom with no text beneath them. Defaults to Apps & search and your installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX, etc.); toggle Icon borders (Hairline or None), clear them all for a pure gesture screen, or arrange 5 buttons with Search centered.
+• 0 to 6 borderless icon-only buttons along the bottom with no text beneath them. Defaults to Apps & search and your installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX, etc.); pick Balanced, Spread, or Compact Icon spacing, clear them all for a pure gesture screen, or arrange 5 buttons with Search centered.
 • Pin Apps & search, any Android app, pinned app shortcuts (like ConnectBot hosts), web links, or ssh:// links. Reorder via drag-and-drop or 1-tap arrows in Settings > Home dock, or long-press any button on Home to edit or move it in place.
 • 340+ open-source monochrome icons (Lucide, Simple Icons, LobeHub Icons) — ChatGPT, Gemini, Claude, Antigravity, Herdr, Grok, Codex, OpenCode, Cursor, Perplexity, DeepSeek, Ollama, plus 100+ app brands and line glyphs — import your own SVG icons, or use Android 15 monochrome or original app icons.
 
 OPTIONAL STANDARD ANDROID WIDGETS
-• Leave the middle of Home blank for gestures, or host up to 3 standard Android widgets via Settings > Widgets (searchable picker, resize, and reorder).
-• Monochrome widgets (on by default) and Widget borders (Hairline or None) keep widgets quiet on a dark screen.
-• Built-in Date widget (taps open your calendar; long-press picks another app) can be toggled on or off in Settings > Widgets.
+• Leave the middle of Home blank for gestures, or host up to 3 borderless standard Android widgets via Settings > Widgets (searchable picker, resize, and reorder).
+• Monochrome widgets (on by default) keep widgets quiet on a dark screen.
+• Built-in centered, bold Date widget (taps open your calendar; long-press picks another app) can be toggled on or off in Settings > Widgets.
 
 YOUR APPS & COMBO SEARCH
 • Home and the app drawer are one surface: tap Apps & search (or bind it to swipe up, left, or right) and the sheet lifts with a combo search bar and your app categories below it. Swipe down or go back to close.

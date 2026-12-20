@@ -10,9 +10,6 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
-import android.content.res.Configuration
-import android.content.res.Configuration.UI_MODE_NIGHT_YES
-import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.UserHandle
 import android.os.UserManager
@@ -20,14 +17,12 @@ import android.provider.CalendarContract
 import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
-import android.view.Display
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.widget.Toast
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.net.toUri
 import app.olauncher.BuildConfig
 import app.olauncher.R
@@ -353,18 +348,6 @@ fun getDefaultLauncherPackage(context: Context): String {
     } else "android"
 }
 
-fun getChangedAppTheme(context: Context, currentAppTheme: Int): Int {
-    return when (currentAppTheme) {
-        AppCompatDelegate.MODE_NIGHT_YES -> AppCompatDelegate.MODE_NIGHT_NO
-        AppCompatDelegate.MODE_NIGHT_NO -> AppCompatDelegate.MODE_NIGHT_YES
-        else -> {
-            if (context.isDarkThemeOn())
-                AppCompatDelegate.MODE_NIGHT_NO
-            else AppCompatDelegate.MODE_NIGHT_YES
-        }
-    }
-}
-
 fun openAppInfo(context: Context, userHandle: UserHandle, packageName: String) {
     val launcher = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     try {
@@ -508,11 +491,6 @@ fun isTablet(context: Context): Boolean {
     val metrics = context.getSystemService(WindowManager::class.java).maximumWindowMetrics
     val bounds = metrics.bounds
     return minOf(bounds.width(), bounds.height()) / metrics.density >= 600f
-}
-
-fun Context.isDarkThemeOn(): Boolean {
-    return resources.configuration.uiMode and
-            Configuration.UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
 }
 
 fun Context.copyToClipboard(text: String) {
@@ -764,9 +742,4 @@ fun Context.deletePinnedShortcut(packageName: String, shortcutIdToDelete: String
     } catch (e: Exception) {
         Log.e("ShortcutHelper", "Failed to modify pinned shortcuts for $packageName", e)
     }
-}
-
-fun Context.primaryDisplayRefreshRate(): Float {
-    val displayManager = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-    return displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 60f
 }

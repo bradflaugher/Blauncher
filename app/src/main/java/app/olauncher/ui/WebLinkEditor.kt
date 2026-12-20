@@ -69,7 +69,7 @@ object WebLinkEditor {
             row.text = category.displayName
             row.isChecked = category in checked
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
-            TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(category.colorFor(builder.context)))
+            TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(category.color))
             row.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) checked.add(category) else checked.remove(category)
             }

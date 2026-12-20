@@ -1,4 +1,4 @@
-- Drag-and-drop & 1-tap arrow reordering for Home dock icons, plus live in-place move controls on Home.
-- 340+ open-source monochrome icons (Lucide, Simple Icons, LobeHub) with accurate ChatGPT, Gemini, Claude, Antigravity, Herdr, Grok & 100+ apps — plus Custom SVG import.
-- Optional Icon borders (Hairline/None) and Icon spacing (Balanced/Spread/Compact).
-- Redesigned Settings with Search settings bar, Jump-to-section chips, and unified App drawer & search card.
+- Dark-mode-only launcher: removed broken light theme and Theme mode setting.
+- Built-in Date widget is now centered and bold by default (toggle On/Off in Settings > Widgets).
+- Clean borderless Home dock icons and widgets by default.
+- Streamlined Settings order (Home dock, Widgets, Gestures, Drawer & search, Web links, Display, About) with Appearance simplified to Display > Text size.

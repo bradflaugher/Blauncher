@@ -2,6 +2,7 @@ package app.olauncher.ui
 
 import android.content.res.ColorStateList
 import android.os.Process
+import android.view.Gravity
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.TextViewCompat
@@ -53,7 +54,7 @@ class AppDrawerList(
 
     private val adapter = AppDrawerAdapter(
         Constants.FLAG_LAUNCH_APP,
-        prefs.appLabelAlignment,
+        Gravity.START,
         appClickListener = { appModel -> if (isActive()) onLaunch(appModel) },
         appInfoListener = {
             if (it is AppModel.Link) editWebLink(it)
@@ -240,7 +241,7 @@ class AppDrawerList(
             row.text = category.displayName
             row.isChecked = category in checked
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
-            TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(category.colorFor(builder.context)))
+            TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(category.color))
             row.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) checked.add(category) else checked.remove(category)
             }

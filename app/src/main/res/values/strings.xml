@@ -13,10 +13,6 @@
     <string name="off">Off</string>
     <string name="on">On</string>
     <string name="change_default_launcher">Change default launcher</string>
-    <string name="left">Left</string>
-    <string name="right">Right</string>
-    <string name="center">Center</string>
-    <string name="home_layout_alignment">Date alignment</string>
     <string name="swipe_up_app">Swipe up app</string>
     <string name="swipe_left_app">Swipe left app</string>
     <string name="swipe_right_app">Swipe right app</string>
@@ -24,12 +20,8 @@
     <string name="cool">Cool!</string>
     <string name="status_bar">Status bar on top</string>
     <string name="rename">Rename</string>
-    <string name="appearance">Appearance</string>
+    <string name="display">Display</string>
     <string name="gestures">Gestures</string>
-    <string name="theme_mode">Theme mode</string>
-    <string name="system_default">System</string>
-    <string name="dark">Dark</string>
-    <string name="light">Light</string>
     <string name="open">Open link</string>
     <string name="copy">Copy</string>
     <string name="close">Close</string>
@@ -55,7 +47,6 @@
     <string name="swipe_left_app_disabled">Swipe left app disabled</string>
     <string name="swipe_right_app_disabled">Swipe right app disabled</string>
     <string name="long_press_to_enable">Long press to enable</string>
-    <string name="alignment_changed">Alignment changed</string>
     <string name="home_screen">Home screen</string>
     <string name="private_space">Private space</string>
     <string name="recategorize">Refresh</string>
@@ -91,7 +82,6 @@
     <string name="group_has_new_app">has a new app</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
-    <string name="bold_date">Bold date</string>
     <string name="search_the_web">Search</string>
     <string name="clear_search">Clear search text</string>
     <string name="search_engine">Search engine</string>
@@ -119,7 +109,7 @@
     <string name="tip_open_settings_body">Touch and hold any empty spot, or tap here.</string>
     <string name="tip_open_settings_action">Open settings</string>
     <string name="tip_home_shortcuts_title">Tap the date or bottom buttons</string>
-    <string name="tip_home_shortcuts_body">The date opens your calendar. Pin up to six round buttons along the bottom — apps, search, web links or SSH — and hold any button to edit it.</string>
+    <string name="tip_home_shortcuts_body">The date opens your calendar. Pin up to six icon buttons along the bottom — apps, search, web links or SSH — and hold any button to edit it.</string>
     <string name="tip_app_menu">Type above to find an app. Long-press any app to rename, regroup, or uninstall it.</string>
     <string name="tips_skip">Skip tips</string>
     <string name="tips_skipped">Tips off. Settings → Help and FAQ has them all.</string>
@@ -138,7 +128,7 @@
     <string name="guide_swipe_right">Swipe right: %1$s</string>
     <string name="guide_gesture_off">off</string>
     <string name="guide_date">Tap the date: calendar (long-press to change the app)</string>
-    <string name="guide_key">Bottom buttons: 0 to 6 round icon buttons (Apps &amp; search, apps, pinned shortcuts, web links or SSH). Long-press any button to edit it, or manage them in Settings → Home dock</string>
+    <string name="guide_key">Bottom buttons: 0 to 6 icon buttons (Apps &amp; search, apps, pinned shortcuts, web links or SSH). Long-press any button to edit it, or manage them in Settings → Home dock</string>
     <string name="guide_widgets">Widgets: optional widgets in the middle of Home. Add, resize, or turn on monochrome mode in Settings → Widgets</string>
     <string name="guide_search">Search bar: opens from the search button — type to find any app, or press Go to search the web</string>
     <string name="guide_drawer_heading">App drawer</string>
@@ -152,7 +142,7 @@
     <string name="faq_old_launcher_q">How do I go back to my old launcher?</string>
     <string name="faq_old_launcher_a">Settings → Change default launcher, then pick it. Android\'s own Settings → Apps → Default apps → Home app works too.</string>
     <string name="faq_icons_q">Can I add icons or widgets to Home?</string>
-    <string name="faq_icons_a">Yes, optionally. Pin 0 to 6 round icon buttons along the bottom in Settings → Home dock, and add optional widgets in Settings → Widgets — or leave both empty for a blank home screen.</string>
+    <string name="faq_icons_a">Yes, optionally. Pin 0 to 6 icon buttons along the bottom in Settings → Home dock, and add optional widgets in Settings → Widgets — or leave both empty for a blank home screen.</string>
     <string name="faq_wrong_group_q">An app is in the wrong group</string>
     <string name="faq_wrong_group_a">Long-press it, choose Group, and tick the groups you want.</string>
     <string name="faq_order_q">Why did the order of the groups change?</string>
@@ -260,7 +250,6 @@
     <string name="add_dock_button">Add button</string>
     <string name="edit_dock_button">Edit button</string>
     <string name="dock_empty">No buttons on Home (0 of 6)</string>
-    <string name="dock_icon_borders">Icon borders</string>
     <string name="dock_icon_spacing">Icon spacing</string>
     <string name="dock_spacing_balanced">Balanced</string>
     <string name="dock_spacing_spread">Spread</string>
@@ -312,9 +301,6 @@
     <string name="add_widget">Add Android widget</string>
     <string name="widgets_empty">No Android widgets added</string>
     <string name="widgets_monochrome">Monochrome widgets</string>
-    <string name="widgets_frame">Widget borders</string>
-    <string name="widgets_frame_hairline">Hairline</string>
-    <string name="widgets_frame_none">None</string>
     <string name="widget_picker_title">Add a widget</string>
     <string name="widget_picker_search_hint">Search widgets or apps</string>
     <string name="widget_picker_empty">No widgets available</string>

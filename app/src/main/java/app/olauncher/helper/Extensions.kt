@@ -83,15 +83,6 @@ fun Context.openSearch(query: String? = null) {
     }
 }
 
-fun Context.isEinkDisplay(): Boolean {
-    return try {
-        primaryDisplayRefreshRate() <= Constants.MIN_ANIM_REFRESH_RATE
-    } catch (e: Exception) {
-        e.printStackTrace()
-        false
-    }
-}
-
 fun Long.hasBeenHours(hours: Int): Boolean =
     ((System.currentTimeMillis() - this) / Constants.ONE_HOUR_IN_MILLIS) >= hours
 

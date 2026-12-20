@@ -72,6 +72,33 @@ class PrefsTest {
     }
 
     @Test
+    fun retiredThemeAlignmentAndBorderPrefsAreCleared() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val raw = context.getSharedPreferences("app.olauncher", 0)
+        raw.edit(commit = true) {
+            putInt("APP_THEME", 1)
+            putInt("HOME_ALIGNMENT", 3)
+            putInt("APP_LABEL_ALIGNMENT", 5)
+            putBoolean("DATE_BOLD", false)
+            putBoolean("DOCK_ICON_BORDERS", true)
+            putBoolean("WIDGETS_FRAMED", true)
+        }
+
+        Prefs(context)
+
+        listOf(
+            "APP_THEME",
+            "HOME_ALIGNMENT",
+            "APP_LABEL_ALIGNMENT",
+            "DATE_BOLD",
+            "DOCK_ICON_BORDERS",
+            "WIDGETS_FRAMED",
+        ).forEach { key ->
+            assertFalse("Expected obsolete key $key to be removed", raw.contains(key))
+        }
+    }
+
+    @Test
     fun skippingTheTipsSkipsEveryHomeTip() {
         prefs.resetTips()
         prefs.learnAllTips()

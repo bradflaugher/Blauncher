@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-EzwwiWn8jce2OOK0XFFNG4iv+NyFUCOQhQTmfFHis/Q='">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Blauncher — a launcher that gets out of the way</title>
-  <meta name="description" content="Blauncher is a minimal, gesture-driven Android launcher: a black screen, 0 to 6 round monochrome dock buttons, optional calm Android widgets, and one combo search for your apps and the web. No internet permission. Free and open source.">
+  <meta name="description" content="Blauncher is a minimal, dark-only, gesture-driven Android launcher: a black screen, 0 to 6 borderless monochrome dock icons, optional calm Android widgets, and one combo search for your apps and the web. No internet permission. Free and open source.">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://bradflaugher.github.io/Blauncher/">
@@ -59,7 +59,7 @@
       <div class="hero-text">
       <time class="today" id="today" aria-hidden="true"></time>
       <h1>Blauncher</h1>
-      <p class="lede">A minimal, gesture-driven Android launcher that gets out of the way. A black screen with 0 to 6 round icon-only dock buttons, optional monochrome Android widgets, and one combo search for your apps and the web.</p>
+      <p class="lede">A minimal, dark-only, gesture-driven Android launcher that gets out of the way. A black screen with 0 to 6 borderless icon-only dock buttons, optional monochrome Android widgets, and one combo search for your apps and the web.</p>
       <div class="actions">
         <a class="play" href="https://play.google.com/store/apps/details?id=com.bradflaugher.blauncher"><img src="img/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a>
         <a class="round" href="#private" aria-label="Privacy: what Blauncher never does" title="Private by construction">
@@ -78,19 +78,19 @@
         <p class="intro">Tap Search (or swipe) for your apps and combo web search. Long-press empty space for settings. A small tip card teaches the basics on first run, one gesture at a time.</p>
         <ul class="shots">
           <li><figure>
-            <div class="phone" data-c="focus"><img src="img/home.webp" width="540" height="960" loading="lazy" alt="Home screen: a monochrome standard Android digital clock widget in a hairline frame, and five round icon-only monochrome dock buttons along the bottom with Search centered"></div>
-            <figcaption><b>Home</b>Round icon dock and optional calm widgets.</figcaption>
+            <div class="phone" data-c="focus"><img src="img/home.webp" width="540" height="960" loading="lazy" alt="Home screen: a borderless monochrome standard Android digital clock widget and five borderless monochrome icon-only dock buttons along the bottom with Search centered"></div>
+            <figcaption><b>Home</b>Borderless icon dock and optional calm widgets.</figcaption>
           </figure></li>
           <li><figure>
             <div class="phone" data-c="people"><img src="img/drawer.webp" width="540" height="960" loading="lazy" alt="App drawer: full-width combo search bar at the top, then categories, each with its own coloured glyph and a small app count"></div>
             <figcaption><b>Your apps</b>Combo search and categories, sorted on the device.</figcaption>
           </figure></li>
           <li><figure>
-            <div class="phone" data-c="ai"><img src="img/tips.webp" width="540" height="960" loading="lazy" alt="First run: the home screen with a tip card above the round icon dock reading Welcome, tip 1 of 3, Tap Search for your apps"></div>
+            <div class="phone" data-c="ai"><img src="img/tips.webp" width="540" height="960" loading="lazy" alt="First run: the home screen with the centered bold date and a tip card above the borderless icon dock reading Welcome, tip 1 of 3, Tap the search button for your apps"></div>
             <figcaption><b>First run</b>One tip at a time, then gone.</figcaption>
           </figure></li>
           <li><figure>
-            <div class="phone" data-c="shopping"><img src="img/settings.webp" width="540" height="960" loading="lazy" alt="Settings: sticky Search settings bar, jump-to-section chips, Home dock with drag-and-drop and arrow reordering plus Icon borders toggle, and Widgets"></div>
+            <div class="phone" data-c="shopping"><img src="img/settings.webp" width="540" height="960" loading="lazy" alt="Settings: sticky Search settings bar, jump-to-section chips, Home dock with drag-and-drop and arrow reordering plus Icon spacing"></div>
             <figcaption><b>Settings</b>A long-press away.</figcaption>
           </figure></li>
         </ul>
@@ -106,9 +106,9 @@
           <details name="drawer" open data-c="focus">
             <summary><svg class="glyph" aria-hidden="true"><use href="#i-focus"/></svg>Home <span class="count">4</span></summary>
             <ul>
-              <li><b>0 to 6 icon-only buttons.</b> Along the bottom sit crisp circular buttons with no text beneath them (optional hairline or borderless): pin Apps &amp; search, any app, pinned shortcuts, web links, or <code>ssh://</code> links — drag or tap arrows to reorder.</li>
+              <li><b>0 to 6 borderless icon buttons.</b> Along the bottom sit crisp monochrome icons with no borders and no text beneath them: pin Apps &amp; search, any app, pinned shortcuts, web links, or <code>ssh://</code> links — drag or tap arrows to reorder and pick Balanced, Spread, or Compact spacing.</li>
               <li><b>340+ open-source monochrome icons &amp; custom SVG import.</b> Powered by Lucide, Simple Icons and LobeHub Icons (ChatGPT, Gemini, Claude, Antigravity, Herdr, Grok, Codex, Cursor, Ollama, 100+ popular app brands and daily line art), plus your own imported SVG files and Android 15 auto-monochrome icons.</li>
-              <li><b>Optional standard Android widgets.</b> Keep the middle blank, or host up to 3 standard Android widgets with optional monochrome styling and widget borders, plus a toggle for Blauncher's built-in Date widget.</li>
+              <li><b>Optional standard Android widgets.</b> Keep the middle blank, or host up to 3 borderless standard Android widgets with optional monochrome styling, plus a toggle for Blauncher's built-in centered, bold Date widget.</li>
               <li><b>Swipe</b> up, left or right for three apps (or Apps &amp; search) of your choice, and down for notifications.</li>
             </ul>
           </details>

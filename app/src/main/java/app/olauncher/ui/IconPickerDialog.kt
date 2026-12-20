@@ -26,7 +26,6 @@ import app.olauncher.data.ShortcutKind
 import app.olauncher.helper.CustomSvgIcons
 import app.olauncher.helper.DockIconLoader
 import app.olauncher.helper.getColorFromAttr
-import app.olauncher.helper.isDarkThemeOn
 
 /**
  * Fast, searchable RecyclerView picker showing user-imported Custom SVGs plus 340+ open-source
@@ -63,7 +62,6 @@ object IconPickerDialog {
         val density = context.resources.displayMetrics.density
         val primaryColor = context.getColorFromAttr(R.attr.primaryColor)
         val inverseColor = context.getColorFromAttr(R.attr.primaryInverseColor)
-        val isDark = context.isDarkThemeOn()
 
         val dialog = AlertDialog.Builder(context)
             .setTitle(R.string.dock_choose_icon)
@@ -242,7 +240,7 @@ object IconPickerDialog {
                         Item.Header(
                             title = context.getString(R.string.dock_custom_svg_group),
                             count = customMatches.size,
-                            color = AppCategory.AI_AGENTS.colorFor(isDark),
+                            color = AppCategory.AI_AGENTS.color,
                         )
                     )
                     customMatches.forEach { items.add(Item.Custom(it)) }
@@ -256,7 +254,7 @@ object IconPickerDialog {
             GlyphGroup.entries.forEach { group ->
                 val groupItems = matches.filter { it.group == group }
                 if (groupItems.isNotEmpty()) {
-                    items.add(Item.Header(group.label, groupItems.size, group.accentCategory.colorFor(isDark)))
+                    items.add(Item.Header(group.label, groupItems.size, group.accentCategory.color))
                     groupItems.forEach { items.add(Item.Glyph(it)) }
                 }
             }

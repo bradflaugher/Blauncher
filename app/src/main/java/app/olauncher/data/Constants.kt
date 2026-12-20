@@ -80,8 +80,6 @@ object Constants {
     const val LONG_PRESS_DELAY_MS = 500L
     const val ONE_HOUR_IN_MILLIS = 3600000L
 
-    const val MIN_ANIM_REFRESH_RATE = 30f
-
     const val URL_OLAUNCHER_GITHUB = "https://github.com/bradflaugher/Blauncher"
     const val URL_PRIVACY_POLICY = "https://bradflaugher.github.io/Blauncher/privacy/"
     const val URL_FEEDBACK = "https://github.com/bradflaugher/Blauncher/issues/new"

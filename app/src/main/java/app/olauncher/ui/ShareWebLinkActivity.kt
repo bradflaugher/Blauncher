@@ -10,7 +10,6 @@ import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.Prefs
 import app.olauncher.data.WebLink
-import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.showToast
 
 /**
@@ -38,8 +37,7 @@ class ShareWebLinkActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = Prefs(this)
-        if (isEinkDisplay()) prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
-        AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         super.onCreate(savedInstanceState)
 
         val sharedIntent = intent

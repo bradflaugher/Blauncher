@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
@@ -12,6 +13,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
@@ -27,6 +29,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.ShortcutKind
 import app.olauncher.helper.CustomSvgIcons
+import app.olauncher.helper.Typefaces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -152,18 +155,23 @@ class HomeDockUiTest {
     }
 
     @Test
+    fun homeDateIsCenteredAndBoldAndDarkOnlyThemeIsAlwaysEnforced() {
+        val activity = activityRule.buildMainActivity()
+        idle()
+
+        assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
+        val dateView = activity.findViewById<TextView>(R.id.date)
+        assertEquals(View.VISIBLE, dateView.visibility)
+        assertEquals(Gravity.CENTER_HORIZONTAL, dateView.gravity and Gravity.HORIZONTAL_GRAVITY_MASK)
+        assertEquals(Typefaces.MEDIUM, dateView.typeface)
+    }
+
+    @Test
     fun settingsHomeDockAndWidgetTogglesUpdatePrefs() {
         val activity = activityRule.buildMainActivity()
         idle()
         activity.findViewById<View>(R.id.mainLayout).performContextClick()
         idle()
-
-        val iconBordersView = activity.findViewById<TextView>(R.id.dockIconBorders)
-        assertEquals(activity.getString(R.string.widgets_frame_hairline), iconBordersView.text.toString())
-        iconBordersView.performClick()
-        idle()
-        assertFalse(Prefs(app).dockIconBorders)
-        assertEquals(activity.getString(R.string.widgets_frame_none), iconBordersView.text.toString())
 
         val iconSpacingView = activity.findViewById<TextView>(R.id.dockIconSpacing)
         assertEquals(activity.getString(R.string.dock_spacing_balanced), iconSpacingView.text.toString())
@@ -189,13 +197,6 @@ class HomeDockUiTest {
         idle()
         assertFalse(Prefs(app).widgetsMonochrome)
         assertEquals(activity.getString(R.string.off), widgetMono.text.toString())
-
-        val widgetFrame = activity.findViewById<TextView>(R.id.widgetsFrame)
-        assertEquals(activity.getString(R.string.widgets_frame_hairline), widgetFrame.text.toString())
-        widgetFrame.performClick()
-        idle()
-        assertFalse(Prefs(app).widgetsFramed)
-        assertEquals(activity.getString(R.string.widgets_frame_none), widgetFrame.text.toString())
     }
 
     @Test
@@ -205,23 +206,42 @@ class HomeDockUiTest {
         activity.findViewById<View>(R.id.mainLayout).performContextClick()
         idle()
 
-        // Jump-to-section strip shows all 7 section chips.
+        // Jump-to-section strip shows all 7 section chips in order.
         val jumpChips = activity.findViewById<LinearLayout>(R.id.settingsJumpChips)
         assertEquals(7, jumpChips.childCount)
+        assertEquals(
+            listOf(
+                activity.getString(R.string.home_dock),
+                activity.getString(R.string.home_widgets),
+                activity.getString(R.string.gestures),
+                activity.getString(R.string.drawer_and_search_short),
+                activity.getString(R.string.web_links),
+                activity.getString(R.string.display),
+                activity.getString(R.string.settings_about_chip),
+            ),
+            (0 until jumpChips.childCount).map { (jumpChips.getChildAt(it) as TextView).text.toString() },
+        )
 
-        // Searching "borders" keeps Home dock + Widgets visible, hides unrelated cards.
+        // Searching "spacing" keeps Home dock visible and hides unrelated cards.
         val searchInput = activity.findViewById<EditText>(R.id.settingsSearchInput)
-        searchInput.setText("borders")
+        searchInput.setText("spacing")
         idle()
 
         assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsJumpScroll).visibility)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsSearchClear).visibility)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.homeDockSettings).visibility)
-        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.widgetSettings).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.widgetSettings).visibility)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.gesturesCard).visibility)
-        assertEquals(View.GONE, activity.findViewById<View>(R.id.appearanceCard).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.displayCard).visibility)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.aboutCard).visibility)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsSearchEmpty).visibility)
+
+        // Searching "text size" keeps only the Display card visible.
+        searchInput.setText("text size")
+        idle()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.displayCard).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.homeDockSettings).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.widgetSettings).visibility)
 
         // Unmatched query shows empty state.
         searchInput.setText("zzzznotasetting")
@@ -233,6 +253,7 @@ class HomeDockUiTest {
         idle()
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsJumpScroll).visibility)
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.gesturesCard).visibility)
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.displayCard).visibility)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsSearchEmpty).visibility)
     }
 

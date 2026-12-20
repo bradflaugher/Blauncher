@@ -11,12 +11,12 @@
   <a href="https://github.com/bradflaugher/Blauncher/releases/tag/latest">Latest APK</a>
 </p>
 
-A minimal, gesture-driven Android launcher that gets out of the way. The
-home screen is a black screen with an optional built-in Date widget up top,
-optional standard Android widgets in the open middle, and 0 to 6 round
-icon-only buttons along the bottom (no text beneath them — defaulting to
-**Apps & search** and your password manager). Everything else is a gesture
-away.
+A minimal, dark-only, gesture-driven Android launcher that gets out of the way.
+The home screen is a black screen with an optional built-in Date widget
+(centered and bold) up top, optional borderless standard Android widgets in the
+open middle, and 0 to 6 monochrome icon-only buttons along the bottom (no text
+or borders — defaulting to **Apps & search** and your password manager).
+Everything else is a gesture away.
 
 **Tap the search button** (or bind **Apps & search** to a swipe gesture) for
 your apps and combo web search. **Long-press** empty space for settings. On
@@ -30,24 +30,23 @@ for a rating).
 ## Screens
 
 <p align="center">
-  <img width="24%" src="docs/screenshots/tips.png" alt="First run: the home screen with a tip card above the round icon dock reading Welcome, tip 1 of 3, Tap Search for your apps">
-  <img width="24%" src="docs/screenshots/home.png" alt="Home screen: a monochrome standard Android digital clock widget in a hairline frame, and five round monochrome icon-only dock buttons along the bottom with Search centered">
+  <img width="24%" src="docs/screenshots/tips.png" alt="First run: the home screen with the centered bold date, a tip card above the borderless icon dock reading Welcome, tip 1 of 3, Tap the search button for your apps">
+  <img width="24%" src="docs/screenshots/home.png" alt="Home screen: a borderless monochrome standard Android digital clock widget and five borderless monochrome icon-only dock buttons along the bottom with Search centered">
   <img width="24%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own colored glyph and a small app count">
-  <img width="24%" src="docs/screenshots/settings.png" alt="Settings: Home dock with custom round buttons, Widgets with built-in Date toggle and standard Android widgets, and Monochrome / Hairline options">
+  <img width="24%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
 </p>
 
 <p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
 
 ## What it does
 
-- **A calm home screen with a 0–6 icon-only dock.** Along the bottom sit
-  0 to 6 crisp icon-only buttons with no text beneath them (toggle circular
-  **Icon borders** between *Hairline* and *None*, choose **Icon spacing**
-  between *Balanced*, *Spread*, and *Compact*, or clear all buttons for a
-  pure gesture screen). Pin **Apps & search**, any installed Android app,
-  Android pinned shortcuts (such as ConnectBot hosts), web links, or direct
-  `ssh://` links. On first run you get **Apps & search** (`🔍`) plus your
-  installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX,
+- **A calm, dark-only home screen with a 0–6 icon-only dock.** Along the bottom
+  sit 0 to 6 crisp, borderless monochrome icon buttons with no text beneath them
+  (choose **Icon spacing** between *Balanced*, *Spread*, and *Compact*, or clear
+  all buttons for a pure gesture screen). Pin **Apps & search**, any installed
+  Android app, Android pinned shortcuts (such as ConnectBot hosts), web links,
+  or direct `ssh://` links. On first run you get **Apps & search** (`🔍`) plus
+  your installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX,
   and others). Drag or tap arrows in **Settings → Home dock** to reorder
   instantly, or long-press any dock button on Home to edit or slide it left
   and right in place.
@@ -61,17 +60,17 @@ for a rating).
   import your own **custom `.svg` icons** from your device, or use Android
   15's automatic monochrome app icon or the original app icon.
 - **Optional standard Android widgets + built-in Date widget.** Keep the
-  middle of Home blank for gestures, or place up to 3 standard Android widgets
-  via **Settings → Widgets** (searchable widget picker, system bind &
-  configure support, resizable heights, reorderable, plus optional
-  **Monochrome widgets** and **Widget borders**). Blauncher's built-in
-  **Date** (taps open your calendar; long-press picks the app) can be toggled
-  on or off in **Settings → Widgets** whenever you prefer a standard Android
-  clock or calendar widget.
+  middle of Home blank for gestures, or place up to 3 clean, borderless standard
+  Android widgets via **Settings → Widgets** (searchable widget picker, system
+  bind & configure support, resizable heights, reorderable, plus optional
+  **Monochrome widgets**). Blauncher's built-in centered, bold **Date** (taps
+  open your calendar; long-press picks the app) can be toggled on or off in
+  **Settings → Widgets** whenever you prefer a standard Android clock or
+  calendar widget.
 - **Searchable Settings with Jump-to-Section.** Settings opens with a sticky
   **Search settings** bar and quick jump chips (**Home dock**, **Widgets**,
-  **App drawer & search**, **Gestures**, **Web links**, **Appearance**,
-  **About**) so any option is a tap or a couple of letters away.
+  **Gestures**, **Drawer & search**, **Web links**, **Display**, **About**) so
+  any option is a tap or a couple of letters away.
 - **Home and the drawer are one surface.** Tap the **Apps & search** dock
   button (or bind **Apps & search** to swipe up, left, or right) and the
   sheet lifts cleanly with a full-width combo app/web search bar and your
