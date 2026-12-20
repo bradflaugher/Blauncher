@@ -41,6 +41,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
+import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
@@ -109,6 +110,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     /** Cached host views per appWidgetId so resume does not needlessly re-inflate live widgets. */
     private val widgetViews = mutableMapOf<Int, BlauncherWidgetHostView>()
     private var renderedWidgetSignature: String = ""
+    private var lastDockWidthPx: Int = 0
 
     /** How far the sheet is lifted: 0 at rest on Home, 1 fully open. */
     private var sheetProgress = 0f
@@ -143,6 +145,13 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         initSheet(savedInstanceState?.getBoolean(KEY_SHEET_OPEN) == true)
         initSearchBar()
         initCoachCard()
+        binding.homeDock.addOnLayoutChangeListener { v, left, _, right, _, _, _, _, _ ->
+            val width = right - left
+            if (width > 0 && width != lastDockWidthPx && _binding != null) {
+                lastDockWidthPx = width
+                v.post { if (_binding != null) populateHomeDock() }
+            }
+        }
     }
 
     override fun onResume() {
@@ -765,16 +774,23 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         dock.isVisible = true
 
         val density = resources.displayMetrics.density
-        val (buttonDp, glyphPadDp, appIconPadDp, sideMarginDp) = when {
-            resolved.size >= 6 -> intArrayOf(48, 12, 8, 4)
-            resolved.size == 5 -> intArrayOf(52, 13, 9, 7)
-            resolved.size == 4 -> intArrayOf(56, 15, 10, 10)
-            else -> intArrayOf(56, 15, 10, 14)
+        val horizontalMarginPx = resources.getDimensionPixelSize(R.dimen.home_margin_horizontal)
+        val availableWidthPx = (dock.width.takeIf { it > 0 }
+            ?: (resources.displayMetrics.widthPixels - horizontalMarginPx * 2)).coerceAtLeast(1)
+        val (targetButtonDp, targetMarginDp) = when {
+            resolved.size >= 6 -> 48 to 5
+            resolved.size == 5 -> 52 to 7
+            resolved.size == 4 -> 56 to 10
+            else -> 56 to 14
         }
-        val buttonSize = (buttonDp * density).toInt()
-        val glyphPad = (glyphPadDp * density).toInt()
-        val appIconPad = (appIconPadDp * density).toInt()
-        val sideMargin = (sideMarginDp * density).toInt()
+        val minMarginPx = (2 * density).toInt().coerceAtLeast(1)
+        val targetButtonPx = (targetButtonDp * density).toInt()
+        val targetMarginPx = (targetMarginDp * density).toInt()
+        val slotPx = (availableWidthPx / resolved.size).coerceAtLeast(1)
+        val buttonSize = minOf(targetButtonPx, (slotPx - minMarginPx * 2).coerceAtLeast(1))
+        val sideMargin = minOf(targetMarginPx, ((slotPx - buttonSize) / 2).coerceAtLeast(minMarginPx))
+        val glyphPad = (buttonSize * 0.26f).toInt()
+        val appIconPad = (buttonSize * 0.17f).toInt()
         val iconStyle = prefs.dockIconStyle
 
         resolved.forEach { shortcut ->
@@ -855,7 +871,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 prefs.learnTip(Tip.HOME_SHORTCUTS)
                 if (shortcut.packageName.isBlank()) {
                     requireContext().showToast(R.string.choose_password_manager)
-                    pickAppForDockShortcut(shortcut)
+                    pickAppForDockShortcut(shortcut, customIcon = false)
                     return
                 }
                 launchApp(
@@ -893,7 +909,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             context = requireContext(),
             prefs = prefs,
             existing = shortcut,
-            onPickApp = { draft -> pickAppForDockShortcut(draft) },
+            onPickApp = { draft, customIcon -> pickAppForDockShortcut(draft, customIcon) },
             onSaved = {
                 prefs.learnTip(Tip.HOME_SHORTCUTS)
                 populateHomeDock()
@@ -902,8 +918,9 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         )
     }
 
-    private fun pickAppForDockShortcut(draft: HomeShortcut) {
+    private fun pickAppForDockShortcut(draft: HomeShortcut, customIcon: Boolean) {
         viewModel.pendingDockDraft = draft
+        viewModel.pendingDockCustomIcon = customIcon
         openPicker(Constants.FLAG_SET_DOCK_SHORTCUT)
     }
 
@@ -1029,7 +1046,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                         requireActivity(),
                         widget.appWidgetId,
                         0,
-                        0,
+                        MainActivity.REQUEST_RECONFIGURE_WIDGET,
                         null,
                     )
                 } catch (_: Exception) {

@@ -20,7 +20,7 @@ import app.olauncher.helper.DockIconLoader
 import app.olauncher.helper.showToast
 
 /**
- * Dialog for adding or editing one of the 0-4 round icon buttons along the bottom of Home.
+ * Dialog for adding or editing one of the 0-6 round icon buttons along the bottom of Home.
  * Supports Blauncher's own Apps & search sheet, installed Android apps, pinned shortcuts
  * (such as ConnectBot host sessions), web links, and direct `ssh://` links.
  */
@@ -30,7 +30,7 @@ object DockShortcutEditor {
         context: Context,
         prefs: Prefs,
         existing: HomeShortcut?,
-        onPickApp: (draft: HomeShortcut) -> Unit,
+        onPickApp: (draft: HomeShortcut, userTouchedIcon: Boolean) -> Unit,
         onSaved: () -> Unit,
     ) {
         val initial = existing ?: HomeShortcut.appDrawer(
@@ -168,7 +168,7 @@ object DockShortcutEditor {
                             // Persist the draft slot before opening the app picker so picking an
                             // app updates this exact slot cleanly.
                             dialog.dismiss()
-                            onPickApp(draft)
+                            onPickApp(draft, userTouchedIcon)
                         }
 
                         2 -> {

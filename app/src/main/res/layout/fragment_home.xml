@@ -159,7 +159,7 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- 0 to 4 optional round icon-only buttons along the bottom of Home. -->
+        <!-- 0 to 6 optional round icon-only buttons along the bottom of Home. -->
         <LinearLayout
             android:id="@+id/homeDock"
             android:layout_width="match_parent"

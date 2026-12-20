@@ -1,17 +1,24 @@
 package app.olauncher.ui
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
+import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppCategory
+import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.DockIconSource
 import app.olauncher.data.DockIconStyle
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.Prefs
@@ -35,7 +42,7 @@ import java.time.Duration
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class HomeDockUiTest {
 
-    private val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+    private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
 
     @Before
     fun setUp() {
@@ -195,6 +202,101 @@ class HomeDockUiTest {
         val sheet = activity.findViewById<View>(R.id.sheet)
         assertEquals(View.VISIBLE, sheet.visibility)
         assertEquals(0f, sheet.translationY)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun sixDockButtonsFitWithinNarrow320dpWindowWithoutClipping() {
+        Prefs(app).homeShortcuts = listOf(
+            HomeShortcut(id = "1", kind = ShortcutKind.APP, label = "A", glyph = ShortcutGlyph.KEY, packageName = "a.pkg"),
+            HomeShortcut(id = "2", kind = ShortcutKind.APP, label = "B", glyph = ShortcutGlyph.GEMINI, packageName = "b.pkg"),
+            HomeShortcut.appDrawer(id = "3"),
+            HomeShortcut(id = "4", kind = ShortcutKind.SSH_LINK, label = "D", glyph = ShortcutGlyph.ANTIGRAVITY, url = "ssh://brad@omarchy"),
+            HomeShortcut(id = "5", kind = ShortcutKind.APP, label = "E", glyph = ShortcutGlyph.MAIL, packageName = "e.pkg"),
+            HomeShortcut(id = "6", kind = ShortcutKind.APP, label = "F", glyph = ShortcutGlyph.CAMERA, packageName = "f.pkg"),
+        )
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+
+        val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
+        assertEquals(6, dock.childCount)
+        var totalUsedPx = 0
+        for (i in 0 until dock.childCount) {
+            val child = dock.getChildAt(i)
+            val lp = child.layoutParams as LinearLayout.LayoutParams
+            totalUsedPx += lp.width + lp.marginStart + lp.marginEnd
+            assertTrue("Button $i width should stay positive", lp.width > 0)
+        }
+        assertTrue(
+            "Expected 6 buttons ($totalUsedPx px) to fit inside ${dock.width} px dock",
+            totalUsedPx <= dock.width,
+        )
+    }
+
+    @Test
+    fun selectingAppForDockPreservesExplicitCustomIcon() {
+        val viewModel = MainViewModel(app)
+        val existing = HomeShortcut(
+            id = "custom-slot",
+            kind = ShortcutKind.APP,
+            label = "Old",
+            glyph = ShortcutGlyph.ANTIGRAVITY,
+            iconSource = DockIconSource.GLYPH,
+            packageName = "com.old.app",
+        )
+        Prefs(app).homeShortcuts = listOf(existing)
+        viewModel.pendingDockDraft = existing
+        viewModel.pendingDockCustomIcon = true
+
+        viewModel.selectedApp(
+            AppModel.App(
+                appLabel = "Calendar",
+                key = null,
+                appPackage = "com.google.android.calendar",
+                activityClassName = null,
+                isNew = false,
+                user = Process.myUserHandle(),
+                category = AppCategory.PRODUCTIVITY,
+            ),
+            Constants.FLAG_SET_DOCK_SHORTCUT,
+        )
+
+        val saved = Prefs(app).homeShortcuts.first { it.id == "custom-slot" }
+        assertEquals("com.google.android.calendar", saved.packageName)
+        assertEquals(ShortcutGlyph.ANTIGRAVITY, saved.glyph)
+        assertEquals(DockIconSource.GLYPH, saved.iconSource)
+
+        // When no explicit icon was chosen, picking an app applies the smart suggestion.
+        val freshDraft = HomeShortcut.appDrawer(id = "auto-slot")
+        viewModel.pendingDockDraft = freshDraft
+        viewModel.pendingDockCustomIcon = false
+        viewModel.selectedApp(
+            AppModel.App(
+                appLabel = "Calendar",
+                key = null,
+                appPackage = "com.google.android.calendar",
+                activityClassName = null,
+                isNew = false,
+                user = Process.myUserHandle(),
+                category = AppCategory.PRODUCTIVITY,
+            ),
+            Constants.FLAG_SET_DOCK_SHORTCUT,
+        )
+        val autoSaved = Prefs(app).homeShortcuts.first { it.id == "auto-slot" }
+        assertEquals("com.google.android.calendar", autoSaved.packageName)
+        assertEquals(ShortcutGlyph.CALENDAR, autoSaved.glyph)
+    }
+
+    @Test
+    fun reconfigureWidgetResultClearsWidgetBindingFlag() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        idle()
+        val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+        viewModel.isWidgetBinding = true
+
+        activity.handleWidgetConfigureResult(MainActivity.REQUEST_RECONFIGURE_WIDGET, Activity.RESULT_CANCELED)
+
+        assertFalse(viewModel.isWidgetBinding)
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()

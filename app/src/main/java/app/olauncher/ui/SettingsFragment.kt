@@ -33,6 +33,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import app.olauncher.BuildConfig
+import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppCategory
@@ -69,32 +70,21 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private val binding get() = _binding!!
     private var pendingVisibilityEditor = false
 
-    private var pendingWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
-    private var pendingWidgetProvider: AppWidgetProviderInfo? = null
-
     private val bindWidgetLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val widgetId = pendingWidgetId
-        val provider = pendingWidgetProvider
+        val widgetId = viewModel.pendingWidgetId
+        val provider = viewModel.pendingWidgetProvider
         if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && provider != null) {
             finishOrConfigureWidget(widgetId, provider)
         } else {
-            cancelPendingWidget()
+            context?.let { viewModel.cancelPendingWidget(it) }
         }
     }
 
-    private val configureWidgetLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val widgetId = pendingWidgetId
-        val provider = pendingWidgetProvider
-        viewModel.isWidgetBinding = false
-        if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && provider != null) {
-            commitAddedWidget(widgetId, provider)
-        } else {
-            cancelPendingWidget()
-        }
+    companion object {
+        private const val STATE_PENDING_WIDGET_ID = "pending_widget_id"
+        private const val STATE_PENDING_WIDGET_PROVIDER = "pending_widget_provider"
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -115,6 +105,22 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         viewModel = activity?.run {
             ViewModelProvider(this)[MainViewModel::class.java]
         } ?: throw Exception("Invalid Activity")
+        if (savedInstanceState != null && viewModel.pendingWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            viewModel.pendingWidgetId = savedInstanceState.getInt(
+                STATE_PENDING_WIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID,
+            )
+            viewModel.pendingWidgetProvider = savedInstanceState.getParcelable(
+                STATE_PENDING_WIDGET_PROVIDER,
+                AppWidgetProviderInfo::class.java,
+            )
+        }
+        viewModel.widgetAdded.observe(viewLifecycleOwner) { label ->
+            if (_binding != null) populateWidgets()
+            if (!label.isNullOrBlank()) {
+                requireContext().showToast(getString(R.string.widget_added, label))
+            }
+        }
         viewModel.isOlauncherDefault()
 
         populateHomeDock()
@@ -414,8 +420,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             context = requireContext(),
             prefs = prefs,
             existing = shortcut,
-            onPickApp = { draft ->
+            onPickApp = { draft, customIcon ->
                 viewModel.pendingDockDraft = draft
+                viewModel.pendingDockCustomIcon = customIcon
                 showAppList(Constants.FLAG_SET_DOCK_SHORTCUT)
             },
             onSaved = {
@@ -494,8 +501,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             return
         }
         val widgetId = HomeWidgetHost.get(context).allocateAppWidgetId()
-        pendingWidgetId = widgetId
-        pendingWidgetProvider = provider
+        viewModel.pendingWidgetId = widgetId
+        viewModel.pendingWidgetProvider = provider
 
         val allowed = try {
             manager.bindAppWidgetIdIfAllowed(widgetId, provider.profile, provider.provider, null)
@@ -514,55 +521,42 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             try {
                 bindWidgetLauncher.launch(bindIntent)
             } catch (_: Exception) {
-                cancelPendingWidget()
+                viewModel.cancelPendingWidget(context)
                 context.showToast(R.string.pin_widget_failed)
             }
         }
     }
 
     private fun finishOrConfigureWidget(widgetId: Int, provider: AppWidgetProviderInfo) {
+        val context = requireContext()
         val needsConfigure = provider.configure != null &&
             (provider.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) == 0
         if (needsConfigure) {
-            val configIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
-                component = provider.configure
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-            }
             viewModel.isWidgetBinding = true
             try {
-                configureWidgetLauncher.launch(configIntent)
+                // Launch through AppWidgetHost so work-profile providers run in their own profile.
+                HomeWidgetHost.get(context).startAppWidgetConfigureActivityForResult(
+                    requireActivity(),
+                    widgetId,
+                    0,
+                    MainActivity.REQUEST_ADD_WIDGET_CONFIGURE,
+                    null,
+                )
             } catch (_: Exception) {
-                // If the configuration activity cannot be launched directly, commit the widget anyway.
-                viewModel.isWidgetBinding = false
-                commitAddedWidget(widgetId, provider)
+                viewModel.cancelPendingWidget(context)
+                context.showToast(R.string.pin_widget_failed)
             }
         } else {
-            viewModel.isWidgetBinding = false
-            commitAddedWidget(widgetId, provider)
+            viewModel.commitPendingWidget(context)
         }
     }
 
-    private fun commitAddedWidget(widgetId: Int, provider: AppWidgetProviderInfo) {
-        val context = requireContext()
-        val density = resources.displayMetrics.density.coerceAtLeast(1f)
-        val minHeightDp = (provider.minHeight / density).toInt()
-        val height = WidgetHeight.forMinHeightDp(minHeightDp)
-        val label = HomeWidgetHost.providerDisplayLabel(context, provider)
-        prefs.saveHomeWidget(HomeWidget(appWidgetId = widgetId, label = label, heightDp = height.heightDp))
-        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-        pendingWidgetProvider = null
-        if (_binding != null) populateWidgets()
-        viewModel.refreshHome()
-        context.showToast(getString(R.string.widget_added, label))
-    }
-
-    private fun cancelPendingWidget() {
-        viewModel.isWidgetBinding = false
-        if (pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            context?.let { HomeWidgetHost.deleteWidgetId(it, pendingWidgetId) }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::viewModel.isInitialized && viewModel.pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            outState.putInt(STATE_PENDING_WIDGET_ID, viewModel.pendingWidgetId)
+            viewModel.pendingWidgetProvider?.let { outState.putParcelable(STATE_PENDING_WIDGET_PROVIDER, it) }
         }
-        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-        pendingWidgetProvider = null
     }
 
     private fun showWidgetActionsDialog(widget: HomeWidget) {
@@ -597,7 +591,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                         requireActivity(),
                         widget.appWidgetId,
                         0,
-                        0,
+                        MainActivity.REQUEST_RECONFIGURE_WIDGET,
                         null,
                     )
                 } catch (_: Exception) {
