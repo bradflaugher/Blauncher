@@ -84,11 +84,11 @@ object DockShortcutEditor {
             updatingFields = true
             if (urlInput.text.toString() != draft.url) {
                 urlInput.setText(draft.url)
-                urlInput.setSelection(draft.url.length)
+                urlInput.setSelection(urlInput.text.length)
             }
             if (labelInput.text.toString() != draft.label) {
                 labelInput.setText(draft.label)
-                labelInput.setSelection(draft.label.length)
+                labelInput.setSelection(labelInput.text.length)
             }
             updatingFields = false
         }
