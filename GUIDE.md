@@ -97,24 +97,29 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   - **Web link** — any `http://` or `https://` URL.
   - **SSH link** — any `ssh://user@host/#session` URL (handed via
     `ACTION_VIEW` to ConnectBot or your installed SSH handler).
-  Each button uses one of **118 categorized, searchable monochrome vector
-  icons** (including AI & Omarchy agents like Gemini, Antigravity, Claude,
-  ChatGPT, Grok, Codex, OpenCode, Cursor, Crush, Pi, Perplexity, DeepSeek,
-  Copilot, and Ollama), Android 15's **Auto monochrome** adaptive app icon,
-  or the app's **Original** icon. Switch globally between **Monochrome**
-  (default) and **Soft tint** in **Settings → Home dock → Icon style**.
+  Each button uses one of **340+ categorized, searchable open-source
+  monochrome icons** (Lucide, Simple Icons, and LobeHub Icons — including
+  ChatGPT, Gemini, Claude, Claude Code, Antigravity, Herdr, Grok, Codex,
+  OpenCode, Cursor, Perplexity, DeepSeek, Copilot, Ollama, plus 100+ popular
+  app brands and line-art glyphs), your own **imported custom `.svg` icons**
+  (tap **Import SVG icon** in the icon picker; long-press a custom icon to
+  delete it), Android 15's **Auto monochrome** adaptive app icon, or the app's
+  **Original** icon. Drag the grip handle or tap `←` / `→` in
+  **Settings → Home dock** to reorder effortlessly, or long-press any button
+  on Home to slide it left/right in place. Toggle **Icon borders** between
+  **Hairline** (default) and **None** for borderless floating icons.
   An app in a paused work profile or a locked Private Space stays bound until
   it is actually uninstalled.
 - **Standard Android widgets (0–3)** — add in **Settings → Widgets → Add
-  widget**. The searchable picker groups every installed Android widget
+  Android widget**. The searchable picker groups every installed Android widget
   provider with its preview and default size, handles Android's widget bind
   permission and any widget configuration screen, and lets you resize
   (`Compact`, `Medium`, `Tall`, `Extra tall`), reorder, reconfigure, or
   remove each widget. **Monochrome widgets** (on by default) renders third-party
   widgets in calm grayscale so they blend into Blauncher's dark home screen,
-  and **Hairline frame** (on by default) gives each widget a subtle matching
-  border. Toggle **Date (built-in)** off here whenever you add your own
-  clock or calendar widget.
+  and **Widget borders** (*Hairline* or *None*) match the home dock. Toggle
+  **Date (built-in)** off here whenever you add your own clock or calendar
+  widget.
 - **Combo search bar (in the lifted drawer)** — one search for apps and the
   web, and the only one:
   - As you type, the apps below the bar narrow to the ones your text
@@ -128,8 +133,8 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   - The box grows to a few lines and then scrolls, and there is no length
     limit, so whole paragraphs are fine. Shift+Enter on a hardware keyboard
     starts a new line. An **×** at the end of the bar clears the text.
-  - The results come from the **search engine** picked in Settings → Home
-    screen: divid3 (a private search router) by default, or DuckDuckGo,
+  - The results come from the **search engine** picked in Settings → App
+    drawer & search: divid3 (a private search router) by default, or DuckDuckGo,
     Google, Bing, Brave Search, Kagi, Startpage, Ecosia, Perplexity, or
     ChatGPT. The launcher builds the results URL itself and opens it, so
     nothing waits for a second enter.
@@ -143,7 +148,7 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
     there is text, or the **×** button empties the bar, and if no app could
     take the search the text stays put.
 - **Long-press** the built-in date to choose which app it opens.
-- The date's alignment (left, center, right) is in Settings → Home screen.
+- The date's alignment (left, center, right) is in Settings → Appearance.
 - **Keyboard and mouse** (Chromebooks, desktop windows): scroll the mouse
   wheel, or press the up arrow or Enter, to bring up your apps; type a letter
   to start a search with it; right-click empty space for Settings.
@@ -193,14 +198,14 @@ its name and how many apps it holds.
   - **Add an app** asks to open your app store. By default (**Automatic**) it
     prefers Google Play Store when installed, or lets you choose if multiple
     alternative stores are installed without Play Store; change your default
-    anytime in **Settings → Home screen → App store** (including choosing any
+    anytime in **Settings → App drawer & search → App store** (including choosing any
     installed store or another app).
   - **Show hidden apps** (shown whenever at least one app is hidden from
     browse) temporarily reveals hidden apps in your categories for this visit
     and switches to **Hide hidden apps**; closing the drawer or launching an
     app hides them again automatically.
 - To choose which apps are hidden from category browsing in bulk, open
-  **Settings → Smart ordering → Hidden from browse** to filter by app or
+  **Settings → App drawer & search → Hidden from browse** to filter by app or
   category, switch between **All** and **Hidden**, and tick any apps you want
   to hide. Hidden apps stay out of categories (and empty categories disappear),
   while searching still finds every app and deep links keep working untouched.
@@ -264,10 +269,12 @@ Inside each category the apps you open most come first, learned the same
 way; if you know an app's name, searching is quicker than scrolling anyway.
 **Reset** (below) forgets both.
 
-In **Settings → Smart ordering**:
+In **Settings → App drawer & search**:
 
-- **Pinned groups** — pin any number of groups to always stay on top, in the
-  order you tap them (numbered as you pick). Agents is pinned by default.
+- **Search engine** — where combo search sends web queries.
+- **App store** — which store **Add an app** opens.
+- **Pinned categories** — pin any number of categories to always stay on top,
+  in the order you tap them (numbered as you pick). Agents is pinned by default.
 - **Hidden from browse** — bulk-hide distracting apps from category browsing
   while keeping them searchable.
 - **Right now** — a read-only peek at which groups the launcher would
@@ -279,39 +286,32 @@ In **Settings → Smart ordering**:
 
 ## Settings reference
 
-Long-press anywhere on the home screen to get here.
+Long-press anywhere on the home screen to get here. Use the sticky **Search
+settings** bar at the top to filter any setting live, or tap a
+**Jump-to-section** chip (**Home dock · Widgets · Drawer & search · Gestures ·
+Web links · Appearance · About**) to jump straight there.
 
-- **Blauncher card** — set/change default launcher, app info, and:
-  - **Help and FAQ**: every gesture on one page, the questions below, and
-    **Show tips again**.
-  - **Send feedback**: opens a new issue on the project's GitHub page in
-    your browser, for bugs and ideas.
-  - **Share Blauncher**: the system share sheet with a line and the Google
-    Play link. Nothing is ever shared without you choosing it.
-  - **Rate Blauncher**: opens Blauncher's Google Play page (in the Play
-    Store app, or the browser if there is none) to rate or review it.
-    Blauncher never asks you to rate it; this is only here if you want it.
-- **Smart ordering** — see above.
-- **Web links** — add, edit and remove websites listed with your apps; see
-  [Web links](#web-links).
-- **Home dock** — manage your 0 to 6 round icon-only bottom buttons (add
-  Apps & search, apps, pinned shortcuts, web links, or `ssh://` links; pick
-  from 118+ monochrome icons, Android 15 auto-monochrome, or original icons;
-  reorder or remove) and choose **Icon style** (*Monochrome* or *Soft tint*).
+- **Home dock** — manage your 0 to 6 icon-only bottom buttons (drag handle or
+  `←` / `→` arrows to reorder; add Apps & search, apps, pinned shortcuts, web
+  links, or `ssh://` links; pick from 340+ open-source monochrome icons,
+  Android 15 auto-monochrome, or original icons) and toggle **Icon borders**
+  (*Hairline* or *None*).
 - **Widgets** — toggle the built-in **Date** widget on or off (long-press to
   pick its calendar app), add up to 3 standard Android widgets (resize,
   reorder, reconfigure, or remove), and toggle **Monochrome widgets** and
-  **Hairline frame**.
-- **Home screen** — **Search engine** (where combo search sends web queries),
-  **App store** (which store **Add an app** opens), **Bold date**, and the
-  date's alignment (long-press *Date alignment* to also apply it to your
-  apps).
-- **Appearance** — theme (long-press *Theme* for the System option) and
-  text size, which scales on top of the system font size rather than
-  replacing it.
-- **Gestures** — the swipe-up, swipe-left and swipe-right targets (any app or
-  **Apps & search**; long-press any row to disable that gesture) and what
-  swipe-down does (notifications or search).
+  **Widget borders** (*Hairline* or *None*).
+- **App drawer & search** — **Search engine**, **App store**, **Pinned
+  categories**, **Hidden from browse**, **App groups → Refresh**, and **Usage
+  learning → Reset**.
+- **Gestures** — swipe-up, swipe-left, and swipe-right targets (any app or
+  **Apps & search**; long-press any row to disable) and swipe-down action.
+- **Web links** — add, edit, and remove websites listed with your apps; see
+  [Web links](#web-links).
+- **Appearance** — **Theme** (long-press *Theme* for System), **Text size**,
+  **Bold date**, and **Date alignment** (long-press *Date alignment* to also
+  apply it to your apps).
+- **Blauncher (About)** — set/change default launcher, app info, **Help and
+  FAQ**, **Send feedback**, **Share Blauncher**, and **Rate Blauncher**.
 
 ## Questions
 
@@ -329,11 +329,11 @@ The same answers are in **Settings → Help and FAQ**.
 - **An app is in the wrong group.** Long-press it, choose **Group**, and
   tick the groups you want.
 - **Why did the order of the groups change?** Smart ordering follows the
-  time of day and the apps you open. Pin groups or reset the learning in
-  Settings → Smart ordering.
+  time of day and the apps you open. Pin categories or reset the learning in
+  Settings → App drawer & search.
 - **Can I see fewer apps?** Your apps open as a short list of categories.
   To hide distracting apps from categories while keeping them in search, go to
-  **Settings → Smart ordering → Hidden from browse**. Tap **Show hidden apps**
+  **Settings → App drawer & search → Hidden from browse**. Tap **Show hidden apps**
   at the bottom of the drawer whenever you want a temporary peek at the full
   list.
 - **Can I add websites?** Yes: share a link to Blauncher from any browser or

@@ -57,7 +57,7 @@ class Prefs(context: Context) {
     private val PASSWORD_APP_CLASS_NAME = "PASSWORD_APP_CLASS_NAME"
     private val SHORTCUT_GLYPH = "SHORTCUT_GLYPH"
     private val HOME_SHORTCUTS = "HOME_SHORTCUTS"
-    private val DOCK_ICON_STYLE = "DOCK_ICON_STYLE"
+    private val DOCK_ICON_BORDERS = "DOCK_ICON_BORDERS"
     private val HOME_WIDGETS = "HOME_WIDGETS"
     private val SHOW_DATE_WIDGET = "SHOW_DATE_WIDGET"
     private val WIDGETS_MONOCHROME = "WIDGETS_MONOCHROME"
@@ -123,6 +123,8 @@ class Prefs(context: Context) {
             "AUTO_SHOW_KEYBOARD",
             // Emphasis went once the drawer opened on closed categories.
             "EMPHASIZED_APPS",
+            // Replaced by optional icon borders.
+            "DOCK_ICON_STYLE",
         )
         if (obsoleteKeys.any(prefs::contains)) {
             prefs.edit { obsoleteKeys.forEach(::remove) }
@@ -452,10 +454,18 @@ class Prefs(context: Context) {
         homeShortcuts = list
     }
 
-    /** Monochrome (default) or subtle category-tinted glyphs for bottom dock buttons. */
-    var dockIconStyle: DockIconStyle
-        get() = DockIconStyle.fromName(prefs.getString(DOCK_ICON_STYLE, null))
-        set(value) = prefs.edit { putString(DOCK_ICON_STYLE, value.name) }
+    fun reorderHomeShortcut(fromIndex: Int, toIndex: Int) {
+        val list = homeShortcuts.toMutableList()
+        if (fromIndex !in list.indices || toIndex !in list.indices || fromIndex == toIndex) return
+        val item = list.removeAt(fromIndex)
+        list.add(toIndex, item)
+        homeShortcuts = list
+    }
+
+    /** Wraps each bottom Home dock icon in a circular hairline border (on by default). */
+    var dockIconBorders: Boolean
+        get() = prefs.getBoolean(DOCK_ICON_BORDERS, true)
+        set(value) = prefs.edit { putBoolean(DOCK_ICON_BORDERS, value) }
 
     /** Optional Android AppWidgets placed in the open middle area of Home (0 to 3). */
     var homeWidgets: List<HomeWidget>

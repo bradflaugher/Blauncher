@@ -1,4 +1,4 @@
-- Round icon-only Home dock (0–6 buttons, no text): pin Apps & search, apps, shortcuts, web links, or ssh:// links.
-- 118 built-in monochrome icons (AI, terminal, daily apps) plus Android 15 auto-monochrome and optional soft tint.
-- Standard Android widgets (0–3) with optional monochrome filter and hairline frame, plus a built-in Date widget toggle.
-- Cleaner open app drawer with full-width combo search, and Apps & search available for swipe gestures.
+- Drag-and-drop & 1-tap arrow reordering for Home dock icons, plus live in-place move controls on Home.
+- 340+ open-source monochrome icons (Lucide, Simple Icons, LobeHub) with accurate ChatGPT, Gemini, Claude, Antigravity, Herdr, Grok & 100+ apps — plus Custom SVG import.
+- Optional Icon borders (Hairline or None) replacing icon tint, matching Widget borders.
+- Redesigned Settings with Search settings bar, Jump-to-section chips, and unified App drawer & search card.

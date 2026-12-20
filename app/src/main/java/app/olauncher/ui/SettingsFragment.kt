@@ -1,9 +1,11 @@
 package app.olauncher.ui
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Process
@@ -15,7 +17,9 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -29,16 +33,19 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.BuildConfig
 import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.Constants
-import app.olauncher.data.DockIconStyle
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
@@ -47,12 +54,14 @@ import app.olauncher.data.ShortcutKind
 import app.olauncher.data.WebLink
 import app.olauncher.data.WidgetHeight
 import app.olauncher.databinding.FragmentSettingsBinding
+import app.olauncher.helper.CustomSvgIcons
 import app.olauncher.helper.DockIconLoader
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.SmartOrder
 import app.olauncher.helper.findInstalledAppStoreByPackage
 import app.olauncher.helper.findInstalledAppStores
 import app.olauncher.helper.getColorFromAttr
+import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isTablet
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
@@ -69,6 +78,30 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private var pendingVisibilityEditor = false
+    private var dockAdapter: DockShortcutAdapter? = null
+    private var dockTouchHelper: ItemTouchHelper? = null
+    private var isDraggingDock = false
+    private var swipeDownRevealed = false
+    private var activeJumpIndex = 0
+    private var jumpSections: List<Pair<String, View>> = emptyList()
+    private var pendingSvgImportCallback: ((CustomSvgIcons.CustomIcon) -> Unit)? = null
+
+    private val importSvgLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        viewModel.isWidgetBinding = false
+        val callback = pendingSvgImportCallback
+        pendingSvgImportCallback = null
+        val ctx = context ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        val imported = CustomSvgIcons.importFromUri(ctx, uri)
+        if (imported == null) {
+            ctx.showToast(R.string.dock_custom_svg_invalid)
+        } else {
+            ctx.showToast(getString(R.string.dock_custom_svg_imported, imported.label))
+            callback?.invoke(imported)
+        }
+    }
 
     private val bindWidgetLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -123,6 +156,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
         viewModel.isOlauncherDefault()
 
+        initDockRecycler()
         populateHomeDock()
         populateWidgets()
         populateAppThemeText()
@@ -136,6 +170,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         populateSwipeApps()
         populateSwipeDownAction()
         initClickListeners()
+        initSettingsSearchAndJump()
         initObservers()
     }
 
@@ -179,7 +214,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.themeDark -> updateTheme(AppCompatDelegate.MODE_NIGHT_YES)
             R.id.themeSystem -> updateTheme(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
             R.id.textSizeValue -> binding.textSizesLayout.visibility = View.VISIBLE
-            R.id.tvGestures -> binding.flSwipeDown.visibility = View.VISIBLE
+            R.id.tvGestures -> {
+                swipeDownRevealed = true
+                binding.flSwipeDown.visibility = View.VISIBLE
+            }
 
             R.id.textSizeMinus -> adjustTextSizePreview(-0.1f)
             R.id.textSizePlus -> adjustTextSizePreview(0.1f)
@@ -223,8 +261,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.sendFeedback.setOnClickListener(this)
         binding.shareApp.setOnClickListener(this)
         binding.rateApp.setOnClickListener(this)
-        binding.searchEngine.setOnClickListener(this)
-        binding.appStore.setOnClickListener(this)
+        binding.smartOrderSettings.searchEngine.setOnClickListener(this)
+        binding.smartOrderSettings.appStore.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
         binding.alignmentLeft.setOnClickListener(this)
         binding.alignmentCenter.setOnClickListener(this)
@@ -251,11 +289,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 editDockShortcut(null)
             }
         }
-        binding.homeDockSettings.dockIconStyle.setOnClickListener {
-            prefs.dockIconStyle = when (prefs.dockIconStyle) {
-                DockIconStyle.MONOCHROME -> DockIconStyle.SOFT_TINT
-                DockIconStyle.SOFT_TINT -> DockIconStyle.MONOCHROME
-            }
+        binding.homeDockSettings.dockIconBorders.setOnClickListener {
+            prefs.dockIconBorders = !prefs.dockIconBorders
             populateHomeDock()
             viewModel.refreshHome()
         }
@@ -324,7 +359,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             populateSwipeApps()
         }
         viewModel.refreshHome.observe(viewLifecycleOwner) {
-            populateHomeDock()
+            if (!isDraggingDock) populateHomeDock()
             populateWidgets()
         }
         viewModel.appList.observe(viewLifecycleOwner) {
@@ -338,33 +373,418 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    // --- Home dock (0 to 4 round icon-only bottom buttons) ---
+    // --- Google-style Settings search & Jump-to-Section bar ---
+
+    private data class SearchableRow(
+        val view: View,
+        val keywords: () -> String,
+        val normallyVisible: () -> Boolean = { true },
+    )
+
+    private data class SearchableSection(
+        val card: View,
+        val summary: View? = null,
+        val sectionKeywords: String,
+        val rows: List<SearchableRow>,
+    )
+
+    private fun initSettingsSearchAndJump() {
+        val context = requireContext()
+        val density = resources.displayMetrics.density
+        jumpSections = listOf(
+            getString(R.string.home_dock) to binding.homeDockSettings.root,
+            getString(R.string.home_widgets) to binding.widgetSettings.root,
+            getString(R.string.drawer_and_search_short) to binding.smartOrderSettings.root,
+            getString(R.string.gestures) to binding.gesturesCard,
+            getString(R.string.web_links) to binding.webLinkSettings.root,
+            getString(R.string.appearance) to binding.appearanceCard,
+            getString(R.string.settings_about_chip) to binding.aboutCard,
+        )
+
+        binding.settingsJumpChips.removeAllViews()
+        jumpSections.forEachIndexed { index, (title, targetView) ->
+            val chip = TextView(context).apply {
+                text = title
+                textSize = 13f
+                gravity = Gravity.CENTER
+                minHeight = (36 * density).toInt()
+                setPadding((14 * density).toInt(), (6 * density).toInt(), (14 * density).toInt(), (6 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { marginEnd = (8 * density).toInt() }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    updateActiveJumpChip(index, scrollChipIntoView = true)
+                    val topOffset = (targetView.top - (8 * density).toInt()).coerceAtLeast(0)
+                    binding.scrollView.smoothScrollTo(0, topOffset)
+                }
+            }
+            binding.settingsJumpChips.addView(chip)
+        }
+        updateActiveJumpChip(0, scrollChipIntoView = false)
+
+        binding.scrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            if (_binding == null || binding.settingsSearchInput.text?.isNotBlank() == true) return@setOnScrollChangeListener
+            val threshold = scrollY + (36 * density).toInt()
+            var current = 0
+            jumpSections.forEachIndexed { idx, (_, view) ->
+                if (view.isVisible && view.top <= threshold) current = idx
+            }
+            if (current != activeJumpIndex) {
+                updateActiveJumpChip(current, scrollChipIntoView = true)
+            }
+        }
+
+        binding.settingsSearchClear.setOnClickListener {
+            binding.settingsSearchInput.setText("")
+            binding.settingsSearchInput.hideKeyboard()
+        }
+        binding.settingsSearchInput.doAfterTextChanged {
+            applySettingsSearch(it?.toString().orEmpty())
+        }
+    }
+
+    private fun updateActiveJumpChip(index: Int, scrollChipIntoView: Boolean) {
+        activeJumpIndex = index
+        val primary = requireContext().getColorFromAttr(R.attr.primaryColor)
+        val inverse = requireContext().getColorFromAttr(R.attr.primaryInverseColor)
+        for (i in 0 until binding.settingsJumpChips.childCount) {
+            val chip = binding.settingsJumpChips.getChildAt(i) as TextView
+            val active = i == index
+            chip.setBackgroundResource(if (active) R.drawable.bg_settings_chip_active else R.drawable.bg_settings_chip)
+            chip.setTextColor(if (active) inverse else primary)
+            if (active && scrollChipIntoView) {
+                val targetX = (chip.left - (binding.settingsJumpScroll.width - chip.width) / 2).coerceAtLeast(0)
+                binding.settingsJumpScroll.smoothScrollTo(targetX, 0)
+            }
+        }
+    }
+
+    private fun applySettingsSearch(rawQuery: String) {
+        val query = rawQuery.trim().lowercase()
+        val searching = query.isNotEmpty()
+        binding.settingsSearchClear.isVisible = searching
+        binding.settingsJumpScroll.isVisible = !searching
+
+        val sections = listOf(
+            SearchableSection(
+                card = binding.homeDockSettings.root,
+                summary = binding.homeDockSettings.dockSummary,
+                sectionKeywords = "home dock buttons icons shortcuts bottom ssh reorder drag bitwarden password",
+                rows = listOf(
+                    SearchableRow(
+                        view = binding.homeDockSettings.rowDockShortcuts,
+                        keywords = {
+                            val names = prefs.homeShortcuts.joinToString(" ") {
+                                "${it.label} ${it.glyph.label} ${it.url} ${it.kind.name}"
+                            }
+                            "dock buttons add reorder drag ssh shortcut app drawer password bitwarden $names"
+                        },
+                    ),
+                    SearchableRow(
+                        view = binding.homeDockSettings.rowDockBorders,
+                        keywords = { "icon borders hairline none ring outline circle dock" },
+                    ),
+                ),
+            ),
+            SearchableSection(
+                card = binding.widgetSettings.root,
+                summary = binding.widgetSettings.widgetsSummary,
+                sectionKeywords = "widgets home clock calendar android",
+                rows = listOf(
+                    SearchableRow(
+                        view = binding.widgetSettings.rowDateWidget,
+                        keywords = { "date built-in calendar clock top widget" },
+                    ),
+                    SearchableRow(
+                        view = binding.widgetSettings.rowAndroidWidgets,
+                        keywords = {
+                            val names = prefs.homeWidgets.joinToString(" ") { it.label }
+                            "add android widget clock weather calendar resize $names"
+                        },
+                    ),
+                    SearchableRow(
+                        view = binding.widgetSettings.rowWidgetsMonochrome,
+                        keywords = { "monochrome grayscale black white color widgets" },
+                    ),
+                    SearchableRow(
+                        view = binding.widgetSettings.rowWidgetsFrame,
+                        keywords = { "widget borders frame hairline none outline" },
+                    ),
+                ),
+            ),
+            SearchableSection(
+                card = binding.smartOrderSettings.root,
+                summary = binding.smartOrderSettings.drawerSearchSummary,
+                sectionKeywords = "app drawer search smart ordering categories groups",
+                rows = listOf(
+                    SearchableRow(
+                        view = binding.smartOrderSettings.rowSearchEngine,
+                        keywords = { "search engine web divid3 duckduckgo google bing brave kagi perplexity chatgpt browser ${binding.smartOrderSettings.searchEngine.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.smartOrderSettings.rowAppStore,
+                        keywords = { "app store play store f-droid galaxy aurora install ${binding.smartOrderSettings.appStore.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.smartOrderSettings.rowPinnedGroups,
+                        keywords = { "pinned categories groups top agents ${binding.smartOrderSettings.pinnedGroups.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.smartOrderSettings.rowHiddenFromBrowse,
+                        keywords = { "hidden from browse hide apps search only distracting" },
+                    ),
+                    SearchableRow(
+                        view = binding.smartOrderSettings.rowRefreshCategories,
+                        keywords = { "app groups refresh recategorize reset categories" },
+                    ),
+                    SearchableRow(
+                        view = binding.smartOrderSettings.rowResetLearning,
+                        keywords = { "usage learning reset smart ordering history" },
+                    ),
+                ),
+            ),
+            SearchableSection(
+                card = binding.gesturesCard,
+                sectionKeywords = "gestures swipe",
+                rows = listOf(
+                    SearchableRow(
+                        view = binding.rowSwipeUp,
+                        keywords = { "swipe up app drawer gesture ${binding.swipeUpApp.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.rowSwipeLeft,
+                        keywords = { "swipe left app drawer gesture ${binding.swipeLeftApp.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.rowSwipeRight,
+                        keywords = { "swipe right app drawer gesture ${binding.swipeRightApp.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.flSwipeDown,
+                        keywords = { "swipe down notifications search shade gesture" },
+                        normallyVisible = { swipeDownRevealed },
+                    ),
+                ),
+            ),
+            SearchableSection(
+                card = binding.webLinkSettings.root,
+                sectionKeywords = "web links websites bookmarks url",
+                rows = listOf(
+                    SearchableRow(
+                        view = binding.webLinkSettings.webLinkList,
+                        keywords = {
+                            val links = prefs.webLinks.joinToString(" ") { "${it.label} ${it.url}" }
+                            "web links websites bookmarks url $links"
+                        },
+                    ),
+                    SearchableRow(
+                        view = binding.webLinkSettings.addWebLink,
+                        keywords = { "add web link website bookmark url" },
+                    ),
+                ),
+            ),
+            SearchableSection(
+                card = binding.appearanceCard,
+                sectionKeywords = "appearance look display style",
+                rows = listOf(
+                    SearchableRow(
+                        view = binding.rowTheme,
+                        keywords = { "theme mode dark light system oled black white" },
+                    ),
+                    SearchableRow(
+                        view = binding.rowTextSize,
+                        keywords = { "text size font scale larger smaller" },
+                    ),
+                    SearchableRow(
+                        view = binding.rowDateBold,
+                        keywords = { "bold date font weight" },
+                    ),
+                    SearchableRow(
+                        view = binding.rowDateAlignment,
+                        keywords = { "date alignment left center right layout" },
+                    ),
+                ),
+            ),
+            SearchableSection(
+                card = binding.aboutCard,
+                sectionKeywords = "blauncher about help support default launcher",
+                rows = listOf(
+                    SearchableRow(
+                        view = binding.setLauncher,
+                        keywords = { "set change default launcher home app" },
+                    ),
+                    SearchableRow(
+                        view = binding.howItWorks,
+                        keywords = { "help faq guide tips tutorial how it works" },
+                    ),
+                    SearchableRow(
+                        view = binding.sendFeedback,
+                        keywords = { "send feedback bug report issue github" },
+                    ),
+                    SearchableRow(
+                        view = binding.shareApp,
+                        keywords = { "share blauncher" },
+                    ),
+                    SearchableRow(
+                        view = binding.rateApp,
+                        keywords = { "rate review google play" },
+                    ),
+                ),
+            ),
+        )
+
+        if (!searching) {
+            sections.forEach { section ->
+                section.card.isVisible = true
+                section.summary?.isVisible = true
+                section.rows.forEach { it.view.isVisible = it.normallyVisible() }
+            }
+            binding.smartOrderSettings.topGroups.isVisible = true
+            binding.footerLinks.isVisible = true
+            binding.settingsSearchEmpty.isVisible = false
+            return
+        }
+
+        val terms = query.split(Regex("\\s+")).filter { it.isNotBlank() }
+        var anyMatched = false
+        sections.forEach { section ->
+            var sectionMatched = false
+            section.rows.forEach { row ->
+                val haystack = "${section.sectionKeywords} ${row.keywords()}".lowercase()
+                val matches = terms.all { it in haystack }
+                row.view.isVisible = matches
+                if (matches) sectionMatched = true
+            }
+            section.summary?.isVisible = false
+            section.card.isVisible = sectionMatched
+            if (sectionMatched) anyMatched = true
+        }
+        binding.smartOrderSettings.topGroups.isVisible = false
+        val footerMatches = terms.all { it in "github privacy policy source open source" }
+        binding.footerLinks.isVisible = footerMatches
+        if (footerMatches) anyMatched = true
+        binding.settingsSearchEmpty.isVisible = !anyMatched
+    }
+
+    // --- Home dock (0 to 6 round icon-only bottom buttons with drag & arrow reorder) ---
+
+    private fun initDockRecycler() = with(binding.homeDockSettings) {
+        val adapter = DockShortcutAdapter(
+            onEdit = { shortcut -> editDockShortcut(shortcut) },
+            onMove = { shortcut, delta ->
+                prefs.moveHomeShortcut(shortcut.id, delta)
+                populateHomeDock()
+                viewModel.refreshHome()
+            },
+            onStartDrag = { holder -> dockTouchHelper?.startDrag(holder) },
+        )
+        dockAdapter = adapter
+        dockShortcutRecycler.layoutManager = LinearLayoutManager(requireContext())
+        dockShortcutRecycler.adapter = adapter
+        dockShortcutRecycler.itemAnimator = null
+
+        val touchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN,
+            0,
+        ) {
+            override fun isLongPressDragEnabled(): Boolean = true
+
+            override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+                super.onSelectedChanged(viewHolder, actionState)
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
+                    isDraggingDock = true
+                    viewHolder?.itemView?.apply {
+                        alpha = 0.85f
+                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    }
+                }
+            }
+
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder,
+            ): Boolean {
+                val from = viewHolder.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION || from == to) return false
+                adapter.moveItem(from, to)
+                prefs.reorderHomeShortcut(from, to)
+                recyclerView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                viewModel.refreshHome()
+                return true
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                viewHolder.itemView.alpha = 1f
+                isDraggingDock = false
+                if (_binding != null) populateHomeDock()
+            }
+        })
+        touchHelper.attachToRecyclerView(dockShortcutRecycler)
+        dockTouchHelper = touchHelper
+    }
 
     private fun populateHomeDock() = with(binding.homeDockSettings) {
-        val context = requireContext()
         val shortcuts = prefs.homeShortcuts
-        dockShortcutList.removeAllViews()
         dockEmptyState.isVisible = shortcuts.isEmpty()
+        dockShortcutRecycler.isVisible = shortcuts.isNotEmpty()
         addDockButton.isVisible = shortcuts.size < HomeShortcut.MAX_COUNT
 
-        dockIconStyle.text = getString(
-            when (prefs.dockIconStyle) {
-                DockIconStyle.MONOCHROME -> R.string.dock_icon_style_monochrome
-                DockIconStyle.SOFT_TINT -> R.string.dock_icon_style_soft_tint
-            }
+        dockIconBorders.text = getString(
+            if (prefs.dockIconBorders) R.string.widgets_frame_hairline else R.string.widgets_frame_none
         )
-        dockIconStyle.describeAs(R.string.dock_icon_style)
+        dockIconBorders.describeAs(R.string.dock_icon_borders)
 
-        val density = resources.displayMetrics.density
-        val iconSize = (40 * density).toInt()
-        val glyphPad = (10 * density).toInt()
-        val appIconPad = (7 * density).toInt()
-        val rowPadV = (8 * density).toInt()
-        val faded = context.getColorFromAttr(R.attr.primaryColorTrans50)
-        val primary = context.getColorFromAttr(R.attr.primaryColor)
+        dockAdapter?.submit(shortcuts, prefs.dockIconBorders)
+    }
 
-        shortcuts.forEach { shortcut ->
+    private inner class DockShortcutAdapter(
+        private val onEdit: (HomeShortcut) -> Unit,
+        private val onMove: (HomeShortcut, Int) -> Unit,
+        private val onStartDrag: (RecyclerView.ViewHolder) -> Unit,
+    ) : RecyclerView.Adapter<DockShortcutAdapter.Holder>() {
+
+        private val items = mutableListOf<HomeShortcut>()
+        private var showBorders = true
+
+        fun submit(newItems: List<HomeShortcut>, borders: Boolean) {
+            items.clear()
+            items.addAll(newItems)
+            showBorders = borders
+            notifyDataSetChanged()
+        }
+
+        fun moveItem(from: Int, to: Int) {
+            if (from !in items.indices || to !in items.indices) return
+            val moved = items.removeAt(from)
+            items.add(to, moved)
+            notifyItemMoved(from, to)
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val context = parent.context
+            val density = context.resources.displayMetrics.density
+            val primary = context.getColorFromAttr(R.attr.primaryColor)
+            val iconSize = (40 * density).toInt()
+            val rowPadV = (6 * density).toInt()
+            val actionSize = (40 * density).toInt()
+            val actionPad = (10 * density).toInt()
+
             val row = LinearLayout(context).apply {
+                layoutParams = RecyclerView.LayoutParams(
+                    RecyclerView.LayoutParams.MATCH_PARENT,
+                    RecyclerView.LayoutParams.WRAP_CONTENT,
+                )
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = (56 * density).toInt()
@@ -372,18 +792,84 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 isClickable = true
                 isFocusable = true
-                setOnClickListener { editDockShortcut(shortcut) }
             }
+
+            val dragHandle = ImageView(context).apply {
+                layoutParams = LinearLayout.LayoutParams((36 * density).toInt(), (44 * density).toInt())
+                setPadding((6 * density).toInt(), (10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt())
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageResource(R.drawable.ic_drag_handle)
+                imageTintList = ColorStateList.valueOf(primary)
+                alpha = 0.45f
+                contentDescription = context.getString(R.string.dock_drag_to_reorder)
+            }
+            row.addView(dragHandle)
 
             val iconView = ImageView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
-                setBackgroundResource(R.drawable.bg_quick_action)
-                clipToOutline = true
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                alpha = if (shortcut.isBound) 1f else 0.5f
-                DockIconLoader.bind(this, shortcut, prefs.dockIconStyle, glyphPad, appIconPad)
             }
             row.addView(iconView)
+
+            val labelView = TextView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = (12 * density).toInt()
+                    marginEnd = (4 * density).toInt()
+                }
+                setTextAppearance(R.style.TextSmall)
+                setTextColor(primary)
+                ellipsize = TextUtils.TruncateAt.END
+                maxLines = 1
+            }
+            row.addView(labelView)
+
+            val moveLeft = ImageView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(actionSize, actionSize)
+                setPadding(actionPad, actionPad, actionPad, actionPad)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundResource(R.drawable.bg_quick_action_borderless)
+                setImageResource(R.drawable.ic_arrow_left)
+                imageTintList = ColorStateList.valueOf(primary)
+                contentDescription = context.getString(R.string.dock_move_left)
+            }
+            row.addView(moveLeft)
+
+            val moveRight = ImageView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(actionSize, actionSize)
+                setPadding(actionPad, actionPad, actionPad, actionPad)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundResource(R.drawable.bg_quick_action_borderless)
+                setImageResource(R.drawable.ic_arrow_right)
+                imageTintList = ColorStateList.valueOf(primary)
+                contentDescription = context.getString(R.string.dock_move_right)
+            }
+            row.addView(moveRight)
+
+            val holder = Holder(row, dragHandle, iconView, labelView, moveLeft, moveRight)
+            dragHandle.setOnTouchListener { v, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN && items.size > 1) {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    onStartDrag(holder)
+                }
+                false
+            }
+            return holder
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val shortcut = items[position]
+            val context = holder.itemView.context
+            val density = context.resources.displayMetrics.density
+            val faded = context.getColorFromAttr(R.attr.primaryColorTrans50)
+            val glyphPad = ((if (showBorders) 10 else 7) * density).toInt()
+            val appIconPad = ((if (showBorders) 7 else 4) * density).toInt()
+
+            holder.iconView.setBackgroundResource(
+                if (showBorders) R.drawable.bg_quick_action else R.drawable.bg_quick_action_borderless
+            )
+            holder.iconView.clipToOutline = showBorders
+            holder.iconView.alpha = if (shortcut.isBound) 1f else 0.5f
+            DockIconLoader.bind(holder.iconView, shortcut, glyphPad, appIconPad)
 
             val name = shortcut.label.ifBlank { shortcut.glyph.label }
             val subtitle = when (shortcut.kind) {
@@ -393,26 +879,49 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 ShortcutKind.WEB_LINK -> "${getString(R.string.dock_type_web)} · ${WebLink.shortAddress(shortcut.url)}"
                 ShortcutKind.SSH_LINK -> "${getString(R.string.dock_type_ssh)} · ${HomeShortcut.shortSshLabel(shortcut.url)}"
             }
-            val text = SpannableStringBuilder(name).apply {
+            holder.labelView.text = SpannableStringBuilder(name).apply {
                 val start = length
                 append("  ").append(subtitle)
                 setSpan(ForegroundColorSpan(faded), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(RelativeSizeSpan(0.82f), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
+            holder.itemView.contentDescription = "$name, $subtitle"
+            holder.itemView.setOnClickListener { onEdit(shortcut) }
 
-            row.addView(TextView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = (14 * density).toInt()
+            val canReorder = items.size > 1
+            holder.dragHandle.isVisible = canReorder
+            holder.moveLeft.isVisible = canReorder
+            holder.moveRight.isVisible = canReorder
+
+            val canLeft = position > 0
+            holder.moveLeft.isEnabled = canLeft
+            holder.moveLeft.alpha = if (canLeft) 0.85f else 0.22f
+            holder.moveLeft.setOnClickListener {
+                if (canLeft) {
+                    it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onMove(shortcut, -1)
                 }
-                setTextAppearance(R.style.TextSmall)
-                setTextColor(primary)
-                this.text = text
-                ellipsize = TextUtils.TruncateAt.END
-                maxLines = 1
-            })
-            row.contentDescription = "$name, $subtitle"
-            dockShortcutList.addView(row)
+            }
+
+            val canRight = position < items.lastIndex
+            holder.moveRight.isEnabled = canRight
+            holder.moveRight.alpha = if (canRight) 0.85f else 0.22f
+            holder.moveRight.setOnClickListener {
+                if (canRight) {
+                    it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onMove(shortcut, 1)
+                }
+            }
         }
+
+        inner class Holder(
+            itemView: View,
+            val dragHandle: ImageView,
+            val iconView: ImageView,
+            val labelView: TextView,
+            val moveLeft: ImageView,
+            val moveRight: ImageView,
+        ) : RecyclerView.ViewHolder(itemView)
     }
 
     private fun editDockShortcut(shortcut: HomeShortcut?) {
@@ -429,11 +938,24 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                     putBoolean(Constants.Key.DOCK_CUSTOM_ICON, customIcon)
                 }
             },
+            onImportSvg = { onImported -> launchSvgImport(onImported) },
             onSaved = {
                 if (_binding != null) populateHomeDock()
                 viewModel.refreshHome()
             },
         )
+    }
+
+    private fun launchSvgImport(onImported: (CustomSvgIcons.CustomIcon) -> Unit) {
+        pendingSvgImportCallback = onImported
+        viewModel.isWidgetBinding = true
+        try {
+            importSvgLauncher.launch(arrayOf("image/svg+xml", "*/*"))
+        } catch (_: Exception) {
+            viewModel.isWidgetBinding = false
+            pendingSvgImportCallback = null
+            requireContext().showToast(R.string.dock_custom_svg_invalid)
+        }
     }
 
     // --- Home widgets (optional Android AppWidgets in the middle canvas) ---
@@ -772,8 +1294,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateSearchEngine() {
-        binding.searchEngine.text = prefs.searchEngine.displayName(requireContext())
-        binding.searchEngine.describeAs(R.string.search_engine)
+        binding.smartOrderSettings.searchEngine.text = prefs.searchEngine.displayName(requireContext())
+        binding.smartOrderSettings.searchEngine.describeAs(R.string.search_engine)
     }
 
     private fun showSearchEngineChooser() {
@@ -795,12 +1317,12 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val stores = findInstalledAppStores(context)
         val configured = findInstalledAppStoreByPackage(context, prefs.appStorePackage, stores)
         val auto = resolveAutomaticAppStore(stores)
-        binding.appStore.text = when {
+        binding.smartOrderSettings.appStore.text = when {
             configured != null -> configured.label
             auto != null -> getString(R.string.app_store_automatic_named, auto.label)
             else -> getString(R.string.automatic)
         }
-        binding.appStore.describeAs(R.string.app_store)
+        binding.smartOrderSettings.appStore.describeAs(R.string.app_store)
     }
 
     private fun showAppStoreChooser() {
@@ -1100,6 +1622,11 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     override fun onDestroyView() {
         super.onDestroyView()
         pendingVisibilityEditor = false
+        dockTouchHelper?.attachToRecyclerView(null)
+        dockTouchHelper = null
+        dockAdapter = null
+        jumpSections = emptyList()
+        pendingSvgImportCallback = null
         _binding = null
     }
 }

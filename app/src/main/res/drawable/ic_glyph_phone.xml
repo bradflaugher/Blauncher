@@ -2,14 +2,12 @@
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?attr/primaryColor">
-    <!-- A telephone handset. -->
+    android:viewportHeight="24">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M6,3 L9,3 L10.5,7.5 L8.5,9 C9.5,11.5 12.5,14.5 15,15.5 L16.5,13.5 L21,15 L21,18 C21,19.7 19.7,21 18,21 C10.5,21 3,13.5 3,6 C3,4.3 4.3,3 6,3 Z"
-        android:strokeColor="#FF000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="2" />
+        android:pathData="M 13.832 16.568 a 1 1 0 0 0 1.213 -.303 l .355 -.465 A 2 2 0 0 1 17 15 h 3 a 2 2 0 0 1 2 2 v 3 a 2 2 0 0 1 -2 2 A 18 18 0 0 1 2 4 a 2 2 0 0 1 2 -2 h 3 a 2 2 0 0 1 2 2 v 3 a 2 2 0 0 1 -.8 1.6 l -.468 .351 a 1 1 0 0 0 -.292 1.233 14 14 0 0 0 6.392 6.384" />
 </vector>

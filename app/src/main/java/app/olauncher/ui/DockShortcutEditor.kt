@@ -16,6 +16,7 @@ import app.olauncher.data.Prefs
 import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.ShortcutKind
 import app.olauncher.data.WebLink
+import app.olauncher.helper.CustomSvgIcons
 import app.olauncher.helper.DockIconLoader
 import app.olauncher.helper.showToast
 
@@ -31,6 +32,7 @@ object DockShortcutEditor {
         prefs: Prefs,
         existing: HomeShortcut?,
         onPickApp: (draft: HomeShortcut, userTouchedIcon: Boolean) -> Unit,
+        onImportSvg: (((CustomSvgIcons.CustomIcon) -> Unit) -> Unit)? = null,
         onSaved: () -> Unit,
     ) {
         val initial = existing ?: HomeShortcut.appDrawer(
@@ -49,19 +51,26 @@ object DockShortcutEditor {
         val urlInput = view.findViewById<EditText>(R.id.dockUrlInput)
         val labelInput = view.findViewById<EditText>(R.id.dockLabelInput)
         val orderRow = view.findViewById<View>(R.id.dockOrderRow)
+        val orderStatus = view.findViewById<TextView>(R.id.dockOrderStatus)
         val moveLeft = view.findViewById<TextView>(R.id.dockMoveLeft)
         val moveRight = view.findViewById<TextView>(R.id.dockMoveRight)
 
         val density = context.resources.displayMetrics.density
-        val glyphPad = (13 * density).toInt()
-        val appIconPad = (8 * density).toInt()
+        val showBorders = prefs.dockIconBorders
+        val glyphPad = ((if (showBorders) 13 else 9) * density).toInt()
+        val appIconPad = ((if (showBorders) 8 else 5) * density).toInt()
+        iconPreview.setBackgroundResource(
+            if (showBorders) R.drawable.bg_quick_action else R.drawable.bg_quick_action_borderless
+        )
 
         var updatingFields = false
 
         fun refreshPreview() {
-            DockIconLoader.bind(iconPreview, draft, prefs.dockIconStyle, glyphPad, appIconPad)
+            DockIconLoader.bind(iconPreview, draft, glyphPad, appIconPad)
             iconSummary.text = when (draft.iconSource) {
                 DockIconSource.GLYPH -> draft.glyph.label
+                DockIconSource.CUSTOM_SVG -> CustomSvgIcons.labelFor(context, draft.customIconId)
+                    ?: context.getString(R.string.dock_custom_svg_fallback)
                 DockIconSource.APP_ICON_MONO -> context.getString(R.string.dock_icon_app_mono)
                 DockIconSource.APP_ICON_COLOR -> context.getString(R.string.dock_icon_app_color)
             }
@@ -108,31 +117,41 @@ object DockShortcutEditor {
 
         val dialog = dialogBuilder.create()
 
-        // Order controls when editing an existing button in a multi-button dock.
+        // Live in-place order controls when editing an existing button in a multi-button dock.
         if (existing != null) {
-            val all = prefs.homeShortcuts
-            val idx = all.indexOfFirst { it.id == existing.id }
-            if (all.size > 1 && idx >= 0) {
-                orderRow.isVisible = true
-                moveLeft.isVisible = idx > 0
-                moveRight.isVisible = idx < all.lastIndex
-                moveLeft.setOnClickListener {
-                    prefs.moveHomeShortcut(existing.id, -1)
-                    onSaved()
-                    dialog.dismiss()
+            fun refreshOrderControls() {
+                val all = prefs.homeShortcuts
+                val idx = all.indexOfFirst { it.id == existing.id }
+                if (all.size > 1 && idx >= 0) {
+                    orderRow.isVisible = true
+                    orderStatus.text = context.getString(R.string.dock_position_status, idx + 1, all.size)
+                    moveLeft.isEnabled = idx > 0
+                    moveLeft.alpha = if (idx > 0) 1f else 0.35f
+                    moveRight.isEnabled = idx < all.lastIndex
+                    moveRight.alpha = if (idx < all.lastIndex) 1f else 0.35f
+                } else {
+                    orderRow.isVisible = false
                 }
-                moveRight.setOnClickListener {
-                    prefs.moveHomeShortcut(existing.id, 1)
-                    onSaved()
-                    dialog.dismiss()
-                }
+            }
+            refreshOrderControls()
+            moveLeft.setOnClickListener {
+                prefs.moveHomeShortcut(existing.id, -1)
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                onSaved()
+                refreshOrderControls()
+            }
+            moveRight.setOnClickListener {
+                prefs.moveHomeShortcut(existing.id, 1)
+                it.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                onSaved()
+                refreshOrderControls()
             }
         }
 
         iconRow.setOnClickListener {
-            IconPickerDialog.show(context, draft, prefs.dockIconStyle) { glyph, source ->
+            IconPickerDialog.show(context, draft, onImportSvg = onImportSvg) { glyph, source, customId ->
                 userTouchedIcon = true
-                draft = draft.copy(glyph = glyph, iconSource = source)
+                draft = draft.copy(glyph = glyph, iconSource = source, customIconId = customId)
                 refreshPreview()
             }
         }
@@ -153,7 +172,11 @@ object DockShortcutEditor {
                                 kind = ShortcutKind.APP_DRAWER,
                                 label = context.getString(R.string.dock_target_apps_drawer),
                                 glyph = if (userTouchedIcon) draft.glyph else ShortcutGlyph.SEARCH,
-                                iconSource = DockIconSource.GLYPH,
+                                iconSource = if (userTouchedIcon && draft.iconSource == DockIconSource.CUSTOM_SVG) {
+                                    DockIconSource.CUSTOM_SVG
+                                } else {
+                                    DockIconSource.GLYPH
+                                },
                                 packageName = "",
                                 activityClassName = null,
                                 shortcutId = "",
@@ -174,7 +197,11 @@ object DockShortcutEditor {
                         2 -> {
                             draft = draft.copy(
                                 kind = ShortcutKind.WEB_LINK,
-                                iconSource = DockIconSource.GLYPH,
+                                iconSource = if (userTouchedIcon && draft.iconSource == DockIconSource.CUSTOM_SVG) {
+                                    DockIconSource.CUSTOM_SVG
+                                } else {
+                                    DockIconSource.GLYPH
+                                },
                                 glyph = if (userTouchedIcon) draft.glyph else ShortcutGlyph.GLOBE,
                                 label = if (userTouchedLabel) draft.label else "",
                                 packageName = "",
@@ -190,7 +217,11 @@ object DockShortcutEditor {
                         3 -> {
                             draft = draft.copy(
                                 kind = ShortcutKind.SSH_LINK,
-                                iconSource = DockIconSource.GLYPH,
+                                iconSource = if (userTouchedIcon && draft.iconSource == DockIconSource.CUSTOM_SVG) {
+                                    DockIconSource.CUSTOM_SVG
+                                } else {
+                                    DockIconSource.GLYPH
+                                },
                                 glyph = if (userTouchedIcon) draft.glyph else ShortcutGlyph.SSH,
                                 label = if (userTouchedLabel) draft.label else "",
                                 packageName = "",
@@ -220,7 +251,7 @@ object DockShortcutEditor {
                 }
                 if (suggested != draft.glyph) {
                     draft = draft.copy(glyph = suggested)
-                    DockIconLoader.bind(iconPreview, draft, prefs.dockIconStyle, glyphPad, appIconPad)
+                    DockIconLoader.bind(iconPreview, draft, glyphPad, appIconPad)
                     iconSummary.text = draft.glyph.label
                 }
             }
@@ -239,7 +270,7 @@ object DockShortcutEditor {
                 }
                 if (suggested != draft.glyph) {
                     draft = draft.copy(glyph = suggested)
-                    DockIconLoader.bind(iconPreview, draft, prefs.dockIconStyle, glyphPad, appIconPad)
+                    DockIconLoader.bind(iconPreview, draft, glyphPad, appIconPad)
                     iconSummary.text = draft.glyph.label
                 }
             }

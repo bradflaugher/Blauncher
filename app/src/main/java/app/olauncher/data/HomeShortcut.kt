@@ -36,23 +36,12 @@ enum class ShortcutKind {
  */
 enum class DockIconSource {
     GLYPH,
+    CUSTOM_SVG,
     APP_ICON_MONO,
     APP_ICON_COLOR;
 
     companion object {
         fun fromName(name: String?): DockIconSource = entries.firstOrNull { it.name == name } ?: GLYPH
-    }
-}
-
-/**
- * Color treatment for built-in monochrome glyphs in the home dock.
- */
-enum class DockIconStyle {
-    MONOCHROME,
-    SOFT_TINT;
-
-    companion object {
-        fun fromName(name: String?): DockIconStyle = entries.firstOrNull { it.name == name } ?: MONOCHROME
     }
 }
 
@@ -65,6 +54,8 @@ data class HomeShortcut(
     val label: String,
     val glyph: ShortcutGlyph,
     val iconSource: DockIconSource = DockIconSource.GLYPH,
+    /** ID of a user-imported custom SVG stored via [app.olauncher.helper.CustomSvgIcons]. */
+    val customIconId: String = "",
     val packageName: String = "",
     val activityClassName: String? = null,
     val shortcutId: String = "",
@@ -121,8 +112,8 @@ data class HomeShortcut(
         fun defaults(): List<HomeShortcut> = listOf(appDrawer(), defaultPasswordSlot())
 
         /**
-         * Validates and normalizes an SSH URI such as `ssh://brad@omarchy:22/#antigravity` or a
-         * bare `brad@omarchy/#antigravity`. Only the `ssh` scheme is accepted; `javascript:`,
+         * Validates and normalizes an SSH URI such as `ssh://user@host:22/#agent` or a
+         * bare `user@host/#agent`. Only the `ssh` scheme is accepted; `javascript:`,
          * `file:`, `intent:`, and whitespace/control characters are refused.
          */
         fun normalizeSshUrl(input: String): String? {
@@ -145,7 +136,7 @@ data class HomeShortcut(
             return "ssh" + candidate.substring(scheme.length)
         }
 
-        /** Human-readable short summary of an SSH target, e.g. `antigravity · omarchy` or `brad@omarchy`. */
+        /** Human-readable short summary of an SSH target, e.g. `agent` or `user@host`. */
         fun shortSshLabel(url: String): String {
             val uri = Uri.parse(url)
             val fragment = uri.fragment?.trim().orEmpty()
@@ -167,6 +158,7 @@ data class HomeShortcut(
                     put("label", s.label)
                     put("glyph", s.glyph.name)
                     put("iconSource", s.iconSource.name)
+                    if (s.customIconId.isNotEmpty()) put("customIconId", s.customIconId)
                     if (s.packageName.isNotEmpty()) put("packageName", s.packageName)
                     if (!s.activityClassName.isNullOrEmpty()) put("activityClassName", s.activityClassName)
                     if (s.shortcutId.isNotEmpty()) put("shortcutId", s.shortcutId)
@@ -193,6 +185,7 @@ data class HomeShortcut(
                     label = obj.optString("label"),
                     glyph = ShortcutGlyph.fromName(obj.optString("glyph")),
                     iconSource = DockIconSource.fromName(obj.optString("iconSource")),
+                    customIconId = obj.optString("customIconId"),
                     packageName = obj.optString("packageName"),
                     activityClassName = obj.optString("activityClassName").takeIf { it.isNotBlank() },
                     shortcutId = obj.optString("shortcutId"),

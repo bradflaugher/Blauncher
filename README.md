@@ -41,28 +41,36 @@ for a rating).
 ## What it does
 
 - **A calm home screen with a 0–6 icon-only dock.** Along the bottom sit
-  0 to 6 round hairline buttons with crisp centered icons and no text beneath
-  them (or clear them all for a pure gesture screen). Pin **Apps & search**,
-  any installed Android app, Android pinned shortcuts (such as ConnectBot
-  hosts), web links, or direct `ssh://` links. On first run you get
-  **Apps & search** (`🔍`) plus your installed password manager (Bitwarden,
-  1Password, Proton Pass, KeePassDX, and others). Long-press any dock button
-  to customize or reorder it.
-- **118+ built-in monochrome icons + Android 15 auto-monochrome.** Choose
-  from 118 categorized, searchable monochrome vector icons — including AI and
-  terminal/Omarchy agents (Gemini, Antigravity, Claude, ChatGPT, Grok, Codex,
-  OpenCode, Cursor, Crush, Pi, Perplexity, DeepSeek, Copilot, Ollama, and
-  more) plus communication, dev, media, and daily apps — or use Android 15's
-  automatic monochrome app icon, the original app icon, or a subtle global
-  **Soft tint** style.
+  0 to 6 crisp icon-only buttons with no text beneath them (toggle circular
+  **Icon borders** between *Hairline* and *None*, or clear all buttons for a
+  pure gesture screen). Pin **Apps & search**, any installed Android app,
+  Android pinned shortcuts (such as ConnectBot hosts), web links, or direct
+  `ssh://` links. On first run you get **Apps & search** (`🔍`) plus your
+  installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX,
+  and others). Drag or tap arrows in **Settings → Home dock** to reorder
+  instantly, or long-press any dock button on Home to edit or slide it left
+  and right in place.
+- **340+ open-source monochrome icons + Custom SVG import.** Choose from
+  340+ categorized, searchable monochrome icons powered by Lucide, Simple
+  Icons, and LobeHub Icons — including AI & coding agents (ChatGPT, Gemini,
+  Claude, Claude Code, Antigravity, Herdr, Grok, Codex, OpenCode, Cursor,
+  Perplexity, DeepSeek, Copilot, Ollama, Mistral, Kimi, Qwen, Devin, Windsurf,
+  and more), 100+ popular app brands (Bitwarden, 1Password, Signal, WhatsApp,
+  Spotify, Obsidian, GitHub, Tailscale, etc.), and general line-art glyphs —
+  import your own **custom `.svg` icons** from your device, or use Android
+  15's automatic monochrome app icon or the original app icon.
 - **Optional standard Android widgets + built-in Date widget.** Keep the
   middle of Home blank for gestures, or place up to 3 standard Android widgets
   via **Settings → Widgets** (searchable widget picker, system bind &
   configure support, resizable heights, reorderable, plus optional
-  **Monochrome widgets** and **Hairline frame** styling so widgets match
-  Blauncher's dark calm). Blauncher's built-in **Date** (taps open your
-  calendar; long-press picks the app) can be toggled on or off in **Settings →
-  Widgets** whenever you prefer a standard Android clock or calendar widget.
+  **Monochrome widgets** and **Widget borders**). Blauncher's built-in
+  **Date** (taps open your calendar; long-press picks the app) can be toggled
+  on or off in **Settings → Widgets** whenever you prefer a standard Android
+  clock or calendar widget.
+- **Searchable Settings with Jump-to-Section.** Settings opens with a sticky
+  **Search settings** bar and quick jump chips (**Home dock**, **Widgets**,
+  **App drawer & search**, **Gestures**, **Web links**, **Appearance**,
+  **About**) so any option is a tap or a couple of letters away.
 - **Home and the drawer are one surface.** Tap the **Apps & search** dock
   button (or bind **Apps & search** to swipe up, left, or right) and the
   sheet lifts cleanly with a full-width combo app/web search bar and your
@@ -85,14 +93,14 @@ for a rating).
   fits above the keyboard. Long-press an app to change its categories,
   including several at once. To keep distracting apps or web links out of your
   categories without disabling them or breaking deep links, open **Settings →
-  Smart ordering → Hidden from browse** to tick items in bulk, or toggle
+  App drawer & search → Hidden from browse** to tick items in bulk, or toggle
   **Hide from categories (search-only)** directly in an app's Group sheet or a
   web link's editor — hidden items stay out of categories, while searching
   still finds everything and **Show hidden apps** at the bottom of the drawer
   gives you a temporary one-visit peek at the full list. **Add an app** sits
   beside **Add a web link** at the bottom of the drawer and asks to open your
   app store (defaults to Google Play Store when installed, or configurable in
-  **Settings → Home screen → App store** for devices with Galaxy Store,
+  **Settings → App drawer & search → App store** for devices with Galaxy Store,
   F-Droid, Aurora Store, Obtainium, Accrescent, or any other store app).
 - **Websites, right beside your apps.** Share any link to Blauncher from
   Android's Share menu (**Add a web link**), type an address in the search bar
@@ -256,4 +264,6 @@ release notes) lives in `fastlane/metadata/android/en-US` in the layout
 
 GPL-3.0. See [`LICENSE`](LICENSE). Blauncher began as a fork of
 [Olauncher](https://github.com/tanujnotes/Olauncher) by Tanuj Notes and is
-released under the same terms.
+released under the same terms. Built-in monochrome dock icons include assets
+from [Lucide](https://lucide.dev/) (ISC), [Simple Icons](https://simpleicons.org/)
+(CC0-1.0), and [LobeHub Icons](https://lobehub.com/icons) (MIT).

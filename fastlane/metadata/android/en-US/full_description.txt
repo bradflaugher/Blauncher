@@ -3,25 +3,26 @@ A black screen, calm essentials, and almost nothing else.
 Blauncher is a minimalist, gesture-driven home screen launcher for Android: free, open source, private, and distraction-free. Keep your home screen completely blank, or add 0 to 6 round icon-only buttons along the bottom and up to 3 optional standard Android widgets in the open middle. Tap Search (or swipe) for your apps and combo web search. Long-press empty space for settings.
 
 HOME DOCK & ICONS
-• 0 to 6 round icon-only buttons along the bottom with no text beneath them. Defaults to Apps & search and your installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX, and others); clear them all for a pure gesture screen, or arrange 5 buttons with Search centered.
-• Pin Apps & search, any Android app, pinned app shortcuts (such as ConnectBot hosts), web links, or direct ssh:// links. Long-press any button to edit it.
-• 118 built-in monochrome vector icons — including AI & terminal agents (Gemini, Antigravity, Claude, ChatGPT, Grok, Codex, OpenCode, Cursor, Perplexity, DeepSeek, Copilot, Ollama, and more) plus communication, work, media, and daily apps — or use Android 15 automatic monochrome icons, original icons, or a subtle Soft tint style.
+• 0 to 6 icon-only buttons along the bottom with no text beneath them. Defaults to Apps & search and your installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX, etc.); toggle Icon borders (Hairline or None), clear them all for a pure gesture screen, or arrange 5 buttons with Search centered.
+• Pin Apps & search, any Android app, pinned app shortcuts (like ConnectBot hosts), web links, or ssh:// links. Reorder via drag-and-drop or 1-tap arrows in Settings > Home dock, or long-press any button on Home to edit or move it in place.
+• 340+ open-source monochrome icons (Lucide, Simple Icons, LobeHub Icons) — ChatGPT, Gemini, Claude, Antigravity, Herdr, Grok, Codex, OpenCode, Cursor, Perplexity, DeepSeek, Ollama, plus 100+ app brands and line glyphs — import your own SVG icons, or use Android 15 monochrome or original app icons.
 
 OPTIONAL STANDARD ANDROID WIDGETS
-• Leave the middle of Home blank for gestures, or host up to 3 standard Android widgets via Settings > Widgets (searchable picker, system bind & configure support, resizable heights, and reordering).
-• Monochrome widgets (on by default) and Hairline frame (on by default) keep third-party widgets quiet and cohesive on a dark screen.
-• Built-in Date widget (taps open your calendar; long-press picks another app) can be toggled on or off in Settings > Widgets whenever you prefer a standard clock or calendar widget.
+• Leave the middle of Home blank for gestures, or host up to 3 standard Android widgets via Settings > Widgets (searchable picker, resize, and reorder).
+• Monochrome widgets (on by default) and Widget borders (Hairline or None) keep widgets quiet on a dark screen.
+• Built-in Date widget (taps open your calendar; long-press picks another app) can be toggled on or off in Settings > Widgets.
 
 YOUR APPS & COMBO SEARCH
-• Home and the app drawer are one surface: tap the Apps & search dock button (or bind Apps & search to swipe up, left, or right) and the sheet lifts with a full-width combo search bar and your app categories below it. Swipe down or go back to close.
-• One search for apps and the web: as you type, matching apps appear best-first; tap an app to open it, or press Enter (or the send button) to search the web on divid3, DuckDuckGo, Google, Bing, Brave, Kagi, Startpage, Ecosia, Perplexity, ChatGPT, or Browser default. Unsent text stays as a draft.
-• With nothing typed, your apps appear in on-device categories (Agents, Chat, Mail, Social, Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, Tools, and more), each with a colored glyph. Long-press an app to rename, regroup, or hide it from category browsing while keeping it searchable.
-• Add websites right beside your apps via Android's Share menu, the search bar, or Settings. A Private Space, when present, sits at the bottom behind a tap to unlock.
+• Home and the app drawer are one surface: tap Apps & search (or bind it to swipe up, left, or right) and the sheet lifts with a combo search bar and your app categories below it. Swipe down or go back to close.
+• One search for apps and the web: matching apps appear best-first; tap to open, or press Enter to search on divid3, DuckDuckGo, Google, Bing, Brave, Kagi, Startpage, Ecosia, Perplexity, ChatGPT, or Browser default. Unsent text stays as a draft.
+• With nothing typed, apps appear in on-device categories (Agents, Chat, Mail, Social, Focus, News, Video, Audio, Books, Travel, Tools, and more). Long-press an app to rename, regroup, or hide it from browse while keeping it searchable.
+• Add websites beside your apps via Share, search, or Settings. A Private Space sits at the bottom behind a tap to unlock.
 
 THROUGH THE DAY
 • Categories shift with the time of day and sharpen from what you actually open — entirely on-device, never using Android's usage-stats API, fading after a couple of weeks. Pin any categories to the top (Agents is pinned by default) or reset learning anytime.
 
 EASY TO LEARN, ANYWHERE
+• Redesigned Settings with a sticky Search settings bar, Jump-to-section chips, and a unified App drawer & search card.
 • First-run tips teach each gesture one at a time and get out of the way. Swipe up, left, and right open any app or Apps & search; swipe down opens notifications or search.
 • Phones stay in portrait; tablets, foldables, and Chromebooks rotate freely and keep your place. Full keyboard, mouse, predictive back, and TalkBack support.
 

@@ -2,14 +2,26 @@
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?attr/primaryColor">
-    <!-- Two beamed music notes. -->
+    android:viewportHeight="24">
     <path
         android:fillColor="@android:color/transparent"
-        android:pathData="M9,18 A2.5,2.5 0 1,1 4,18 A2.5,2.5 0 1,1 9,18 Z M9,18 L9,5 L20,3 L20,16 M20,16 A2.5,2.5 0 1,1 15,16 A2.5,2.5 0 1,1 20,16 Z M9,9 L20,7"
-        android:strokeColor="#FF000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="2" />
+        android:pathData="M 21 16 V 3 a 1 1 0 0 0 -1.28 -.96 l -10 2.917 a 1 1 0 0 0 -.72 .96 V 19" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 15 16 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 3 19 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 Z" />
 </vector>

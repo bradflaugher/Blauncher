@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Searchable icon picker: optional App icon (mono/original) + 118 grouped monochrome glyphs. -->
+<!-- Searchable icon picker: optional App icon (mono/original), category chips, and 340+ grouped icons. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -27,19 +27,58 @@
         android:orientation="horizontal"
         android:visibility="gone" />
 
-    <ScrollView
+    <TextView
+        android:id="@+id/importSvgButton"
         android:layout_width="match_parent"
-        android:layout_height="380dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="?attr/dialogPreferredPadding"
         android:layout_marginTop="8dp"
-        android:scrollbars="vertical">
+        android:background="@drawable/bg_settings_chip"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:minHeight="44dp"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+        android:text="@string/dock_import_svg"
+        android:textColor="?attr/primaryColor"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <HorizontalScrollView
+        android:id="@+id/iconCategoryScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingHorizontal="?attr/dialogPreferredPadding"
+        android:scrollbars="none">
 
         <LinearLayout
-            android:id="@+id/iconSections"
-            android:layout_width="match_parent"
+            android:id="@+id/iconCategoryChips"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="16dp" />
-    </ScrollView>
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/iconRecycler"
+        android:layout_width="match_parent"
+        android:layout_height="380dp"
+        android:layout_marginTop="6dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp"
+        android:scrollbars="vertical" />
+
+    <TextView
+        android:id="@+id/iconEmptyState"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:alpha="0.65"
+        android:gravity="center"
+        android:text="@string/dock_icon_no_matches"
+        android:visibility="gone" />
 
 </LinearLayout>
