@@ -1,11 +1,12 @@
 # Blauncher User Guide
 
-Blauncher is a minimal, gesture-driven Android launcher that stays calm by
-default: a black home screen with an optional built-in Date widget, optional
-standard Android widgets in the open middle, and 0 to 6 round icon-only dock
-buttons along the bottom (no text beneath them). The app teaches what you
-need on first run (see [First-run tips](#first-run-tips)); this page is the
-full tour, and [Questions](#questions) answers the usual ones.
+Blauncher is a minimal, dark-only, gesture-driven Android launcher that stays
+calm by default: a black home screen with an optional built-in Date widget
+(centered and bold), optional borderless standard Android widgets in the open
+middle, and 0 to 6 borderless icon-only dock buttons along the bottom (no text
+beneath them). The app teaches what you need on first run (see [First-run
+tips](#first-run-tips)); this page is the full tour, and
+[Questions](#questions) answers the usual ones.
 
 ## Install and set up
 
@@ -54,19 +55,19 @@ or tap its **×**.
 
 The home screen has three quiet zones:
 
-1. **Built-in Date widget (optional)** at the top — taps open your calendar;
-   long-press to pick another app. Turn it on or off in **Settings → Widgets**
-   if you prefer a standard Android clock or calendar widget.
+1. **Built-in Date widget (optional)** centered and bold at the top — taps open
+   your calendar; long-press to pick another app. Turn it on or off in
+   **Settings → Widgets** if you prefer a standard Android clock or calendar
+   widget.
 2. **Open middle area (optional standard Android widgets)** — blank by
    default so the whole middle of the screen is open for gestures, or host
-   up to **3 standard Android widgets** via **Settings → Widgets** (or by
-   pinning a widget from another app).
-3. **Home dock (0 to 6 round icon-only buttons)** along the bottom — crisp
-   monochrome icons inside circular hairline buttons with no text beneath
-   them. Fresh installs start with **Apps & search** (`🔍`) and your
-   installed password manager (`🔑`); you can customize, reorder, add up to
-   6 buttons (5 centers a middle button like Search), or remove them all for
-   a pure gesture home screen.
+   up to **3 borderless standard Android widgets** via **Settings → Widgets**
+   (or by pinning a widget from another app).
+3. **Home dock (0 to 6 borderless icon-only buttons)** along the bottom — crisp
+   monochrome icons with no borders and no text beneath them. Fresh installs
+   start with **Apps & search** (`🔍`) and your installed password manager
+   (`🔑`); you can customize, reorder, add up to 6 buttons (5 centers a middle
+   button like Search), or remove them all for a pure gesture home screen.
 
 Home and the app drawer are one surface. Tap the **Apps & search** dock
 button (or a swipe gesture bound to **Apps & search**) and the drawer sheet
@@ -87,7 +88,7 @@ Until a swipe has an app, swiping that way opens the app picker (with
 **Apps & search** at the top) so you can choose one; after that it opens
 your choice. Change or turn off any of them in **Settings → Gestures**.
 
-- **Home dock (0–6 round icon-only buttons)** — configure in **Settings →
+- **Home dock (0–6 borderless icon-only buttons)** — configure in **Settings →
   Home dock**, or long-press any button on Home to edit it directly. Each
   button can target:
   - **Apps & search** — lifts the combo search bar and app drawer.
@@ -106,10 +107,8 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   delete it), Android 15's **Auto monochrome** adaptive app icon, or the app's
   **Original** icon. Drag the grip handle or tap `←` / `→` in
   **Settings → Home dock** to reorder effortlessly, or long-press any button
-  on Home to slide it left/right in place. Toggle **Icon borders** between
-  **Hairline** (default) and **None** for borderless floating icons, and set
-  **Icon spacing** to **Balanced** (default), **Spread** (edge-to-edge), or
-  **Compact**.
+  on Home to slide it left/right in place. Set **Icon spacing** to **Balanced**
+  (default), **Spread** (edge-to-edge), or **Compact**.
   An app in a paused work profile or a locked Private Space stays bound until
   it is actually uninstalled.
 - **Standard Android widgets (0–3)** — add in **Settings → Widgets → Add
@@ -118,10 +117,9 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   permission and any widget configuration screen, and lets you resize
   (`Compact`, `Medium`, `Tall`, `Extra tall`), reorder, reconfigure, or
   remove each widget. **Monochrome widgets** (on by default) renders third-party
-  widgets in calm grayscale so they blend into Blauncher's dark home screen,
-  and **Widget borders** (*Hairline* or *None*) match the home dock. Toggle
-  **Date (built-in)** off here whenever you add your own clock or calendar
-  widget.
+  widgets in calm grayscale without distracting frames so they blend into
+  Blauncher's dark home screen. Toggle **Date (built-in)** on or off here
+  whenever you add your own clock or calendar widget.
 - **Combo search bar (in the lifted drawer)** — one search for apps and the
   web, and the only one:
   - As you type, the apps below the bar narrow to the ones your text
@@ -150,7 +148,6 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
     there is text, or the **×** button empties the bar, and if no app could
     take the search the text stays put.
 - **Long-press** the built-in date to choose which app it opens.
-- The date's alignment (left, center, right) is in Settings → Appearance.
 - **Keyboard and mouse** (Chromebooks, desktop windows): scroll the mouse
   wheel, or press the up arrow or Enter, to bring up your apps; type a letter
   to start a search with it; right-click empty space for Settings.
@@ -167,8 +164,7 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
 
 Tap the search bar on the home screen. With the keyboard up there is room
 for a short list, so your apps come up as **categories** (Agents, Chat, Mail,
-Social, Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, and so on): one row each, with its small colored glyph
-(a deeper shade of the same color in the light theme, so it stays legible),
+Social, Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, and so on): one row each, with its small colored glyph,
 its name and how many apps it holds.
 
 - **Tap a category** to list its apps under it, the ones you open most on
@@ -290,28 +286,26 @@ In **Settings → App drawer & search**:
 
 Long-press anywhere on the home screen to get here. Use the sticky **Search
 settings** bar at the top to filter any setting live, or tap a
-**Jump-to-section** chip (**Home dock · Widgets · Drawer & search · Gestures ·
-Web links · Appearance · About**) to jump straight there.
+**Jump-to-section** chip (**Home dock · Widgets · Gestures · Drawer & search ·
+Web links · Display · About**) to jump straight there.
 
-- **Home dock** — manage your 0 to 6 icon-only bottom buttons (drag handle or
-  `←` / `→` arrows to reorder; add Apps & search, apps, pinned shortcuts, web
-  links, or `ssh://` links; pick from 340+ open-source monochrome icons,
-  Android 15 auto-monochrome, or original icons) and toggle **Icon borders**
-  (*Hairline* or *None*).
-- **Widgets** — toggle the built-in **Date** widget on or off (long-press to
-  pick its calendar app), add up to 3 standard Android widgets (resize,
-  reorder, reconfigure, or remove), and toggle **Monochrome widgets** and
-  **Widget borders** (*Hairline* or *None*).
+- **Home dock** — manage your 0 to 6 borderless icon-only bottom buttons (drag
+  handle or `←` / `→` arrows to reorder; add Apps & search, apps, pinned
+  shortcuts, web links, or `ssh://` links; pick from 340+ open-source
+  monochrome icons, custom SVGs, Android 15 auto-monochrome, or original icons)
+  and set **Icon spacing** (*Balanced*, *Spread*, or *Compact*).
+- **Widgets** — toggle the built-in centered, bold **Date** widget on or off
+  (long-press to pick its calendar app), add up to 3 borderless standard
+  Android widgets (resize, reorder, reconfigure, or remove), and toggle
+  **Monochrome widgets**.
+- **Gestures** — swipe-up, swipe-left, and swipe-right targets (any app or
+  **Apps & search**; long-press any row to disable) and swipe-down action.
 - **App drawer & search** — **Search engine**, **App store**, **Pinned
   categories**, **Hidden from browse**, **App groups → Refresh**, and **Usage
   learning → Reset**.
-- **Gestures** — swipe-up, swipe-left, and swipe-right targets (any app or
-  **Apps & search**; long-press any row to disable) and swipe-down action.
 - **Web links** — add, edit, and remove websites listed with your apps; see
   [Web links](#web-links).
-- **Appearance** — **Theme** (long-press *Theme* for System), **Text size**,
-  **Bold date**, and **Date alignment** (long-press *Date alignment* to also
-  apply it to your apps).
+- **Display** — **Text size** scale across the launcher.
 - **Blauncher (About)** — set/change default launcher, app info, **Help and
   FAQ**, **Send feedback**, **Share Blauncher**, and **Rate Blauncher**.
 
@@ -323,11 +317,11 @@ The same answers are in **Settings → Help and FAQ**.
   launcher, then pick it. Android's own Settings → Apps → Default apps →
   Home app works too.
 - **Can I add icons or widgets to the home screen?** Yes, optionally. Use
-  **Settings → Home dock** to pin 0 to 6 round monochrome icon buttons along
-  the bottom (no text beneath them), and **Settings → Widgets** to add up to
-  3 standard Android widgets (with optional monochrome styling) or toggle the
-  built-in Date widget. Remove them all any time for a completely blank
-  gesture home screen.
+  **Settings → Home dock** to pin 0 to 6 borderless monochrome icon buttons
+  along the bottom (no text beneath them), and **Settings → Widgets** to add up
+  to 3 borderless standard Android widgets (with optional monochrome styling) or
+  toggle the built-in Date widget. Remove them all any time for a completely
+  blank gesture home screen.
 - **An app is in the wrong group.** Long-press it, choose **Group**, and
   tick the groups you want.
 - **Why did the order of the groups change?** Smart ordering follows the

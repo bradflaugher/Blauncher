@@ -1,6 +1,5 @@
 package app.olauncher.data
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
@@ -16,21 +15,13 @@ class AppCategoryTest {
         return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
     }
 
-    private fun contrastOnWhite(color: Int): Double = 1.05 / (luminance(color) + 0.05)
+    private fun contrastOnBlack(color: Int): Double = (luminance(color) + 0.05) / 0.05
 
     @Test
-    fun lightThemeColorsMeetTextContrastOnWhite() {
+    fun darkThemeColorsMeetTextContrastOnBlack() {
         AppCategory.entries.forEach { category ->
-            val ratio = contrastOnWhite(category.lightColor)
-            assertTrue("${category.name} is only %.2f:1 on white".format(ratio), ratio >= 4.5)
-        }
-    }
-
-    @Test
-    fun colorForPicksTheThemeVariant() {
-        AppCategory.entries.forEach { category ->
-            assertEquals(category.color, category.colorFor(isDark = true))
-            assertEquals(category.lightColor, category.colorFor(isDark = false))
+            val ratio = contrastOnBlack(category.color)
+            assertTrue("${category.name} is only %.2f:1 on black".format(ratio), ratio >= 4.5)
         }
     }
 }

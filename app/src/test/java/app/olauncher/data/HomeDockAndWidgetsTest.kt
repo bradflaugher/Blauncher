@@ -141,7 +141,6 @@ class HomeDockAndWidgetsTest {
         val prefs = Prefs(context)
         assertEquals(emptyList<HomeWidget>(), prefs.homeWidgets)
         assertTrue(prefs.widgetsMonochrome)
-        assertTrue(prefs.widgetsFramed)
 
         prefs.saveHomeWidget(HomeWidget(10, "Clock", WidgetHeight.COMPACT.heightDp))
         prefs.saveHomeWidget(HomeWidget(11, "Weather", WidgetHeight.MEDIUM.heightDp))

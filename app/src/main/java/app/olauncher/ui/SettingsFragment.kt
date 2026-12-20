@@ -29,7 +29,6 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -160,10 +159,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         initDockRecycler()
         populateHomeDock()
         populateWidgets()
-        populateAppThemeText()
         populateTextSize()
-        populateAlignment()
-        populateDateBold()
         populateSearchEngine()
         populateAppStore()
         populateSmartOrdering()
@@ -186,7 +182,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onClick(view: View) {
-        binding.appThemeSelectLayout.visibility = View.GONE
         binding.swipeDownSelectLayout.visibility = View.GONE
         if (view.id != R.id.textSizeMinus && view.id != R.id.textSizePlus) {
             if (binding.textSizesLayout.isVisible) {
@@ -194,7 +189,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 applyTextSizeScale()
             }
         }
-        binding.alignmentSelectLayout.visibility = View.GONE
 
         when (view.id) {
             R.id.appInfo -> openAppInfo(requireContext(), Process.myUserHandle(), BuildConfig.APPLICATION_ID)
@@ -205,15 +199,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.rateApp -> requireContext().rateApp()
             R.id.searchEngine -> showSearchEngineChooser()
             R.id.appStore -> showAppStoreChooser()
-            R.id.alignment -> binding.alignmentSelectLayout.visibility = View.VISIBLE
-            R.id.alignmentLeft -> viewModel.updateHomeAlignment(Gravity.START)
-            R.id.alignmentCenter -> viewModel.updateHomeAlignment(Gravity.CENTER)
-            R.id.alignmentRight -> viewModel.updateHomeAlignment(Gravity.END)
-            R.id.dateBold -> toggleDateBold()
-            R.id.appThemeText -> binding.appThemeSelectLayout.visibility = View.VISIBLE
-            R.id.themeLight -> updateTheme(AppCompatDelegate.MODE_NIGHT_NO)
-            R.id.themeDark -> updateTheme(AppCompatDelegate.MODE_NIGHT_YES)
-            R.id.themeSystem -> updateTheme(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
             R.id.textSizeValue -> binding.textSizesLayout.visibility = View.VISIBLE
             R.id.tvGestures -> {
                 swipeDownRevealed = true
@@ -237,16 +222,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.alignment -> {
-                prefs.appLabelAlignment = prefs.homeAlignment
-                requireContext().showToast(getString(R.string.alignment_changed))
-            }
-
-            R.id.appThemeText -> {
-                binding.appThemeSelectLayout.visibility = View.VISIBLE
-                binding.themeSystem.visibility = View.VISIBLE
-            }
-
             R.id.swipeUpApp -> toggleSwipeUp()
             R.id.swipeLeftApp -> toggleSwipeLeft()
             R.id.swipeRightApp -> toggleSwipeRight()
@@ -264,21 +239,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.rateApp.setOnClickListener(this)
         binding.smartOrderSettings.searchEngine.setOnClickListener(this)
         binding.smartOrderSettings.appStore.setOnClickListener(this)
-        binding.alignment.setOnClickListener(this)
-        binding.alignmentLeft.setOnClickListener(this)
-        binding.alignmentCenter.setOnClickListener(this)
-        binding.alignmentRight.setOnClickListener(this)
-        binding.dateBold.setOnClickListener(this)
+        binding.tvGestures.setOnClickListener(this)
         binding.swipeUpApp.setOnClickListener(this)
         binding.swipeLeftApp.setOnClickListener(this)
         binding.swipeRightApp.setOnClickListener(this)
         binding.swipeDownAction.setOnClickListener(this)
         binding.search.setOnClickListener(this)
         binding.notifications.setOnClickListener(this)
-        binding.appThemeText.setOnClickListener(this)
-        binding.themeLight.setOnClickListener(this)
-        binding.themeDark.setOnClickListener(this)
-        binding.themeSystem.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
         binding.github.setOnClickListener(this)
         binding.privacyPolicy.setOnClickListener(this)
@@ -289,11 +256,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             } else {
                 editDockShortcut(null)
             }
-        }
-        binding.homeDockSettings.dockIconBorders.setOnClickListener {
-            prefs.dockIconBorders = !prefs.dockIconBorders
-            populateHomeDock()
-            viewModel.refreshHome()
         }
         binding.homeDockSettings.dockIconSpacing.setOnClickListener {
             prefs.dockIconSpacing = prefs.dockIconSpacing.next()
@@ -313,11 +275,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.widgetSettings.addWidget.setOnClickListener { startAddWidgetFlow() }
         binding.widgetSettings.widgetsMonochrome.setOnClickListener {
             prefs.widgetsMonochrome = !prefs.widgetsMonochrome
-            populateWidgets()
-            viewModel.refreshHome()
-        }
-        binding.widgetSettings.widgetsFrame.setOnClickListener {
-            prefs.widgetsFramed = !prefs.widgetsFramed
             populateWidgets()
             viewModel.refreshHome()
         }
@@ -345,8 +302,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.textSizeMinus.setOnClickListener(this)
         binding.textSizePlus.setOnClickListener(this)
 
-        binding.alignment.setOnLongClickListener(this)
-        binding.appThemeText.setOnLongClickListener(this)
         binding.swipeUpApp.setOnLongClickListener(this)
         binding.swipeLeftApp.setOnLongClickListener(this)
         binding.swipeRightApp.setOnLongClickListener(this)
@@ -357,9 +312,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             if (it) {
                 binding.setLauncher.text = getString(R.string.change_default_launcher)
             }
-        }
-        viewModel.homeAppAlignment.observe(viewLifecycleOwner) {
-            populateAlignment()
         }
         viewModel.updateSwipeApps.observe(viewLifecycleOwner) {
             populateSwipeApps()
@@ -400,10 +352,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         jumpSections = listOf(
             getString(R.string.home_dock) to binding.homeDockSettings.root,
             getString(R.string.home_widgets) to binding.widgetSettings.root,
-            getString(R.string.drawer_and_search_short) to binding.smartOrderSettings.root,
             getString(R.string.gestures) to binding.gesturesCard,
+            getString(R.string.drawer_and_search_short) to binding.smartOrderSettings.root,
             getString(R.string.web_links) to binding.webLinkSettings.root,
-            getString(R.string.appearance) to binding.appearanceCard,
+            getString(R.string.display) to binding.displayCard,
             getString(R.string.settings_about_chip) to binding.aboutCard,
         )
 
@@ -490,10 +442,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                         },
                     ),
                     SearchableRow(
-                        view = binding.homeDockSettings.rowDockBorders,
-                        keywords = { "icon borders hairline none ring outline circle dock" },
-                    ),
-                    SearchableRow(
                         view = binding.homeDockSettings.rowDockSpacing,
                         keywords = { "icon spacing gap spread balanced compact wide dock layout" },
                     ),
@@ -519,9 +467,28 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                         view = binding.widgetSettings.rowWidgetsMonochrome,
                         keywords = { "monochrome grayscale black white color widgets" },
                     ),
+                ),
+            ),
+            SearchableSection(
+                card = binding.gesturesCard,
+                sectionKeywords = "gestures swipe",
+                rows = listOf(
                     SearchableRow(
-                        view = binding.widgetSettings.rowWidgetsFrame,
-                        keywords = { "widget borders frame hairline none outline" },
+                        view = binding.rowSwipeUp,
+                        keywords = { "swipe up app drawer gesture ${binding.swipeUpApp.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.rowSwipeLeft,
+                        keywords = { "swipe left app drawer gesture ${binding.swipeLeftApp.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.rowSwipeRight,
+                        keywords = { "swipe right app drawer gesture ${binding.swipeRightApp.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.flSwipeDown,
+                        keywords = { "swipe down notifications search shade gesture" },
+                        normallyVisible = { swipeDownRevealed },
                     ),
                 ),
             ),
@@ -557,29 +524,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 ),
             ),
             SearchableSection(
-                card = binding.gesturesCard,
-                sectionKeywords = "gestures swipe",
-                rows = listOf(
-                    SearchableRow(
-                        view = binding.rowSwipeUp,
-                        keywords = { "swipe up app drawer gesture ${binding.swipeUpApp.text}" },
-                    ),
-                    SearchableRow(
-                        view = binding.rowSwipeLeft,
-                        keywords = { "swipe left app drawer gesture ${binding.swipeLeftApp.text}" },
-                    ),
-                    SearchableRow(
-                        view = binding.rowSwipeRight,
-                        keywords = { "swipe right app drawer gesture ${binding.swipeRightApp.text}" },
-                    ),
-                    SearchableRow(
-                        view = binding.flSwipeDown,
-                        keywords = { "swipe down notifications search shade gesture" },
-                        normallyVisible = { swipeDownRevealed },
-                    ),
-                ),
-            ),
-            SearchableSection(
                 card = binding.webLinkSettings.root,
                 sectionKeywords = "web links websites bookmarks url",
                 rows = listOf(
@@ -597,24 +541,12 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 ),
             ),
             SearchableSection(
-                card = binding.appearanceCard,
-                sectionKeywords = "appearance look display style",
+                card = binding.displayCard,
+                sectionKeywords = "display appearance text size font scale",
                 rows = listOf(
                     SearchableRow(
-                        view = binding.rowTheme,
-                        keywords = { "theme mode dark light system oled black white" },
-                    ),
-                    SearchableRow(
                         view = binding.rowTextSize,
-                        keywords = { "text size font scale larger smaller" },
-                    ),
-                    SearchableRow(
-                        view = binding.rowDateBold,
-                        keywords = { "bold date font weight" },
-                    ),
-                    SearchableRow(
-                        view = binding.rowDateAlignment,
-                        keywords = { "date alignment left center right layout" },
+                        keywords = { "text size font scale larger smaller display appearance" },
                     ),
                 ),
             ),
@@ -747,11 +679,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         dockShortcutRecycler.isVisible = shortcuts.isNotEmpty()
         addDockButton.isVisible = shortcuts.size < HomeShortcut.MAX_COUNT
 
-        dockIconBorders.text = getString(
-            if (prefs.dockIconBorders) R.string.widgets_frame_hairline else R.string.widgets_frame_none
-        )
-        dockIconBorders.describeAs(R.string.dock_icon_borders)
-
         dockIconSpacing.text = getString(
             when (prefs.dockIconSpacing) {
                 DockSpacing.BALANCED -> R.string.dock_spacing_balanced
@@ -761,7 +688,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         )
         dockIconSpacing.describeAs(R.string.dock_icon_spacing)
 
-        dockAdapter?.submit(shortcuts, prefs.dockIconBorders)
+        dockAdapter?.submit(shortcuts)
     }
 
     private inner class DockShortcutAdapter(
@@ -771,12 +698,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     ) : RecyclerView.Adapter<DockShortcutAdapter.Holder>() {
 
         private val items = mutableListOf<HomeShortcut>()
-        private var showBorders = true
 
-        fun submit(newItems: List<HomeShortcut>, borders: Boolean) {
+        fun submit(newItems: List<HomeShortcut>) {
             items.clear()
             items.addAll(newItems)
-            showBorders = borders
             notifyDataSetChanged()
         }
 
@@ -880,13 +805,11 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             val context = holder.itemView.context
             val density = context.resources.displayMetrics.density
             val faded = context.getColorFromAttr(R.attr.primaryColorTrans50)
-            val glyphPad = ((if (showBorders) 10 else 7) * density).toInt()
-            val appIconPad = ((if (showBorders) 7 else 4) * density).toInt()
+            val glyphPad = (7 * density).toInt()
+            val appIconPad = (4 * density).toInt()
 
-            holder.iconView.setBackgroundResource(
-                if (showBorders) R.drawable.bg_quick_action else R.drawable.bg_quick_action_borderless
-            )
-            holder.iconView.clipToOutline = showBorders
+            holder.iconView.setBackgroundResource(R.drawable.bg_quick_action_borderless)
+            holder.iconView.clipToOutline = false
             holder.iconView.alpha = if (shortcut.isBound) 1f else 0.5f
             DockIconLoader.bind(holder.iconView, shortcut, glyphPad, appIconPad)
 
@@ -991,11 +914,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
         widgetsMonochrome.text = getString(if (prefs.widgetsMonochrome) R.string.on else R.string.off)
         widgetsMonochrome.describeAs(R.string.widgets_monochrome)
-
-        widgetsFrame.text = getString(
-            if (prefs.widgetsFramed) R.string.widgets_frame_hairline else R.string.widgets_frame_none
-        )
-        widgetsFrame.describeAs(R.string.widgets_frame)
 
         val density = resources.displayMetrics.density
         val pad = (8 * density).toInt()
@@ -1237,12 +1155,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         contentDescription = getString(R.string.setting_value, getString(label), text)
     }
 
-    private fun toggleDateBold() {
-        prefs.dateBold = !prefs.dateBold
-        populateDateBold()
-        viewModel.refreshHome()
-    }
-
     private fun showQuickGuide() {
         val off = getString(R.string.guide_gesture_off)
         val swipeDown = getString(
@@ -1382,11 +1294,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             .show()
     }
 
-    private fun populateDateBold() {
-        binding.dateBold.text = getString(if (prefs.dateBold) R.string.on else R.string.off)
-        binding.dateBold.describeAs(R.string.bold_date)
-    }
-
     private fun confirmSmartOrderAction(titleRes: Int, messageRes: Int, actionRes: Int, action: () -> Unit) {
         AlertDialog.Builder(requireContext())
             .setTitle(titleRes)
@@ -1422,27 +1329,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         prefs.textSizeScale = pendingTextSizeScale
         pendingTextSizeScale = -1f
         requireActivity().recreate()
-    }
-
-    private fun updateTheme(appTheme: Int) {
-        if (AppCompatDelegate.getDefaultNightMode() == appTheme) return
-        prefs.appTheme = appTheme
-        populateAppThemeText(appTheme)
-        setAppTheme(appTheme)
-    }
-
-    private fun setAppTheme(theme: Int) {
-        if (AppCompatDelegate.getDefaultNightMode() == theme) return
-        requireActivity().recreate()
-    }
-
-    private fun populateAppThemeText(appTheme: Int = prefs.appTheme) {
-        when (appTheme) {
-            AppCompatDelegate.MODE_NIGHT_YES -> binding.appThemeText.text = getString(R.string.dark)
-            AppCompatDelegate.MODE_NIGHT_NO -> binding.appThemeText.text = getString(R.string.light)
-            else -> binding.appThemeText.text = getString(R.string.system_default)
-        }
-        binding.appThemeText.describeAs(R.string.theme_mode)
     }
 
     private fun populateTextSize() {
@@ -1514,7 +1400,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 val start = preview.length
                 preview.append(category.displayName)
                 preview.setSpan(
-                    ForegroundColorSpan(category.colorFor(requireContext())),
+                    ForegroundColorSpan(category.color),
                     start,
                     preview.length,
                     Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
@@ -1582,15 +1468,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             if (_binding != null) populateSmartOrdering()
             viewModel.getAppList()
         }
-    }
-
-    private fun populateAlignment() {
-        when (prefs.homeAlignment) {
-            Gravity.START -> binding.alignment.text = getString(R.string.left)
-            Gravity.CENTER -> binding.alignment.text = getString(R.string.center)
-            Gravity.END -> binding.alignment.text = getString(R.string.right)
-        }
-        binding.alignment.describeAs(R.string.home_layout_alignment)
     }
 
     private fun populateSwipeDownAction() {

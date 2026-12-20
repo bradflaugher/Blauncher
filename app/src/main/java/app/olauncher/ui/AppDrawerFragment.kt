@@ -1,6 +1,7 @@
 package app.olauncher.ui
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,7 +20,6 @@ import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.HomeShortcut
-import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.showToast
@@ -118,7 +118,7 @@ class AppDrawerFragment : Fragment() {
     private fun initAdapter() {
         adapter = AppDrawerAdapter(
             flag,
-            Prefs(requireContext()).appLabelAlignment,
+            Gravity.START,
             appClickListener = { appModel ->
                 // A double tap lands here twice; only the first, while the picker is still
                 // current, may act.

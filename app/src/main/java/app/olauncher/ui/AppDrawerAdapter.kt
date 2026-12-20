@@ -443,7 +443,7 @@ class AppDrawerAdapter(
             glyph?.setBounds(0, 0, glyphSize, glyphSize)
             setCompoundDrawablesRelative(glyph, null, null, null)
             TextViewCompat.setCompoundDrawableTintList(
-                this, ColorStateList.valueOf(header.group.colorFor(context))
+                this, ColorStateList.valueOf(header.group.color)
             )
             contentDescription = listOfNotNull(
                 resources.getQuantityString(R.plurals.group_header_description, header.appCount, name, header.appCount),
@@ -622,7 +622,7 @@ class AppDrawerAdapter(
             appModel.category?.let { category ->
                 categoryMarker.setImageResource(category.iconRes)
                 categoryMarker.contentDescription = category.displayName
-                categoryMarker.imageTintList = ColorStateList.valueOf(category.colorFor(root.context))
+                categoryMarker.imageTintList = ColorStateList.valueOf(category.color)
             }
             // The glyph and profile dot are hidden from TalkBack; the title speaks for them.
             val context = root.context

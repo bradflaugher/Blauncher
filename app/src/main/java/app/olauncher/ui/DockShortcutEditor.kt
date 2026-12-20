@@ -56,12 +56,9 @@ object DockShortcutEditor {
         val moveRight = view.findViewById<TextView>(R.id.dockMoveRight)
 
         val density = context.resources.displayMetrics.density
-        val showBorders = prefs.dockIconBorders
-        val glyphPad = ((if (showBorders) 13 else 9) * density).toInt()
-        val appIconPad = ((if (showBorders) 8 else 5) * density).toInt()
-        iconPreview.setBackgroundResource(
-            if (showBorders) R.drawable.bg_quick_action else R.drawable.bg_quick_action_borderless
-        )
+        val glyphPad = (9 * density).toInt()
+        val appIconPad = (5 * density).toInt()
+        iconPreview.setBackgroundResource(R.drawable.bg_quick_action_borderless)
 
         var updatingFields = false
 

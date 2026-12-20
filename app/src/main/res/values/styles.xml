@@ -1,6 +1,6 @@
 <resources>
 
-    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
 
         <item name="android:forceDarkAllowed">false</item>
 
@@ -9,8 +9,8 @@
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowFullscreen">false</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowAnimationStyle">@style/WindowAnimationTransition</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
@@ -22,20 +22,20 @@
         <!--        <item name="android:windowTranslucentStatus">false</item>-->
         <!--        <item name="android:windowTranslucentNavigation">true</item>-->
 
-        <item name="colorPrimary">@color/black</item>
-        <item name="colorAccent">@color/black</item>
+        <item name="colorPrimary">@color/white</item>
+        <item name="colorAccent">@color/white</item>
 
-        <item name="primaryColor">@color/black</item>
-        <item name="primaryInverseColor">@color/blackInverse</item>
-        <item name="primaryTextShadowColor">@color/blackInverseTrans50</item>
-        <item name="primaryColorTrans50">@color/blackTrans50</item>
-        <item name="primaryColorTrans80">@color/blackTrans80</item>
-        <item name="primaryColorInverseTrans50">@color/blackInverseTrans50</item>
-        <item name="primaryColorInverseTrans80">@color/blackInverseTrans80</item>
-        <item name="primaryColorInverseTrans90">@color/blackInverseTrans90</item>
-        <item name="primaryShadeColor">@color/blackInverseTrans10</item>
-        <item name="primaryShadeDarkColor">@color/blackInverseTrans25</item>
-        <item name="dialogShadeColor">@color/blackInverseTrans50</item>
+        <item name="primaryColor">@color/white</item>
+        <item name="primaryInverseColor">@color/whiteInverse</item>
+        <item name="primaryTextShadowColor">@color/whiteInverseTrans50</item>
+        <item name="primaryColorTrans50">@color/whiteTrans50</item>
+        <item name="primaryColorTrans80">@color/whiteTrans80</item>
+        <item name="primaryColorInverseTrans50">@color/whiteInverseTrans50</item>
+        <item name="primaryColorInverseTrans80">@color/whiteInverseTrans80</item>
+        <item name="primaryColorInverseTrans90">@color/whiteInverseTrans90</item>
+        <item name="primaryShadeColor">@color/whiteInverseTrans10</item>
+        <item name="primaryShadeDarkColor">@color/whiteInverseTrans25</item>
+        <item name="dialogShadeColor">@color/whiteInverseTrans50</item>
 
     </style>
 

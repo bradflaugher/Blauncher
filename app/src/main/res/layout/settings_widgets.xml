@@ -119,33 +119,4 @@
             tools:text="On" />
     </FrameLayout>
 
-    <FrameLayout
-        android:id="@+id/rowWidgetsFrame"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp">
-
-        <TextView
-            style="@style/TextSmall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="120dp"
-            android:gravity="center_vertical"
-            android:minHeight="48dp"
-            android:paddingVertical="8dp"
-            android:text="@string/widgets_frame"
-            android:textColor="?attr/primaryColor" />
-
-        <TextView
-            android:id="@+id/widgetsFrame"
-            style="@style/TextSmallBold"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end|center_vertical"
-            android:gravity="center_vertical"
-            android:minHeight="48dp"
-            android:padding="8dp"
-            tools:text="Hairline" />
-    </FrameLayout>
-
 </LinearLayout>

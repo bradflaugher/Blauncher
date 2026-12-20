@@ -158,7 +158,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         } ?: throw Exception("Invalid Activity")
 
         initObservers()
-        setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
         initPointerAndKeyInput()
         initClickListeners()
@@ -264,9 +263,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
         viewModel.isOlauncherDefault.observe(viewLifecycleOwner) {
             binding.setDefaultLauncher.isVisible = it.not() && prefs.hideSetDefaultLauncher.not()
-        }
-        viewModel.homeAppAlignment.observe(viewLifecycleOwner) {
-            setHomeAlignment(it)
         }
         viewModel.closeAppSheet.observe(viewLifecycleOwner) { closeSheet(animate = isResumed) }
     }
@@ -734,10 +730,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.searchInput.setSelection(draft.length)
     }
 
-    private fun setHomeAlignment(horizontalGravity: Int = prefs.homeAlignment) {
-        binding.date.gravity = horizontalGravity
-    }
-
     private fun populateHomeScreen() {
         populateDate()
         populateHomeDock()
@@ -749,7 +741,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         if (!prefs.showDateWidget) return
         val dateText = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(Date())
         binding.date.text = dateText.replace(".,", ",")
-        binding.date.typeface = Typefaces.forWeight(prefs.dateBold)
+        binding.date.typeface = Typefaces.MEDIUM
     }
 
     /**
@@ -848,9 +840,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 outerMarginPx = sidePx
             }
         }
-        val showBorders = prefs.dockIconBorders
-        val glyphPad = (buttonSize * if (showBorders) 0.26f else 0.21f).toInt()
-        val appIconPad = (buttonSize * if (showBorders) 0.17f else 0.12f).toInt()
+        val glyphPad = (buttonSize * 0.21f).toInt()
+        val appIconPad = (buttonSize * 0.12f).toInt()
 
         resolved.forEachIndexed { index, shortcut ->
             val button = ImageView(context).apply {
@@ -858,10 +849,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                     marginStart = if (index == 0) outerMarginPx else interiorGapPx
                     marginEnd = if (index == resolved.lastIndex) outerMarginPx else 0
                 }
-                setBackgroundResource(
-                    if (showBorders) R.drawable.bg_quick_action else R.drawable.bg_quick_action_borderless
-                )
-                clipToOutline = showBorders
+                setBackgroundResource(R.drawable.bg_quick_action_borderless)
+                clipToOutline = false
                 isClickable = true
                 isFocusable = true
                 scaleType = ImageView.ScaleType.FIT_CENTER
@@ -1027,9 +1016,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
         val container = binding.widgetContainer
         val monochrome = prefs.widgetsMonochrome
-        val framed = prefs.widgetsFramed
         val signature = valid.joinToString("|") { "${it.appWidgetId}:${it.heightDp}" } +
-            ":mono=$monochrome:frame=$framed"
+            ":mono=$monochrome"
         if (signature == renderedWidgetSignature && container.isVisible == valid.isNotEmpty()) {
             return
         }
@@ -1048,7 +1036,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val host = HomeWidgetHost.get(context)
         val density = resources.displayMetrics.density
         val spacingPx = (12 * density).toInt()
-        val framePadPx = if (framed) (8 * density).toInt() else 0
 
         valid.forEachIndexed { index, widget ->
             val info = manager.getAppWidgetInfo(widget.appWidgetId) ?: return@forEachIndexed
@@ -1068,11 +1055,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 ).apply {
                     if (index > 0) topMargin = spacingPx
                 }
-                if (framed) {
-                    setBackgroundResource(R.drawable.bg_coach_card)
-                    clipToOutline = true
-                    setPadding(framePadPx, framePadPx, framePadPx, framePadPx)
-                }
             }
             wrapper.addView(
                 hostView,
@@ -1085,7 +1067,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 val wPx = (right - left - v.paddingLeft - v.paddingRight).coerceAtLeast(0)
                 if (wPx > 0) {
                     val widthDp = wPx / density
-                    val heightDp = (widget.heightDp - if (framed) 16 else 0).coerceAtLeast(48).toFloat()
+                    val heightDp = widget.heightDp.coerceAtLeast(48).toFloat()
                     hostView.updateSizeDp(widthDp, heightDp)
                 }
             }

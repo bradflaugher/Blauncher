@@ -288,7 +288,7 @@ object VisibilityEditor {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
                     TextViewCompat.setCompoundDrawableTintList(
                         this,
-                        ColorStateList.valueOf(category.colorFor(context)),
+                        ColorStateList.valueOf(category.color),
                     )
                 } else {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)

@@ -2,8 +2,6 @@ package app.olauncher.data
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.view.Gravity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 import app.olauncher.helper.Onboarding
 import app.olauncher.helper.Tip
@@ -20,12 +18,8 @@ class Prefs(context: Context) {
     private val SEARCH_DRAFT = "SEARCH_DRAFT"
     private val SEARCH_ENGINE = "SEARCH_ENGINE"
     private val APP_STORE_PACKAGE = "APP_STORE_PACKAGE"
-    private val HOME_ALIGNMENT = "HOME_ALIGNMENT"
-    private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
-    private val DATE_BOLD = "DATE_BOLD"
     private val SWIPE_LEFT_ENABLED = "SWIPE_LEFT_ENABLED"
     private val SWIPE_RIGHT_ENABLED = "SWIPE_RIGHT_ENABLED"
-    private val APP_THEME = "APP_THEME"
     private val SWIPE_DOWN_ACTION = "SWIPE_DOWN_ACTION"
     private val TEXT_SIZE_SCALE = "TEXT_SIZE_SCALE"
     private val HIDE_SET_DEFAULT_LAUNCHER = "HIDE_SET_DEFAULT_LAUNCHER"
@@ -57,12 +51,10 @@ class Prefs(context: Context) {
     private val PASSWORD_APP_CLASS_NAME = "PASSWORD_APP_CLASS_NAME"
     private val SHORTCUT_GLYPH = "SHORTCUT_GLYPH"
     private val HOME_SHORTCUTS = "HOME_SHORTCUTS"
-    private val DOCK_ICON_BORDERS = "DOCK_ICON_BORDERS"
     private val DOCK_ICON_SPACING = "DOCK_ICON_SPACING"
     private val HOME_WIDGETS = "HOME_WIDGETS"
     private val SHOW_DATE_WIDGET = "SHOW_DATE_WIDGET"
     private val WIDGETS_MONOCHROME = "WIDGETS_MONOCHROME"
-    private val WIDGETS_FRAMED = "WIDGETS_FRAMED"
 
     private val SWIPE_UP_ENABLED = "SWIPE_UP_ENABLED"
     private val APP_NAME_SWIPE_UP = "APP_NAME_SWIPE_UP"
@@ -124,8 +116,14 @@ class Prefs(context: Context) {
             "AUTO_SHOW_KEYBOARD",
             // Emphasis went once the drawer opened on closed categories.
             "EMPHASIZED_APPS",
-            // Replaced by optional icon borders.
+            // Replaced by borderless dark-only defaults with centered bold date.
             "DOCK_ICON_STYLE",
+            "DOCK_ICON_BORDERS",
+            "WIDGETS_FRAMED",
+            "APP_THEME",
+            "HOME_ALIGNMENT",
+            "APP_LABEL_ALIGNMENT",
+            "DATE_BOLD",
         )
         if (obsoleteKeys.any(prefs::contains)) {
             prefs.edit { obsoleteKeys.forEach(::remove) }
@@ -232,19 +230,6 @@ class Prefs(context: Context) {
         get() = SearchEngine.fromName(prefs.getString(SEARCH_ENGINE, null))
         set(value) = prefs.edit { putString(SEARCH_ENGINE, value.name) }
 
-    var homeAlignment: Int
-        get() = prefs.getInt(HOME_ALIGNMENT, Gravity.START)
-        set(value) = prefs.edit { putInt(HOME_ALIGNMENT, value).apply() }
-
-    var appLabelAlignment: Int
-        get() = prefs.getInt(APP_LABEL_ALIGNMENT, Gravity.START)
-        set(value) = prefs.edit { putInt(APP_LABEL_ALIGNMENT, value).apply() }
-
-    /** Draws the home-screen date in the medium face instead of the light one. */
-    var dateBold: Boolean
-        get() = prefs.getBoolean(DATE_BOLD, false)
-        set(value) = prefs.edit { putBoolean(DATE_BOLD, value).apply() }
-
     /** Ordered groups that always stay on top of the drawer. */
     var pinnedCategories: List<AppCategory>
         get() {
@@ -303,10 +288,6 @@ class Prefs(context: Context) {
     var swipeRightEnabled: Boolean
         get() = prefs.getBoolean(SWIPE_RIGHT_ENABLED, true)
         set(value) = prefs.edit { putBoolean(SWIPE_RIGHT_ENABLED, value).apply() }
-
-    var appTheme: Int
-        get() = prefs.getInt(APP_THEME, AppCompatDelegate.MODE_NIGHT_YES)
-        set(value) = prefs.edit { putInt(APP_THEME, value).apply() }
 
     var textSizeScale: Float
         get() = prefs.getFloat(TEXT_SIZE_SCALE, 1.0f)
@@ -463,11 +444,6 @@ class Prefs(context: Context) {
         homeShortcuts = list
     }
 
-    /** Wraps each bottom Home dock icon in a circular hairline border (on by default). */
-    var dockIconBorders: Boolean
-        get() = prefs.getBoolean(DOCK_ICON_BORDERS, true)
-        set(value) = prefs.edit { putBoolean(DOCK_ICON_BORDERS, value) }
-
     /** Horizontal spacing between bottom Home dock icons (Balanced, Spread, or Compact). */
     var dockIconSpacing: DockSpacing
         get() = DockSpacing.fromName(prefs.getString(DOCK_ICON_SPACING, null))
@@ -514,11 +490,6 @@ class Prefs(context: Context) {
     var widgetsMonochrome: Boolean
         get() = prefs.getBoolean(WIDGETS_MONOCHROME, true)
         set(value) = prefs.edit { putBoolean(WIDGETS_MONOCHROME, value) }
-
-    /** Wraps each Home widget in Blauncher's subtle rounded hairline border. */
-    var widgetsFramed: Boolean
-        get() = prefs.getBoolean(WIDGETS_FRAMED, true)
-        set(value) = prefs.edit { putBoolean(WIDGETS_FRAMED, value) }
 
     var shortcutIdSwipeLeft: String
         get() = prefs.getString(SHORTCUT_ID_SWIPE_LEFT, "").toString()
