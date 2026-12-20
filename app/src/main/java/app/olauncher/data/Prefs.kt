@@ -56,6 +56,12 @@ class Prefs(context: Context) {
     private val PASSWORD_APP_USER = "PASSWORD_APP_USER"
     private val PASSWORD_APP_CLASS_NAME = "PASSWORD_APP_CLASS_NAME"
     private val SHORTCUT_GLYPH = "SHORTCUT_GLYPH"
+    private val HOME_SHORTCUTS = "HOME_SHORTCUTS"
+    private val DOCK_ICON_STYLE = "DOCK_ICON_STYLE"
+    private val HOME_WIDGETS = "HOME_WIDGETS"
+    private val SHOW_DATE_WIDGET = "SHOW_DATE_WIDGET"
+    private val WIDGETS_MONOCHROME = "WIDGETS_MONOCHROME"
+    private val WIDGETS_FRAMED = "WIDGETS_FRAMED"
 
     private val SWIPE_UP_ENABLED = "SWIPE_UP_ENABLED"
     private val APP_NAME_SWIPE_UP = "APP_NAME_SWIPE_UP"
@@ -124,6 +130,31 @@ class Prefs(context: Context) {
         migratePinnedCategory()
         migrateFirstSettingsOpen()
         migrateTipsRevision()
+        migrateHomeShortcuts()
+    }
+
+    // Carries over the legacy single shortcut button beside the search bar into the new 0-4
+    // round bottom dock (Apps & search + the user's chosen shortcut/password manager).
+    private fun migrateHomeShortcuts() {
+        if (prefs.contains(HOME_SHORTCUTS)) return
+        val hasLegacy = prefs.contains(PASSWORD_APP_PACKAGE) || prefs.contains(SHORTCUT_GLYPH)
+        if (!hasLegacy) return
+        val legacyPkg = prefs.getString(PASSWORD_APP_PACKAGE, "").orEmpty()
+        val legacyName = prefs.getString(PASSWORD_APP_NAME, "").orEmpty()
+        val legacyUser = prefs.getString(PASSWORD_APP_USER, "").orEmpty()
+        val legacyClass = prefs.getString(PASSWORD_APP_CLASS_NAME, "").orEmpty().ifBlank { null }
+        val legacyGlyph = ShortcutGlyph.fromName(prefs.getString(SHORTCUT_GLYPH, null))
+        val migrated = listOf(
+            HomeShortcut.appDrawer(),
+            HomeShortcut.defaultPasswordSlot(
+                glyph = legacyGlyph,
+                label = legacyName.ifBlank { "Password manager" },
+                packageName = legacyPkg,
+                activityClassName = legacyClass,
+                user = legacyUser,
+            ),
+        )
+        prefs.edit { putString(HOME_SHORTCUTS, HomeShortcut.toJson(migrated)) }
     }
 
     // The single "settings opened once" flag grew into per-gesture tips. Anyone who already
@@ -382,6 +413,97 @@ class Prefs(context: Context) {
         remove(PASSWORD_APP_CLASS_NAME)
     }
 
+    /**
+     * The 0 to 4 round icon buttons pinned along the bottom of Home. Defaults to Apps & search
+     * plus the password-manager shortcut until the user edits or clears them.
+     */
+    var homeShortcuts: List<HomeShortcut>
+        get() {
+            if (!prefs.contains(HOME_SHORTCUTS)) return HomeShortcut.defaults()
+            return HomeShortcut.fromJson(prefs.getString(HOME_SHORTCUTS, null)) ?: HomeShortcut.defaults()
+        }
+        set(value) = prefs.edit {
+            putString(HOME_SHORTCUTS, HomeShortcut.toJson(value.take(HomeShortcut.MAX_COUNT)))
+        }
+
+    fun homeShortcut(id: String): HomeShortcut? = homeShortcuts.find { it.id == id }
+
+    fun saveHomeShortcut(shortcut: HomeShortcut) {
+        val current = homeShortcuts
+        homeShortcuts = if (current.any { it.id == shortcut.id }) {
+            current.map { if (it.id == shortcut.id) shortcut else it }
+        } else {
+            (current + shortcut).take(HomeShortcut.MAX_COUNT)
+        }
+    }
+
+    fun removeHomeShortcut(id: String) {
+        homeShortcuts = homeShortcuts.filterNot { it.id == id }
+    }
+
+    fun moveHomeShortcut(id: String, delta: Int) {
+        val list = homeShortcuts.toMutableList()
+        val from = list.indexOfFirst { it.id == id }
+        if (from < 0) return
+        val to = (from + delta).coerceIn(0, list.lastIndex)
+        if (from == to) return
+        val item = list.removeAt(from)
+        list.add(to, item)
+        homeShortcuts = list
+    }
+
+    /** Monochrome (default) or subtle category-tinted glyphs for bottom dock buttons. */
+    var dockIconStyle: DockIconStyle
+        get() = DockIconStyle.fromName(prefs.getString(DOCK_ICON_STYLE, null))
+        set(value) = prefs.edit { putString(DOCK_ICON_STYLE, value.name) }
+
+    /** Optional Android AppWidgets placed in the open middle area of Home (0 to 3). */
+    var homeWidgets: List<HomeWidget>
+        get() = HomeWidget.fromJson(prefs.getString(HOME_WIDGETS, null))
+        set(value) = prefs.edit {
+            if (value.isEmpty()) remove(HOME_WIDGETS)
+            else putString(HOME_WIDGETS, HomeWidget.toJson(value.take(HomeWidget.MAX_COUNT)))
+        }
+
+    fun saveHomeWidget(widget: HomeWidget) {
+        val current = homeWidgets
+        homeWidgets = if (current.any { it.appWidgetId == widget.appWidgetId }) {
+            current.map { if (it.appWidgetId == widget.appWidgetId) widget else it }
+        } else {
+            (current + widget).take(HomeWidget.MAX_COUNT)
+        }
+    }
+
+    fun removeHomeWidget(appWidgetId: Int) {
+        homeWidgets = homeWidgets.filterNot { it.appWidgetId == appWidgetId }
+    }
+
+    fun moveHomeWidget(appWidgetId: Int, delta: Int) {
+        val list = homeWidgets.toMutableList()
+        val from = list.indexOfFirst { it.appWidgetId == appWidgetId }
+        if (from < 0) return
+        val to = (from + delta).coerceIn(0, list.lastIndex)
+        if (from == to) return
+        val item = list.removeAt(from)
+        list.add(to, item)
+        homeWidgets = list
+    }
+
+    /** Shows Blauncher's built-in Date widget at the top of Home (links to the calendar app). */
+    var showDateWidget: Boolean
+        get() = prefs.getBoolean(SHOW_DATE_WIDGET, true)
+        set(value) = prefs.edit { putBoolean(SHOW_DATE_WIDGET, value) }
+
+    /** Applies a calm black-and-white filter to third-party widgets on Home. */
+    var widgetsMonochrome: Boolean
+        get() = prefs.getBoolean(WIDGETS_MONOCHROME, true)
+        set(value) = prefs.edit { putBoolean(WIDGETS_MONOCHROME, value) }
+
+    /** Wraps each Home widget in Blauncher's subtle rounded hairline border. */
+    var widgetsFramed: Boolean
+        get() = prefs.getBoolean(WIDGETS_FRAMED, true)
+        set(value) = prefs.edit { putBoolean(WIDGETS_FRAMED, value) }
+
     var shortcutIdSwipeLeft: String
         get() = prefs.getString(SHORTCUT_ID_SWIPE_LEFT, "").toString()
         set(value) = prefs.edit { putString(SHORTCUT_ID_SWIPE_LEFT, value) }
@@ -436,6 +558,14 @@ class Prefs(context: Context) {
         if (appPackageSwipeLeft == packageName) appActivityClassNameSwipeLeft = activityClassName
         if (appPackageSwipeRight == packageName) appActivityClassNameRight = activityClassName
         if (appPackageSwipeUp == packageName) appActivityClassNameSwipeUp = activityClassName
+        val shortcuts = homeShortcuts
+        if (shortcuts.any { it.kind == ShortcutKind.APP && it.packageName == packageName }) {
+            homeShortcuts = shortcuts.map { s ->
+                if (s.kind == ShortcutKind.APP && s.packageName == packageName) {
+                    s.copy(activityClassName = activityClassName)
+                } else s
+            }
+        }
     }
 
     fun getAppRenameLabel(appPackage: String): String = prefs.getString(appPackage, "").toString()

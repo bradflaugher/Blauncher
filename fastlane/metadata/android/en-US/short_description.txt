@@ -1,1 +1,1 @@
-Minimalist gesture launcher: the date, web search, and a key to your passwords.
+Minimalist gesture launcher: icon dock, monochrome widgets, and combo search.

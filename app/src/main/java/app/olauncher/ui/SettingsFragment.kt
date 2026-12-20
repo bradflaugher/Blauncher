@@ -1,13 +1,15 @@
 package app.olauncher.ui
 
-import android.content.Context
+import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Process
 import android.text.Spannable
-import android.text.TextUtils
 import android.text.SpannableStringBuilder
-import android.graphics.Typeface
+import android.text.TextUtils
 import android.text.style.BulletSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
@@ -16,20 +18,17 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.content.res.ColorStateList
 import android.widget.ArrayAdapter
-import android.widget.GridLayout
 import android.widget.ImageView
-import android.widget.ScrollView
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
@@ -38,11 +37,17 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.Constants
+import app.olauncher.data.DockIconStyle
+import app.olauncher.data.HomeShortcut
+import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
 import app.olauncher.data.SearchEngine
-import app.olauncher.data.ShortcutGlyph
+import app.olauncher.data.ShortcutKind
 import app.olauncher.data.WebLink
+import app.olauncher.data.WidgetHeight
 import app.olauncher.databinding.FragmentSettingsBinding
+import app.olauncher.helper.DockIconLoader
+import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.SmartOrder
 import app.olauncher.helper.findInstalledAppStoreByPackage
 import app.olauncher.helper.findInstalledAppStores
@@ -63,6 +68,35 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private var pendingVisibilityEditor = false
+
+    private var pendingWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var pendingWidgetProvider: AppWidgetProviderInfo? = null
+
+    private val bindWidgetLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val widgetId = pendingWidgetId
+        val provider = pendingWidgetProvider
+        if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && provider != null) {
+            finishOrConfigureWidget(widgetId, provider)
+        } else {
+            cancelPendingWidget()
+        }
+    }
+
+    private val configureWidgetLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val widgetId = pendingWidgetId
+        val provider = pendingWidgetProvider
+        viewModel.isWidgetBinding = false
+        if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID && provider != null) {
+            commitAddedWidget(widgetId, provider)
+        } else {
+            cancelPendingWidget()
+        }
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
         return binding.root
@@ -83,14 +117,12 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         } ?: throw Exception("Invalid Activity")
         viewModel.isOlauncherDefault()
 
-        // Home button for recents feature disabled
-        // populateHomeButtonRecents()
+        populateHomeDock()
+        populateWidgets()
         populateAppThemeText()
         populateTextSize()
         populateAlignment()
         populateDateBold()
-        populatePasswordApp()
-        populateShortcutGlyph()
         populateSearchEngine()
         populateAppStore()
         populateSmartOrdering()
@@ -103,8 +135,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onResume() {
         super.onResume()
-        // Refresh web links, hidden count, and the cached app list in case ShareWebLinkActivity
-        // saved a link while Settings was paused (for example, in split-screen).
+        populateHomeDock()
+        populateWidgets()
         populateWebLinks()
         populateAppStore()
         populateSmartOrdering()
@@ -129,10 +161,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.sendFeedback -> requireContext().openUrl(Constants.URL_FEEDBACK)
             R.id.shareApp -> requireContext().shareApp()
             R.id.rateApp -> requireContext().rateApp()
-            // Home button for recents feature disabled
-            // R.id.homeButtonRecents -> toggleHomeButtonRecents()
-            R.id.passwordApp -> showAppList(Constants.FLAG_SET_PASSWORD_APP)
-            R.id.shortcutGlyph -> showShortcutGlyphChooser()
             R.id.searchEngine -> showSearchEngineChooser()
             R.id.appStore -> showAppStoreChooser()
             R.id.alignment -> binding.alignmentSelectLayout.visibility = View.VISIBLE
@@ -189,10 +217,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.sendFeedback.setOnClickListener(this)
         binding.shareApp.setOnClickListener(this)
         binding.rateApp.setOnClickListener(this)
-        // Home button for recents feature disabled
-        // binding.homeButtonRecents.setOnClickListener(this)
-        binding.passwordApp.setOnClickListener(this)
-        binding.shortcutGlyph.setOnClickListener(this)
         binding.searchEngine.setOnClickListener(this)
         binding.appStore.setOnClickListener(this)
         binding.alignment.setOnClickListener(this)
@@ -213,6 +237,43 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.textSizeValue.setOnClickListener(this)
         binding.github.setOnClickListener(this)
         binding.privacyPolicy.setOnClickListener(this)
+
+        binding.homeDockSettings.addDockButton.setOnClickListener {
+            if (prefs.homeShortcuts.size >= HomeShortcut.MAX_COUNT) {
+                requireContext().showToast(R.string.dock_max_reached)
+            } else {
+                editDockShortcut(null)
+            }
+        }
+        binding.homeDockSettings.dockIconStyle.setOnClickListener {
+            prefs.dockIconStyle = when (prefs.dockIconStyle) {
+                DockIconStyle.MONOCHROME -> DockIconStyle.SOFT_TINT
+                DockIconStyle.SOFT_TINT -> DockIconStyle.MONOCHROME
+            }
+            populateHomeDock()
+            viewModel.refreshHome()
+        }
+
+        binding.widgetSettings.dateWidgetToggle.setOnClickListener {
+            prefs.showDateWidget = !prefs.showDateWidget
+            populateWidgets()
+            viewModel.refreshHome()
+        }
+        binding.widgetSettings.dateWidgetToggle.setOnLongClickListener {
+            showAppList(Constants.FLAG_SET_CALENDAR_APP)
+            true
+        }
+        binding.widgetSettings.addWidget.setOnClickListener { startAddWidgetFlow() }
+        binding.widgetSettings.widgetsMonochrome.setOnClickListener {
+            prefs.widgetsMonochrome = !prefs.widgetsMonochrome
+            populateWidgets()
+            viewModel.refreshHome()
+        }
+        binding.widgetSettings.widgetsFrame.setOnClickListener {
+            prefs.widgetsFramed = !prefs.widgetsFramed
+            populateWidgets()
+            viewModel.refreshHome()
+        }
 
         binding.smartOrderSettings.refreshCategories.setOnClickListener {
             confirmSmartOrderAction(R.string.app_groups, R.string.confirm_refresh_categories, R.string.recategorize) {
@@ -257,7 +318,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             populateSwipeApps()
         }
         viewModel.refreshHome.observe(viewLifecycleOwner) {
-            populatePasswordApp()
+            populateHomeDock()
+            populateWidgets()
         }
         viewModel.appList.observe(viewLifecycleOwner) {
             maybeOpenPendingVisibilityEditor()
@@ -268,6 +330,333 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.privateSpaceApps.observe(viewLifecycleOwner) {
             maybeOpenPendingVisibilityEditor()
         }
+    }
+
+    // --- Home dock (0 to 4 round icon-only bottom buttons) ---
+
+    private fun populateHomeDock() = with(binding.homeDockSettings) {
+        val context = requireContext()
+        val shortcuts = prefs.homeShortcuts
+        dockShortcutList.removeAllViews()
+        dockEmptyState.isVisible = shortcuts.isEmpty()
+        addDockButton.isVisible = shortcuts.size < HomeShortcut.MAX_COUNT
+
+        dockIconStyle.text = getString(
+            when (prefs.dockIconStyle) {
+                DockIconStyle.MONOCHROME -> R.string.dock_icon_style_monochrome
+                DockIconStyle.SOFT_TINT -> R.string.dock_icon_style_soft_tint
+            }
+        )
+        dockIconStyle.describeAs(R.string.dock_icon_style)
+
+        val density = resources.displayMetrics.density
+        val iconSize = (40 * density).toInt()
+        val glyphPad = (10 * density).toInt()
+        val appIconPad = (7 * density).toInt()
+        val rowPadV = (8 * density).toInt()
+        val faded = context.getColorFromAttr(R.attr.primaryColorTrans50)
+        val primary = context.getColorFromAttr(R.attr.primaryColor)
+
+        shortcuts.forEach { shortcut ->
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = (56 * density).toInt()
+                setPadding(0, rowPadV, 0, rowPadV)
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { editDockShortcut(shortcut) }
+            }
+
+            val iconView = ImageView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
+                setBackgroundResource(R.drawable.bg_quick_action)
+                clipToOutline = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                alpha = if (shortcut.isBound) 1f else 0.5f
+                DockIconLoader.bind(this, shortcut, prefs.dockIconStyle, glyphPad, appIconPad)
+            }
+            row.addView(iconView)
+
+            val name = shortcut.label.ifBlank { shortcut.glyph.label }
+            val subtitle = when (shortcut.kind) {
+                ShortcutKind.APP_DRAWER -> getString(R.string.dock_type_drawer)
+                ShortcutKind.APP -> if (shortcut.isBound) getString(R.string.dock_type_app) else getString(R.string.dock_unbound)
+                ShortcutKind.PINNED_SHORTCUT -> getString(R.string.dock_type_shortcut)
+                ShortcutKind.WEB_LINK -> "${getString(R.string.dock_type_web)} · ${WebLink.shortAddress(shortcut.url)}"
+                ShortcutKind.SSH_LINK -> "${getString(R.string.dock_type_ssh)} · ${HomeShortcut.shortSshLabel(shortcut.url)}"
+            }
+            val text = SpannableStringBuilder(name).apply {
+                val start = length
+                append("  ").append(subtitle)
+                setSpan(ForegroundColorSpan(faded), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(RelativeSizeSpan(0.82f), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+
+            row.addView(TextView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = (14 * density).toInt()
+                }
+                setTextAppearance(R.style.TextSmall)
+                setTextColor(primary)
+                this.text = text
+                ellipsize = TextUtils.TruncateAt.END
+                maxLines = 1
+            })
+            row.contentDescription = "$name, $subtitle"
+            dockShortcutList.addView(row)
+        }
+    }
+
+    private fun editDockShortcut(shortcut: HomeShortcut?) {
+        DockShortcutEditor.show(
+            context = requireContext(),
+            prefs = prefs,
+            existing = shortcut,
+            onPickApp = { draft ->
+                viewModel.pendingDockDraft = draft
+                showAppList(Constants.FLAG_SET_DOCK_SHORTCUT)
+            },
+            onSaved = {
+                if (_binding != null) populateHomeDock()
+                viewModel.refreshHome()
+            },
+        )
+    }
+
+    // --- Home widgets (optional Android AppWidgets in the middle canvas) ---
+
+    private fun populateWidgets() = with(binding.widgetSettings) {
+        val context = requireContext()
+        val widgets = prefs.homeWidgets
+        widgetList.removeAllViews()
+        widgetsEmptyState.isVisible = widgets.isEmpty()
+        addWidget.isVisible = widgets.size < HomeWidget.MAX_COUNT
+
+        dateWidgetToggle.text = getString(if (prefs.showDateWidget) R.string.on else R.string.off)
+        dateWidgetToggle.describeAs(R.string.date_widget)
+
+        widgetsMonochrome.text = getString(if (prefs.widgetsMonochrome) R.string.on else R.string.off)
+        widgetsMonochrome.describeAs(R.string.widgets_monochrome)
+
+        widgetsFrame.text = getString(
+            if (prefs.widgetsFramed) R.string.widgets_frame_hairline else R.string.widgets_frame_none
+        )
+        widgetsFrame.describeAs(R.string.widgets_frame)
+
+        val density = resources.displayMetrics.density
+        val pad = (8 * density).toInt()
+        val faded = context.getColorFromAttr(R.attr.primaryColorTrans50)
+        val primary = context.getColorFromAttr(R.attr.primaryColor)
+
+        widgets.forEach { widget ->
+            val heightLabel = getString(WidgetHeight.nearest(widget.heightDp).labelRes)
+            val name = widget.label.ifBlank { getString(R.string.home_widgets) }
+            val text = SpannableStringBuilder(name).apply {
+                val start = length
+                append("  ").append(heightLabel)
+                setSpan(ForegroundColorSpan(faded), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(RelativeSizeSpan(0.82f), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            widgetList.addView(TextView(context).apply {
+                setTextAppearance(R.style.TextSmall)
+                setTextColor(primary)
+                this.text = text
+                ellipsize = TextUtils.TruncateAt.END
+                maxLines = 1
+                minHeight = (48 * density).toInt()
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, pad, pad, pad)
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                contentDescription = "$name, $heightLabel"
+                setOnClickListener { showWidgetActionsDialog(widget) }
+            })
+        }
+    }
+
+    private fun startAddWidgetFlow() {
+        val context = requireContext()
+        if (prefs.homeWidgets.size >= HomeWidget.MAX_COUNT) {
+            context.showToast(R.string.widget_max_reached)
+            return
+        }
+        WidgetPickerDialog.show(context) { provider ->
+            bindSelectedWidget(provider)
+        }
+    }
+
+    private fun bindSelectedWidget(provider: AppWidgetProviderInfo) {
+        val context = requireContext()
+        val manager = AppWidgetManager.getInstance(context)
+        if (manager == null) {
+            context.showToast(R.string.pin_widget_failed)
+            return
+        }
+        val widgetId = HomeWidgetHost.get(context).allocateAppWidgetId()
+        pendingWidgetId = widgetId
+        pendingWidgetProvider = provider
+
+        val allowed = try {
+            manager.bindAppWidgetIdIfAllowed(widgetId, provider.profile, provider.provider, null)
+        } catch (_: Exception) {
+            false
+        }
+        if (allowed) {
+            finishOrConfigureWidget(widgetId, provider)
+        } else {
+            val bindIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider)
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, provider.profile)
+            }
+            viewModel.isWidgetBinding = true
+            try {
+                bindWidgetLauncher.launch(bindIntent)
+            } catch (_: Exception) {
+                cancelPendingWidget()
+                context.showToast(R.string.pin_widget_failed)
+            }
+        }
+    }
+
+    private fun finishOrConfigureWidget(widgetId: Int, provider: AppWidgetProviderInfo) {
+        val needsConfigure = provider.configure != null &&
+            (provider.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) == 0
+        if (needsConfigure) {
+            val configIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                component = provider.configure
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+            }
+            viewModel.isWidgetBinding = true
+            try {
+                configureWidgetLauncher.launch(configIntent)
+            } catch (_: Exception) {
+                // If the configuration activity cannot be launched directly, commit the widget anyway.
+                viewModel.isWidgetBinding = false
+                commitAddedWidget(widgetId, provider)
+            }
+        } else {
+            viewModel.isWidgetBinding = false
+            commitAddedWidget(widgetId, provider)
+        }
+    }
+
+    private fun commitAddedWidget(widgetId: Int, provider: AppWidgetProviderInfo) {
+        val context = requireContext()
+        val density = resources.displayMetrics.density.coerceAtLeast(1f)
+        val minHeightDp = (provider.minHeight / density).toInt()
+        val height = WidgetHeight.forMinHeightDp(minHeightDp)
+        val label = HomeWidgetHost.providerDisplayLabel(context, provider)
+        prefs.saveHomeWidget(HomeWidget(appWidgetId = widgetId, label = label, heightDp = height.heightDp))
+        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+        pendingWidgetProvider = null
+        if (_binding != null) populateWidgets()
+        viewModel.refreshHome()
+        context.showToast(getString(R.string.widget_added, label))
+    }
+
+    private fun cancelPendingWidget() {
+        viewModel.isWidgetBinding = false
+        if (pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            context?.let { HomeWidgetHost.deleteWidgetId(it, pendingWidgetId) }
+        }
+        pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+        pendingWidgetProvider = null
+    }
+
+    private fun showWidgetActionsDialog(widget: HomeWidget) {
+        val context = requireContext()
+        val all = prefs.homeWidgets
+        val idx = all.indexOfFirst { it.appWidgetId == widget.appWidgetId }
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+
+        actions += getString(R.string.widget_resize) to { showWidgetResizeDialog(widget) }
+        if (idx > 0) {
+            actions += getString(R.string.widget_move_up) to {
+                prefs.moveHomeWidget(widget.appWidgetId, -1)
+                populateWidgets()
+                viewModel.refreshHome()
+            }
+        }
+        if (idx in 0 until all.lastIndex) {
+            actions += getString(R.string.widget_move_down) to {
+                prefs.moveHomeWidget(widget.appWidgetId, 1)
+                populateWidgets()
+                viewModel.refreshHome()
+            }
+        }
+        val info = AppWidgetManager.getInstance(context)?.getAppWidgetInfo(widget.appWidgetId)
+        val reconfigurable = info?.configure != null &&
+            (info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE) != 0
+        if (reconfigurable) {
+            actions += getString(R.string.widget_reconfigure) to {
+                try {
+                    viewModel.isWidgetBinding = true
+                    HomeWidgetHost.get(context).startAppWidgetConfigureActivityForResult(
+                        requireActivity(),
+                        widget.appWidgetId,
+                        0,
+                        0,
+                        null,
+                    )
+                } catch (_: Exception) {
+                    viewModel.isWidgetBinding = false
+                }
+            }
+        }
+        actions += getString(R.string.remove) to {
+            HomeWidgetHost.deleteWidgetId(context, widget.appWidgetId)
+            prefs.removeHomeWidget(widget.appWidgetId)
+            populateWidgets()
+            viewModel.refreshHome()
+            context.showToast(R.string.widget_removed)
+        }
+
+        AlertDialog.Builder(context)
+            .setTitle(widget.label.ifBlank { getString(R.string.home_widgets) })
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                actions[which].second.invoke()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    private fun showWidgetResizeDialog(widget: HomeWidget) {
+        val context = requireContext()
+        val presets = WidgetHeight.entries
+        val checked = presets.indexOf(WidgetHeight.nearest(widget.heightDp))
+        AlertDialog.Builder(context)
+            .setTitle(R.string.widget_resize)
+            .setSingleChoiceItems(
+                presets.map { getString(it.labelRes) }.toTypedArray(),
+                checked,
+            ) { dialog, which ->
+                prefs.saveHomeWidget(widget.copy(heightDp = presets[which].heightDp))
+                populateWidgets()
+                viewModel.refreshHome()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
+    // --- Gestures (including Apps & search option) ---
+
+    private fun showAppListIfEnabled(flag: Int) {
+        if ((flag == Constants.FLAG_SET_SWIPE_UP_APP) and !prefs.swipeUpEnabled) {
+            requireContext().showToast(getString(R.string.long_press_to_enable))
+            return
+        }
+        if ((flag == Constants.FLAG_SET_SWIPE_LEFT_APP) and !prefs.swipeLeftEnabled) {
+            requireContext().showToast(getString(R.string.long_press_to_enable))
+            return
+        }
+        if ((flag == Constants.FLAG_SET_SWIPE_RIGHT_APP) and !prefs.swipeRightEnabled) {
+            requireContext().showToast(getString(R.string.long_press_to_enable))
+            return
+        }
+        showAppList(flag)
     }
 
     private fun toggleSwipeUp() {
@@ -294,7 +683,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
-    /** A disabled swipe app is faded; the state is also spoken, so it is not shown by color alone. */
     private fun showSwipeAppState(view: TextView, enabled: Boolean) {
         view.setTextColor(
             requireContext().getColorFromAttr(if (enabled) R.attr.primaryColor else R.attr.primaryColorTrans50)
@@ -306,7 +694,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         ViewCompat.setStateDescription(view, getString(if (enabled) R.string.enabled else R.string.disabled))
     }
 
-    /** Reads a value view as "Label, value" so TalkBack names the setting it belongs to. */
     private fun TextView.describeAs(@StringRes label: Int) {
         contentDescription = getString(R.string.setting_value, getString(label), text)
     }
@@ -317,11 +704,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         viewModel.refreshHome()
     }
 
-    /**
-     * Help: every gesture on one page, for anyone who skipped the tips or forgot one, then the
-     * questions people ask about a launcher with nothing on it. The swipe lines name what the
-     * user has actually set, so the guide never describes a different phone.
-     */
     private fun showQuickGuide() {
         val off = getString(R.string.guide_gesture_off)
         val swipeDown = getString(
@@ -355,6 +737,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         line(getString(R.string.guide_swipe_right, swipeRight))
         line(getString(R.string.guide_date))
         line(getString(R.string.guide_key))
+        line(getString(R.string.guide_widgets))
         line(getString(R.string.guide_search))
         heading(R.string.guide_drawer_heading)
         line(getString(R.string.guide_type))
@@ -460,65 +843,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             .show()
     }
 
-    /** Shows the shortcut button's glyph, drawn as it is on Home, with its name. */
-    private fun populateShortcutGlyph() {
-        val glyph = prefs.shortcutGlyph
-        binding.shortcutGlyph.text = glyph.label
-        binding.shortcutGlyph.setCompoundDrawablesRelativeWithIntrinsicBounds(glyph.icon, 0, 0, 0)
-        TextViewCompat.setCompoundDrawableTintList(
-            binding.shortcutGlyph,
-            ColorStateList.valueOf(requireContext().getColorFromAttr(R.attr.primaryColor)),
-        )
-        binding.shortcutGlyph.describeAs(R.string.shortcut_glyph)
-    }
-
-    /** Every glyph on a grid, the current one ringed; a tap picks it. */
-    private fun showShortcutGlyphChooser() {
-        val context = requireContext()
-        val density = resources.displayMetrics.density
-        val cell = (56 * density).toInt()
-        val padding = (16 * density).toInt()
-        val tint = ColorStateList.valueOf(context.getColorFromAttr(R.attr.primaryColor))
-        val grid = GridLayout(context).apply {
-            columnCount = 5
-            setPadding(padding, padding, padding, 0)
-        }
-        val dialog = AlertDialog.Builder(context)
-            .setTitle(R.string.shortcut_glyph)
-            .setView(ScrollView(context).apply { addView(grid) })
-            .setNegativeButton(R.string.close, null)
-            .create()
-        ShortcutGlyph.entries.forEach { glyph ->
-            grid.addView(ImageView(context).apply {
-                layoutParams = GridLayout.LayoutParams().apply {
-                    width = cell
-                    height = cell
-                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                }
-                val inset = (14 * density).toInt()
-                setPadding(inset, inset, inset, inset)
-                setImageResource(glyph.icon)
-                imageTintList = tint
-                contentDescription = glyph.label
-                isSelected = glyph == prefs.shortcutGlyph
-                if (isSelected) setBackgroundResource(R.drawable.bg_quick_action)
-                else setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener {
-                    prefs.shortcutGlyph = glyph
-                    populateShortcutGlyph()
-                    dialog.dismiss()
-                }
-            })
-        }
-        dialog.show()
-    }
-
-    /** Names the app behind the shortcut button beside the search bar, or invites picking one. */
-    private fun populatePasswordApp() {
-        binding.passwordApp.text = prefs.passwordAppName.ifBlank { getString(R.string.none) }
-        binding.passwordApp.describeAs(R.string.password_manager)
-    }
-
     private fun populateDateBold() {
         binding.dateBold.text = getString(if (prefs.dateBold) R.string.on else R.string.off)
         binding.dateBold.describeAs(R.string.bold_date)
@@ -589,10 +913,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.textSizeCurrent.text = formatted
     }
 
-    /**
-     * One row per web link: its name, then its whole address faded (path included), so two
-     * links with one name, or on one site, can be told apart. A tap edits it (address, name, groups) or removes it.
-     */
     private fun populateWebLinks() = with(binding.webLinkSettings) {
         webLinkList.removeAllViews()
         val padding = (8 * resources.displayMetrics.density).toInt()
@@ -624,7 +944,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun editWebLink(link: WebLink?) {
         WebLinkEditor.show(requireContext(), prefs, link) {
-            // The sheet can outlive this screen's views.
             if (_binding != null) {
                 populateWebLinks()
                 populateSmartOrdering()
@@ -634,7 +953,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateSmartOrdering() = with(binding.smartOrderSettings) {
-        // The row shows a compact summary; the chooser dialog holds the full ordered list.
         val pinned = prefs.pinnedCategories
         pinnedGroups.text = when {
             pinned.isEmpty() -> getString(R.string.none)
@@ -648,8 +966,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         hiddenFromBrowse.describeAs(R.string.hidden_from_browse)
         refreshCategories.describeAs(R.string.app_groups)
         resetLearning.describeAs(R.string.usage_learning)
-        // What the model would surface right now, past the pins,
-        // each group name tinted with its category color.
         val preview = SpannableStringBuilder(getString(R.string.up_next_label)).append(' ')
         SmartOrder.currentOrder(prefs)
             .filterNot { it in pinned }
@@ -668,8 +984,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         topGroups.text = preview
     }
 
-    // Tapping pins a group at the end of the list; tapping again unpins it. The
-    // number in front of each pinned group shows the order the drawer will use.
     private fun showPinnedGroupsChooser() {
         val categories = AppCategory.entries
         val pinned = prefs.pinnedCategories.toMutableList()
@@ -763,39 +1077,18 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.swipeRightApp.text = prefs.appNameSwipeRight.ifBlank { getString(R.string.none) }
         binding.swipeLeftApp.describeAs(R.string.swipe_left_app)
         binding.swipeRightApp.describeAs(R.string.swipe_right_app)
-        // Enabled keeps the style's own colors; only a disabled app is recolored (faded).
         if (!prefs.swipeLeftEnabled) showSwipeAppState(binding.swipeLeftApp, false)
         else describeSwipeAppState(binding.swipeLeftApp, true)
         if (!prefs.swipeRightEnabled) showSwipeAppState(binding.swipeRightApp, false)
         else describeSwipeAppState(binding.swipeRightApp, true)
     }
 
-    private fun showAppListIfEnabled(flag: Int) {
-        if ((flag == Constants.FLAG_SET_SWIPE_UP_APP) and !prefs.swipeUpEnabled) {
-            requireContext().showToast(getString(R.string.long_press_to_enable))
-            return
-        }
-        if ((flag == Constants.FLAG_SET_SWIPE_LEFT_APP) and !prefs.swipeLeftEnabled) {
-            requireContext().showToast(getString(R.string.long_press_to_enable))
-            return
-        }
-        if ((flag == Constants.FLAG_SET_SWIPE_RIGHT_APP) and !prefs.swipeRightEnabled) {
-            requireContext().showToast(getString(R.string.long_press_to_enable))
-            return
-        }
-        showAppList(flag)
-    }
-
     private fun showAppList(flag: Int) {
-        if (navigateFromSettings(R.id.action_settingsFragment_to_appListFragment, bundleOf(Constants.Key.FLAG to flag)))
+        val args = Bundle().apply { putInt(Constants.Key.FLAG, flag) }
+        if (navigateFromSettings(R.id.action_settingsFragment_to_appListFragment, args))
             viewModel.getAppList()
     }
 
-    /**
-     * Follows one of Settings' own actions only while Settings is still on screen. A second tap
-     * that lands before the drawer has replaced it would otherwise ask the drawer for an action
-     * it does not have, which throws.
-     */
     private fun navigateFromSettings(actionId: Int, args: Bundle? = null): Boolean {
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.settingsFragment) return false
@@ -807,9 +1100,5 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         super.onDestroyView()
         pendingVisibilityEditor = false
         _binding = null
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
     }
 }

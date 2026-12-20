@@ -52,8 +52,27 @@ class AppDrawerFragment : Fragment() {
         initViews()
         initAdapter()
         viewModel.appList.observe(viewLifecycleOwner) {
-            // A gesture, the date or the key opens an app; web links are opened from search.
-            adapter.setAppList(it.orEmpty().filterNot { app -> app is AppModel.Link }.toMutableList())
+            val all = it.orEmpty()
+            // Dock shortcuts can target apps, pinned shortcuts (e.g. ConnectBot hosts) or web links;
+            // gestures, the date and app store pickers only take apps/shortcuts.
+            val filtered = when (flag) {
+                Constants.FLAG_SET_DOCK_SHORTCUT -> all.toMutableList()
+                Constants.FLAG_SET_SWIPE_UP_APP,
+                Constants.FLAG_SET_SWIPE_LEFT_APP,
+                Constants.FLAG_SET_SWIPE_RIGHT_APP -> {
+                    val drawerEntry = AppModel.App(
+                        appLabel = getString(R.string.swipe_choose_drawer),
+                        key = null,
+                        appPackage = Constants.SWIPE_APP_DRAWER_PACKAGE,
+                        activityClassName = null,
+                        user = android.os.Process.myUserHandle(),
+                        category = app.olauncher.data.AppCategory.TOOLS,
+                    )
+                    (listOf(drawerEntry) + all.filterNot { app -> app is AppModel.Link }).toMutableList()
+                }
+                else -> all.filterNot { app -> app is AppModel.Link }.toMutableList()
+            }
+            adapter.setAppList(filtered)
         }
     }
 

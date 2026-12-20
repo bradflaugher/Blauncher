@@ -126,6 +126,20 @@
             </LinearLayout>
 
             <include
+                android:id="@+id/homeDockSettings"
+                layout="@layout/settings_home_dock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="12dp" />
+
+            <include
+                android:id="@+id/widgetSettings"
+                layout="@layout/settings_widgets"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="12dp" />
+
+            <include
                 android:id="@+id/smartOrderSettings"
                 layout="@layout/settings_smart_order"
                 android:layout_width="match_parent"
@@ -157,75 +171,6 @@
                     android:layout_marginBottom="8dp"
                     android:text="@string/home_screen"
                     android:textColor="?attr/primaryColor" />
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:animateLayoutChanges="true">
-
-                    <TextView
-                        style="@style/TextSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_marginEnd="120dp"
-                        android:paddingVertical="8dp"
-                        android:text="@string/password_manager"
-                        android:textColor="?attr/primaryColor" />
-
-                    <TextView
-                        android:id="@+id/passwordApp"
-                        style="@style/TextSmallBold"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:layout_gravity="end|bottom"
-                        android:layout_marginEnd="4dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:maxWidth="160dp"
-                        android:padding="8dp"
-                        tools:text="Bitwarden" />
-                </FrameLayout>
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:animateLayoutChanges="true">
-
-                    <TextView
-                        style="@style/TextSmall"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_marginEnd="120dp"
-                        android:paddingVertical="8dp"
-                        android:text="@string/shortcut_glyph"
-                        android:textColor="?attr/primaryColor" />
-
-                    <TextView
-                        android:id="@+id/shortcutGlyph"
-                        style="@style/TextSmallBold"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:layout_gravity="end|bottom"
-                        android:layout_marginEnd="4dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:maxWidth="160dp"
-                        android:padding="8dp"
-                        android:drawablePadding="8dp"
-                        tools:text="Key" />
-                </FrameLayout>
 
                 <FrameLayout
                     android:layout_width="match_parent"

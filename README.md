@@ -12,50 +12,71 @@
 </p>
 
 A minimal, gesture-driven Android launcher that gets out of the way. The
-home screen is a black screen with the date, a search bar, and a shortcut
-button (your password manager to start, any app you like after). No app
-icons, dock, or widgets. Everything else is a
-gesture away.
+home screen is a black screen with an optional built-in Date widget up top,
+optional standard Android widgets in the open middle, and 0 to 6 round
+icon-only buttons along the bottom (no text beneath them — defaulting to
+**Apps & search** and your password manager). Everything else is a gesture
+away.
 
-**Tap the search bar** for your apps. **Long-press** for settings. That is
-the whole interface. On first run a small tip card teaches those two gestures, then
-what the date and the shortcut do, one at a time, and gets out of the way;
-**Settings → Help and FAQ** has the rest on one page, and the
-**[user guide](GUIDE.md)** covers everything. Settings also has **Send
-feedback** (a new GitHub issue), **Share Blauncher** and **Rate Blauncher**
-(its Google Play page; the app never asks for a rating).
+**Tap the search button** (or bind **Apps & search** to a swipe gesture) for
+your apps and combo web search. **Long-press** empty space for settings. On
+first run a small tip card teaches those gestures, then what the date and
+dock buttons do, one at a time, and gets out of the way; **Settings → Help
+and FAQ** has the rest on one page, and the **[user guide](GUIDE.md)** covers
+everything. Settings also has **Send feedback** (a new GitHub issue), **Share
+Blauncher** and **Rate Blauncher** (its Google Play page; the app never asks
+for a rating).
 
 ## Screens
 
 <p align="center">
-  <img width="24%" src="docs/screenshots/tips.png" alt="First run: the home screen with a tip card above the search bar reading Welcome, tip 1 of 3, Tap the search bar for your apps">
-  <img width="24%" src="docs/screenshots/home.png" alt="Home screen: the date at the top, and at the bottom a search bar reading Search apps and the web, beside a round shortcut button wearing a key glyph">
-  <img width="24%" src="docs/screenshots/drawer.png" alt="App drawer: the search bar at the top, a one-line tip, then categories, each with its own colored glyph and a small app count; People is open, its apps listed under it">
-  <img width="24%" src="docs/screenshots/settings.png" alt="Settings: the Blauncher card with Help and FAQ, Send feedback, Share Blauncher and Rate Blauncher, then Smart ordering">
+  <img width="24%" src="docs/screenshots/tips.png" alt="First run: the home screen with a tip card above the round icon dock reading Welcome, tip 1 of 3, Tap Search for your apps">
+  <img width="24%" src="docs/screenshots/home.png" alt="Home screen: a monochrome standard Android digital clock widget in a hairline frame, and five round monochrome icon-only dock buttons along the bottom with Search centered">
+  <img width="24%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own colored glyph and a small app count">
+  <img width="24%" src="docs/screenshots/settings.png" alt="Settings: Home dock with custom round buttons, Widgets with built-in Date toggle and standard Android widgets, and Monochrome / Hairline options">
 </p>
 
 <p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
 
 ## What it does
 
-- **A home screen with almost nothing on it.** The date up top; along the
-  bottom, a search bar and a shortcut button. The search bar is one search
-  for apps and the web: what you type finds your apps, listed under the
-  bar, to tap, and Enter sends your query to the engine you choose
-  (divid3 by default, or DuckDuckGo, Google, Bing, Brave, Kagi, Startpage,
-  Ecosia, Perplexity, ChatGPT) in your default browser, or hands it to the
-  browser's own engine.
-  The shortcut button finds an installed password manager (Bitwarden,
-  1Password, Proton Pass, KeePassDX, and others) on its own and wears a key;
-  point it at any app and give it any of some thirty line-art glyphs.
-  Swipe down for notifications; swipe up, left or right for three apps of
-  your choice (the first swipe each way asks which).
-- **Home and the drawer are one surface.** Tap the search bar and it rides
-  up to the top of the screen with the keyboard, your app categories below
-  it: type a few letters and they give way to the matching apps, best first. There is one
-  search with one rule: an app opens only when you tap it, and Enter always
-  searches the web. Swipe down from the bar or the top of the list, or go
-  back, and it all settles back to the quiet home screen.
+- **A calm home screen with a 0–6 icon-only dock.** Along the bottom sit
+  0 to 6 round hairline buttons with crisp centered icons and no text beneath
+  them (or clear them all for a pure gesture screen). Pin **Apps & search**,
+  any installed Android app, Android pinned shortcuts (such as ConnectBot
+  hosts), web links, or direct `ssh://` links. On first run you get
+  **Apps & search** (`🔍`) plus your installed password manager (Bitwarden,
+  1Password, Proton Pass, KeePassDX, and others). Long-press any dock button
+  to customize or reorder it.
+- **118+ built-in monochrome icons + Android 15 auto-monochrome.** Choose
+  from 118 categorized, searchable monochrome vector icons — including AI and
+  terminal/Omarchy agents (Gemini, Antigravity, Claude, ChatGPT, Grok, Codex,
+  OpenCode, Cursor, Crush, Pi, Perplexity, DeepSeek, Copilot, Ollama, and
+  more) plus communication, dev, media, and daily apps — or use Android 15's
+  automatic monochrome app icon, the original app icon, or a subtle global
+  **Soft tint** style.
+- **Optional standard Android widgets + built-in Date widget.** Keep the
+  middle of Home blank for gestures, or place up to 3 standard Android widgets
+  via **Settings → Widgets** (searchable widget picker, system bind &
+  configure support, resizable heights, reorderable, plus optional
+  **Monochrome widgets** and **Hairline frame** styling so widgets match
+  Blauncher's dark calm). Blauncher's built-in **Date** (taps open your
+  calendar; long-press picks the app) can be toggled on or off in **Settings →
+  Widgets** whenever you prefer a standard Android clock or calendar widget.
+- **Home and the drawer are one surface.** Tap the **Apps & search** dock
+  button (or bind **Apps & search** to swipe up, left, or right) and the
+  sheet lifts cleanly with a full-width combo app/web search bar and your
+  categories below it. What you type finds your apps, listed under the bar,
+  to tap, and Enter (or the filled `→` button that appears while typing)
+  sends your query to the engine you choose (divid3 by default, or
+  DuckDuckGo, Google, Bing, Brave, Kagi, Startpage, Ecosia, Perplexity,
+  ChatGPT) in your default browser, or hands it to the browser's own engine.
+  An app opens only when you tap it, and Enter always searches the web.
+  Swipe down from the bar or the top of the list, or go back, and it all
+  settles back to the quiet home screen.
+  Swipe down on Home for notifications; swipe up, left or right for three
+  apps (or **Apps & search**) of your choice (the first swipe each way asks
+  which).
 - **Search, or pick a category.** With nothing typed, your apps come up as a
   short list of categories sorted on-device (Agents, Chat, Mail, Social,
   Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, Tools,

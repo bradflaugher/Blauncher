@@ -19,6 +19,7 @@ import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
+import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hasBeenHours
 import app.olauncher.helper.isDefaultLauncher
@@ -120,6 +121,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        HomeWidgetHost.startListening(this)
         restartLauncherOrCheckTheme()
     }
 
@@ -131,6 +133,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isResumed = false
+        HomeWidgetHost.stopListening(this)
         // A rotation, fold or window resize recreates the activity; keep the user where they are.
         if (!isChangingConfigurations) backToHomeScreen()
         super.onStop()
@@ -182,7 +185,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun backToHomeScreen() {
-        if (viewModel.isPrivateSpaceToggling) return
+        if (viewModel.isPrivateSpaceToggling || viewModel.isWidgetBinding) return
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
         viewModel.closeAppSheet.call()

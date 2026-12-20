@@ -1,7 +1,9 @@
 # Blauncher User Guide
 
-Blauncher is a minimal launcher with no app icons, no dock, and no visible
-buttons. Everything is a gesture or a tap on text. The app teaches what you
+Blauncher is a minimal, gesture-driven Android launcher that stays calm by
+default: a black home screen with an optional built-in Date widget, optional
+standard Android widgets in the open middle, and 0 to 6 round icon-only dock
+buttons along the bottom (no text beneath them). The app teaches what you
 need on first run (see [First-run tips](#first-run-tips)); this page is the
 full tour, and [Questions](#questions) answers the usual ones.
 
@@ -19,17 +21,18 @@ full tour, and [Questions](#questions) answers the usual ones.
 
 ## First-run tips
 
-A fresh install shows a small card above the search bar that teaches one
+A fresh install shows a small card above the home dock that teaches one
 thing at a time:
 
-1. **Tap the search bar for your apps.** Your app categories are listed
-   under it, and typing finds any app. Tap the bar, or just tap the card.
+1. **Tap Search for your apps.** Your app categories are listed under the
+   combo search bar, and typing finds any app. Tap the Search button, or just
+   tap the card.
 2. **Long-press for settings.** Touch and hold any empty spot, or tap the
    card.
-3. **Tap the date or the shortcut.** The date opens your calendar and the
-   button beside the search bar your shortcut app (a password manager to
-   start); hold either to pick the app. Use either one, or
-   tap the card to say got it.
+3. **Tap the date or a dock button.** The date opens your calendar and dock
+   buttons open your pinned apps, shortcuts, or links (Apps & search and your
+   password manager to start); hold any of them to customize. Use one, or tap
+   the card to say got it.
 
 Each tip goes away for good once you have done what it says; nothing times
 out, so a tip is never gone before it has done its job. The first time the
@@ -49,49 +52,87 @@ or tap its **×**.
 
 ## The home screen
 
-The home screen is the date at the top and, along the bottom, a search bar
-beside a round shortcut button (a key, for your password manager, until you
-choose otherwise). The notification bar is always visible and the middle of
-the screen is empty on purpose: everything else is gestures.
+The home screen has three quiet zones:
 
-Home and the app drawer are one surface. The search bar sits on top of a
-sheet holding your apps: tap the bar and the sheet lifts, the bar riding up
-to the top of the screen with the keyboard up and your app categories filling
-in below it while the date fades away. Swipe up, left and right are yours for three
-apps of your choice.
+1. **Built-in Date widget (optional)** at the top — taps open your calendar;
+   long-press to pick another app. Turn it on or off in **Settings → Widgets**
+   if you prefer a standard Android clock or calendar widget.
+2. **Open middle area (optional standard Android widgets)** — blank by
+   default so the whole middle of the screen is open for gestures, or host
+   up to **3 standard Android widgets** via **Settings → Widgets** (or by
+   pinning a widget from another app).
+3. **Home dock (0 to 6 round icon-only buttons)** along the bottom — crisp
+   monochrome icons inside circular hairline buttons with no text beneath
+   them. Fresh installs start with **Apps & search** (`🔍`) and your
+   installed password manager (`🔑`); you can customize, reorder, add up to
+   6 buttons (5 centers a middle button like Search), or remove them all for
+   a pure gesture home screen.
+
+Home and the app drawer are one surface. Tap the **Apps & search** dock
+button (or a swipe gesture bound to **Apps & search**) and the drawer sheet
+lifts with the full-width combo search bar at the top, the keyboard up, and
+your app categories filling in below it while the home screen fades away.
 
 | Gesture | What it does |
 | --- | --- |
 | **Long-press empty space** | Opens **Settings** — this is the big one to know |
-| Tap the search bar | Your app categories, listed under the bar, with the keyboard up |
-| Swipe up | Opens an app you choose |
+| Tap **Apps & search** (dock button or swipe) | Your app categories under the combo app/web search bar, with the keyboard up |
+| Swipe up | Opens an app you choose, or **Apps & search** |
 | Swipe down | Notification shade (or search — configurable) |
-| Swipe left | Opens an app you choose |
-| Swipe right | Opens an app you choose |
+| Swipe left | Opens an app you choose, or **Apps & search** |
+| Swipe right | Opens an app you choose, or **Apps & search** |
+| Tap the date | Opens your calendar (when the built-in Date widget is on) |
 
-Until a swipe has an app, swiping that way opens the app picker so you can
-choose one; after that it opens your app. Change or turn off any of them in
-Settings → Gestures.
-| Tap the date | Opens your calendar |
+Until a swipe has an app, swiping that way opens the app picker (with
+**Apps & search** at the top) so you can choose one; after that it opens
+your choice. Change or turn off any of them in **Settings → Gestures**.
 
-- **Search bar** — the pill reading *Search apps and the web*: one search
-  for both, and the only one. Tap it and the apps come up with the keyboard.
+- **Home dock (0–6 round icon-only buttons)** — configure in **Settings →
+  Home dock**, or long-press any button on Home to edit it directly. Each
+  button can target:
+  - **Apps & search** — lifts the combo search bar and app drawer.
+  - **App** — any installed Android app.
+  - **Pinned shortcut** — Android shortcuts exported by apps (for example, a
+    specific ConnectBot SSH host shortcut).
+  - **Web link** — any `http://` or `https://` URL.
+  - **SSH link** — any `ssh://user@host/#session` URL (handed via
+    `ACTION_VIEW` to ConnectBot or your installed SSH handler).
+  Each button uses one of **118 categorized, searchable monochrome vector
+  icons** (including AI & Omarchy agents like Gemini, Antigravity, Claude,
+  ChatGPT, Grok, Codex, OpenCode, Cursor, Crush, Pi, Perplexity, DeepSeek,
+  Copilot, and Ollama), Android 15's **Auto monochrome** adaptive app icon,
+  or the app's **Original** icon. Switch globally between **Monochrome**
+  (default) and **Soft tint** in **Settings → Home dock → Icon style**.
+  An app in a paused work profile or a locked Private Space stays bound until
+  it is actually uninstalled.
+- **Standard Android widgets (0–3)** — add in **Settings → Widgets → Add
+  widget**. The searchable picker groups every installed Android widget
+  provider with its preview and default size, handles Android's widget bind
+  permission and any widget configuration screen, and lets you resize
+  (`Compact`, `Medium`, `Tall`, `Extra tall`), reorder, reconfigure, or
+  remove each widget. **Monochrome widgets** (on by default) renders third-party
+  widgets in calm grayscale so they blend into Blauncher's dark home screen,
+  and **Hairline frame** (on by default) gives each widget a subtle matching
+  border. Toggle **Date (built-in)** off here whenever you add your own
+  clock or calendar widget.
+- **Combo search bar (in the lifted drawer)** — one search for apps and the
+  web, and the only one:
   - As you type, the apps below the bar narrow to the ones your text
     matches, best match first (a name that starts with your text beats one
     that only contains it). Tap any of them to open it; nothing opens by
     itself.
-  - **Enter** (the keyboard's Go key) or the filled **send** button that
-    replaces the shortcut button while there is text always searches the
-    web, even when an app matches: an app opens only when you tap it. So you can search
-    for `weather` with a Weather app installed.
+  - **Enter** (the keyboard's Go key) or the filled **send** (`→`) button
+    that appears beside the bar while there is text always searches the web,
+    even when an app matches: an app opens only when you tap it. So you can
+    search for `weather` with a Weather app installed.
   - The box grows to a few lines and then scrolls, and there is no length
     limit, so whole paragraphs are fine. Shift+Enter on a hardware keyboard
     starts a new line. An **×** at the end of the bar clears the text.
   - The results come from the **search engine** picked in Settings → Home
     screen: divid3 (a private search router) by default, or DuckDuckGo,
     Google, Bing, Brave Search, Kagi, Startpage, Ecosia, Perplexity, or
-    ChatGPT. The launcher builds the
-    results URL itself and opens it, so nothing waits for a second enter.
+    ChatGPT. The launcher builds the results URL itself and opens it, so
+    nothing waits for a second enter.
   - **Browser default** is also there: it hands the raw text to the browser
     as a web search and lets the browser choose the engine. Some browsers
     only put the text in their address bar and wait for enter, which is
@@ -101,20 +142,8 @@ Settings → Gestures.
     launcher restarts. Only a successful web search, opening an app while
     there is text, or the **×** button empties the bar, and if no app could
     take the search the text stays put.
-- **Shortcut button** — the round button beside the search bar opens one
-  app of your choice. On first run it binds to a known password manager
-  already installed (Bitwarden, 1Password, Proton Pass, KeePassDX,
-  Keepass2Android, Enpass, Keeper, LastPass, Dashlane, NordPass) and wears a
-  key; until an app is bound the glyph is drawn faded and tapping it opens
-  the picker. **Long-press** it to pick any other app (the same choice is
-  Settings → Home screen → *Shortcut app*), and pick its look from about
-  thirty line-art glyphs (lock, shield, card, camera, phone, chat, mail,
-  music, pin, globe, book, pencil, clock, sparkle, terminal, bolt, star,
-  heart and the drawer's group glyphs) in Settings → Home screen →
-  *Shortcut icon*. An app in a paused work profile or a locked Private Space
-  stays bound until it is actually uninstalled.
-- **Long-press** the date to choose which app it opens.
-- The date's alignment (left, center, right) is in Settings.
+- **Long-press** the built-in date to choose which app it opens.
+- The date's alignment (left, center, right) is in Settings → Home screen.
 - **Keyboard and mouse** (Chromebooks, desktop windows): scroll the mouse
   wheel, or press the up arrow or Enter, to bring up your apps; type a letter
   to start a search with it; right-click empty space for Settings.
@@ -221,8 +250,8 @@ are accepted.
 - Settings → Web links lists every link with its address; tap one to edit
   its address, name or categories, or to **Remove** it. Long-pressing it in
   the list works too.
-- Web links are not offered for the swipe gestures, the date or the
-  shortcut button, which open apps.
+- Web links can also be pinned directly to the **Home dock** (0–6 round
+  buttons). They are not offered for the swipe gestures or the date.
 
 ## Smart ordering
 
@@ -265,16 +294,24 @@ Long-press anywhere on the home screen to get here.
 - **Smart ordering** — see above.
 - **Web links** — add, edit and remove websites listed with your apps; see
   [Web links](#web-links).
-- **Home screen** — **Shortcut app** (the app the button beside the search
-  bar opens), **Shortcut icon** (the glyph it wears), **Search engine**
-  (where the search bar sends web searches), **Bold date**, and the date's
-  alignment (long-press *Date alignment* to also apply it to your apps).
+- **Home dock** — manage your 0 to 6 round icon-only bottom buttons (add
+  Apps & search, apps, pinned shortcuts, web links, or `ssh://` links; pick
+  from 118+ monochrome icons, Android 15 auto-monochrome, or original icons;
+  reorder or remove) and choose **Icon style** (*Monochrome* or *Soft tint*).
+- **Widgets** — toggle the built-in **Date** widget on or off (long-press to
+  pick its calendar app), add up to 3 standard Android widgets (resize,
+  reorder, reconfigure, or remove), and toggle **Monochrome widgets** and
+  **Hairline frame**.
+- **Home screen** — **Search engine** (where combo search sends web queries),
+  **App store** (which store **Add an app** opens), **Bold date**, and the
+  date's alignment (long-press *Date alignment* to also apply it to your
+  apps).
 - **Appearance** — theme (long-press *Theme* for the System option) and
   text size, which scales on top of the system font size rather than
   replacing it.
-- **Gestures** — the swipe-up, swipe-left and swipe-right apps (long-press
-  any of these rows to disable that gesture) and what swipe-down does
-  (notifications or search).
+- **Gestures** — the swipe-up, swipe-left and swipe-right targets (any app or
+  **Apps & search**; long-press any row to disable that gesture) and what
+  swipe-down does (notifications or search).
 
 ## Questions
 
@@ -283,8 +320,12 @@ The same answers are in **Settings → Help and FAQ**.
 - **How do I go back to my old launcher?** Settings → Change default
   launcher, then pick it. Android's own Settings → Apps → Default apps →
   Home app works too.
-- **Where are the icons and widgets?** There are none, on purpose. Tap the
-  search bar and type a few letters instead.
+- **Can I add icons or widgets to the home screen?** Yes, optionally. Use
+  **Settings → Home dock** to pin 0 to 6 round monochrome icon buttons along
+  the bottom (no text beneath them), and **Settings → Widgets** to add up to
+  3 standard Android widgets (with optional monochrome styling) or toggle the
+  built-in Date widget. Remove them all any time for a completely blank
+  gesture home screen.
 - **An app is in the wrong group.** Long-press it, choose **Group**, and
   tick the groups you want.
 - **Why did the order of the groups change?** Smart ordering follows the
