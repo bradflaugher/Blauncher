@@ -63,6 +63,12 @@ class AppDrawerAdapter(
         private const val COUNT_ALPHA_255 = 166
         private const val COUNT_SIZE = 0.6f
 
+        /** Monochrome glyph opacity: softer when collapsed or on search rows, full white when expanded. */
+        private const val GLYPH_ALPHA_COLLAPSED_255 = 204
+        private const val GLYPH_ALPHA_SEARCH_255 = 166
+
+        private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha shl 24)
+
         val DIFF_CALLBACK = object : DiffUtil.ItemCallback<AppModel>() {
             override fun areItemsTheSame(oldItem: AppModel, newItem: AppModel): Boolean = when {
                 oldItem is AppModel.App && newItem is AppModel.App ->
@@ -413,9 +419,9 @@ class AppDrawerAdapter(
     }
 
     /**
-     * A category's row: its colored glyph in the gutter the app glyphs use, its name, and a
+     * A category's row: its monochrome glyph in the gutter the app glyphs use, its name, and a
      * small faded count (with ✦ while it holds a newly installed app). The open category's name
-     * turns medium weight; its apps follow it, indented to its name.
+     * turns medium weight and its glyph brightens to full white; its apps follow it, indented to its name.
      */
     class GroupHeaderViewHolder(private val binding: AdapterGroupHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
@@ -432,7 +438,7 @@ class AppDrawerAdapter(
                 if (header.hasNewApp) append(" ✦")
             }
             text = SpannableString(name + count).apply {
-                val faded = textColors.defaultColor.let { (it and 0x00FFFFFF) or (COUNT_ALPHA_255 shl 24) }
+                val faded = withAlpha(textColors.defaultColor, COUNT_ALPHA_255)
                 setSpan(ForegroundColorSpan(faded), name.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(RelativeSizeSpan(COUNT_SIZE), name.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
@@ -442,9 +448,9 @@ class AppDrawerAdapter(
             val glyph = AppCompatResources.getDrawable(context, header.group.iconRes)?.mutate()
             glyph?.setBounds(0, 0, glyphSize, glyphSize)
             setCompoundDrawablesRelative(glyph, null, null, null)
-            TextViewCompat.setCompoundDrawableTintList(
-                this, ColorStateList.valueOf(header.group.color)
-            )
+            val glyphTint = if (header.expanded) textColors
+            else ColorStateList.valueOf(withAlpha(textColors.defaultColor, GLYPH_ALPHA_COLLAPSED_255))
+            TextViewCompat.setCompoundDrawableTintList(this, glyphTint)
             contentDescription = listOfNotNull(
                 resources.getQuantityString(R.plurals.group_header_description, header.appCount, name, header.appCount),
                 context.getString(R.string.group_has_new_app).takeIf { header.hasNewApp },
@@ -622,7 +628,9 @@ class AppDrawerAdapter(
             appModel.category?.let { category ->
                 categoryMarker.setImageResource(category.iconRes)
                 categoryMarker.contentDescription = category.displayName
-                categoryMarker.imageTintList = ColorStateList.valueOf(category.color)
+                categoryMarker.imageTintList = ColorStateList.valueOf(
+                    withAlpha(appTitle.textColors.defaultColor, GLYPH_ALPHA_SEARCH_255)
+                )
             }
             // The glyph and profile dot are hidden from TalkBack; the title speaks for them.
             val context = root.context

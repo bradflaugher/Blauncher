@@ -1391,22 +1391,11 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         hiddenFromBrowse.describeAs(R.string.hidden_from_browse)
         refreshCategories.describeAs(R.string.app_groups)
         resetLearning.describeAs(R.string.usage_learning)
-        val preview = SpannableStringBuilder(getString(R.string.up_next_label)).append(' ')
-        SmartOrder.currentOrder(prefs)
+        val nextUp = SmartOrder.currentOrder(prefs)
             .filterNot { it in pinned }
             .take(3)
-            .forEachIndexed { index, category ->
-                if (index > 0) preview.append("  ·  ")
-                val start = preview.length
-                preview.append(category.displayName)
-                preview.setSpan(
-                    ForegroundColorSpan(category.color),
-                    start,
-                    preview.length,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                )
-            }
-        topGroups.text = preview
+            .joinToString("  ·  ") { it.displayName }
+        topGroups.text = "${getString(R.string.up_next_label)} $nextUp"
     }
 
     private fun showPinnedGroupsChooser() {

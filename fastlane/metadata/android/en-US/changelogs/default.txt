@@ -1,4 +1,2 @@
-- Dark-mode-only launcher: removed broken light theme and Theme mode setting.
-- Built-in Date widget is now centered and bold by default (toggle On/Off in Settings > Widgets).
-- Clean borderless Home dock icons and widgets by default.
-- Streamlined Settings order (Home dock, Widgets, Gestures, Drawer & search, Web links, Display, About) with Appearance simplified to Display > Text size.
+- Pure monochrome everywhere: app drawer category glyphs, search markers, category choosers, Settings "Up next" preview, and icon picker headers now match Blauncher's black-and-white palette.
+- Subtle opacity hierarchy in the drawer: expanded category glyphs brighten to full white alongside the medium-weight title while collapsed and search glyphs stay softly muted.

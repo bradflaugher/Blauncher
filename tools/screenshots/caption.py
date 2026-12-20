@@ -6,10 +6,9 @@
 Reads tools/screenshots/captions.tsv (device, raw capture, output name, headline, subline) and
 writes each captioned screenshot into fastlane/metadata/android/en-US/images/<device dir>/,
 replacing whatever screenshots were there. The style is the launcher's own, made to sell: a
-black canvas with a soft glow in one of the drawer's category colours, the spaced-out app name
-over a short accent bar, a bold white Roboto headline and a grey subline, centred, and the
-capture inset below with the same soft corners and hairline edge as the home screen's search
-bar and tip card.
+black canvas with a soft monochrome glow, the spaced-out app name over a short white bar, a bold
+white Roboto headline and a grey subline, centred, and the capture inset below with the same soft
+corners and hairline edge as the home screen's search bar and tip card.
 
 The font is Android's sans-serif, Roboto, as a variable font (the script picks the Medium, Bold
 and Regular weights from it). Fetch it once from Google Fonts:
@@ -37,10 +36,9 @@ HEADLINE = (255, 255, 255)
 SUBLINE = (176, 176, 182)  # 9.9:1 on black
 BADGE = (150, 150, 156)
 EDGE = (64, 64, 64)
-# The drawer's own category colours (AppCategory.kt), one per shot in turn:
-# People, Focus, Media, Shopping, Sleep, Agents.
-ACCENTS = [(0x56, 0x9C, 0xD6), (0x4E, 0xC9, 0xB0), (0xC5, 0x86, 0xC0),
-           (0xDC, 0xB4, 0x5F), (0x8C, 0x9E, 0xFF), (0xA7, 0x8B, 0xFA)]
+# Pure monochrome framing matching Blauncher's black-and-white palette.
+GLOW = (96, 96, 102)
+ACCENT_BAR = (216, 216, 220)
 
 
 def font(path: Path, size: int, weight: str) -> ImageFont.FreeTypeFont:
@@ -76,13 +74,12 @@ def glow(size: tuple[int, int], centre: tuple[int, int], radius: int, accent: tu
     return Image.composite(Image.new("RGB", size, accent), Image.new("RGB", size, BACKGROUND), mask)
 
 
-def caption(raw: Path, size: tuple[int, int], headline: str, subline: str, font_path: Path,
-            accent: tuple[int, int, int]) -> Image.Image:
+def caption(raw: Path, size: tuple[int, int], headline: str, subline: str, font_path: Path) -> Image.Image:
     width, height = size
     unit = min(width, height)  # type scales with the short side, so landscape matches portrait
     margin = round(unit * 0.07)
-    # A pool of the shot's category colour behind the screen, black everywhere else.
-    canvas = glow(size, (width // 2, round(height * 0.62)), round(max(width, height) * 0.42), accent)
+    # A subtle monochrome halo behind the screen, black everywhere else.
+    canvas = glow(size, (width // 2, round(height * 0.62)), round(max(width, height) * 0.42), GLOW)
     draw = ImageDraw.Draw(canvas)
 
     badge_face = font(font_path, round(unit * 0.03), "Medium")
@@ -94,11 +91,11 @@ def caption(raw: Path, size: tuple[int, int], headline: str, subline: str, font_
         draw.text(((width - draw.textlength(line, font=face)) / 2, y), line, font=face, fill=fill)
 
     y = round(unit * 0.07)
-    # The app name, spaced out, with a short bar of the accent under it.
+    # The app name, spaced out, with a short monochrome bar under it.
     centred("B L A U N C H E R", y, badge_face, BADGE)
     y += round(badge_face.size * 1.5)
     bar_w, bar_h = round(unit * 0.07), max(3, round(unit * 0.006))
-    draw.rounded_rectangle(((width - bar_w) // 2, y, (width + bar_w) // 2, y + bar_h), bar_h, fill=accent)
+    draw.rounded_rectangle(((width - bar_w) // 2, y, (width + bar_w) // 2, y + bar_h), bar_h, fill=ACCENT_BAR)
     y += bar_h + round(unit * 0.035)
     for line in wrap(draw, headline, head_face, text_width):
         centred(line, y, head_face, HEADLINE)
@@ -142,16 +139,13 @@ def main() -> None:
     for device in {e["device"] for e in entries}:
         for old in (IMAGES / DEVICE_DIRS[device]).glob("*.png"):
             old.unlink()
-    shown = {device: 0 for device in DEVICE_DIRS}
     for e in entries:
-        accent = ACCENTS[shown[e["device"]] % len(ACCENTS)]
-        shown[e["device"]] += 1
         raw = HERE / "raw" / e["device"] / e["raw"]
         with Image.open(raw) as probe:
             size = probe.size  # captions keep the capture's 9:16 or 16:9 size
         out = IMAGES / DEVICE_DIRS[e["device"]] / e["output"]
         out.parent.mkdir(parents=True, exist_ok=True)
-        caption(raw, size, e["headline"], e["subline"], args.font, accent).save(out, optimize=True)
+        caption(raw, size, e["headline"], e["subline"], args.font).save(out, optimize=True)
         print(f"{out.relative_to(ROOT)}  {size[0]}x{size[1]}")
 
 
