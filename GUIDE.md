@@ -193,6 +193,8 @@ its name and how many apps it holds.
     the launcher decide again.
 - **Drawer actions** at the bottom of the categories (above Private Space):
   - **Add a web link** opens the web link editor.
+  - **Add an SSH link** opens the SSH link editor (`ssh://user@host/#session` or
+    bare `user@host/#session`).
   - **Add an app** asks to open your app store. By default (**Automatic**) it
     prefers Google Play Store when installed, or lets you choose if multiple
     alternative stores are installed without Play Store; change your default
@@ -211,7 +213,7 @@ its name and how many apps it holds.
   it is open; each app reads its name with its group and whether it is new,
   in a work profile, or in Private Space. The menu items are offered as
   actions on the app, no long-press needed.
-- **Long-press a web link** (below) for the same menu with **Remove** in
+- **Long-press a web or SSH link** (below) for the same menu with **Remove** in
   place of Uninstall and **Edit** in place of Info.
 - If your device has a **Private Space**, it appears at the bottom of the
   list with a tap-to-unlock row; once unlocked, its apps are listed in their
@@ -219,42 +221,45 @@ its name and how many apps it holds.
 - Swipe down from the search bar or the top of the list, or go back, to put
   your apps away. Pressing the home button or opening an app does too.
 
-## Web links
+## Web & SSH links
 
-Websites can sit in the list with your apps. There are four ways to add
-one:
+Websites and `ssh://` sessions can sit in the list right beside your apps. There
+are four ways to add one:
 
 - **Share a link to Blauncher** from any browser or app via Android's Share
   menu (**Add a web link**): the editor opens right over the app you were
-  using with the address (and page title, if provided) filled in; saving or
-  closing returns you where you were. If the link is already saved, it opens
-  for editing instead of making a duplicate.
-- **Type its address in the search bar** (`nytimes.com`). Under any
-  matching apps a row offers **Add nytimes.com as a web link**; tap it and
-  the address is already filled in. (Enter still searches the web with
-  it.)
-- **Add a web link** (with a +) at the end of your categories in the drawer.
-- **Settings → Web links → Add a web link.**
+  using with the web or `ssh://` address (and title, if provided) filled in;
+  saving or closing returns you where you were. If the link is already saved, it
+  opens for editing instead of making a duplicate.
+- **Type its address in the search bar** (`nytimes.com` or
+  `ssh://user@host/#session`). Under any matching apps a row offers **Add … as a
+  web link** or **Add … as an SSH link**; tap it and the address is already
+  filled in. (Enter still searches the web with it.)
+- **Add a web link** or **Add an SSH link** at the end of your categories in the
+  drawer.
+- **Settings → Web & SSH links → Add a web link / Add an SSH link.**
 
-In the sheet that opens, type its address (a bare `example.com` is enough;
-`https://` is added for you), give it a name if you like (otherwise it
-shows the site's address), and tick the categories it belongs in (with none
-ticked it goes under Other). You can also tick **Hide from categories
-(search-only)** to keep a bookmark out of category browsing while still
-finding it by name or address in search. Only `http` and `https` addresses
-are accepted.
+In the sheet that opens, type its address (a bare `example.com` gets `https://`;
+in the SSH sheet a bare `user@host/#session` gets `ssh://`), give it a name if
+you like (otherwise it shows the site's host or SSH session/host), and tick the
+categories it belongs in (with none ticked it goes under Other). You can also
+tick **Hide from categories (search-only)** to keep a link out of category
+browsing while still finding it by name or address in search. Only `http`,
+`https`, and `ssh` addresses are accepted.
 
-- A web link looks exactly like an app: no icon, listed under its
-  categories, ordered by smart ordering, and found by search, by its **name
-  or its address** (typing `ycomb` finds a link named *HN* that points at
-  `news.ycombinator.com`), so sites and apps come up together as you type.
-- **Tap it** and it opens in your default browser (or, with no default set,
-  whichever app Android picks for web pages).
-- Settings → Web links lists every link with its address; tap one to edit
-  its address, name or categories, or to **Remove** it. Long-pressing it in
-  the list works too.
-- Web links can also be pinned directly to the **Home dock** (0–6 round
-  buttons). They are not offered for the swipe gestures or the date.
+- A web or SSH link looks just like an app: listed under its categories, ordered
+  by smart ordering, and found by search, by its **name or its address** (typing
+  `ycomb` finds a link named *HN* pointing at `news.ycombinator.com`, and typing
+  a host, user, or session finds an SSH link), so sites, SSH hosts, and apps
+  come up together as you type.
+- **Tap it** and a web link opens in your default browser (or whichever app
+  Android picks), while an `ssh://` link opens in your installed SSH client
+  (such as ConnectBot).
+- **Settings → Web & SSH links** lists every link with its address; tap one to
+  edit its address, name or categories, or to **Remove** it. Long-pressing it in
+  the drawer works too.
+- Web and SSH links can also be pinned directly to the **Home dock** (0–6
+  borderless buttons). They are not offered for the swipe gestures or the date.
 
 ## Smart ordering
 
@@ -287,7 +292,7 @@ In **Settings → App drawer & search**:
 Long-press anywhere on the home screen to get here. Use the sticky **Search
 settings** bar at the top to filter any setting live, or tap a
 **Jump-to-section** chip (**Home dock · Widgets · Gestures · Drawer & search ·
-Web links · Display · About**) to jump straight there.
+Web & SSH links · Display · About**) to jump straight there.
 
 - **Home dock** — manage your 0 to 6 borderless icon-only bottom buttons (drag
   handle or `←` / `→` arrows to reorder; add Apps & search, apps, pinned
@@ -303,8 +308,8 @@ Web links · Display · About**) to jump straight there.
 - **App drawer & search** — **Search engine**, **App store**, **Pinned
   categories**, **Hidden from browse**, **App groups → Refresh**, and **Usage
   learning → Reset**.
-- **Web links** — add, edit, and remove websites listed with your apps; see
-  [Web links](#web-links).
+- **Web & SSH links** — add, edit, and remove websites and `ssh://` links listed
+  with your apps; see [Web & SSH links](#web--ssh-links).
 - **Display** — **Text size** scale across the launcher.
 - **Blauncher (About)** — set/change default launcher, app info, **Help and
   FAQ**, **Send feedback**, **Share Blauncher**, and **Rate Blauncher**.
@@ -332,11 +337,12 @@ The same answers are in **Settings → Help and FAQ**.
   **Settings → App drawer & search → Hidden from browse**. Tap **Show hidden apps**
   at the bottom of the drawer whenever you want a temporary peek at the full
   list.
-- **Can I add websites?** Yes: share a link to Blauncher from any browser or
-  app, type the address in the search bar and tap **Add … as a web link**, or
-  tap **Add a web link** at the end of your categories (it is in Settings → Web
-  links too). It is listed and searched like an app and opens in your browser.
-  Long-press it to rename, regroup, edit or remove it.
+- **Can I add websites or SSH links?** Yes: share a link to Blauncher from any
+  browser or app, type a web or `ssh://` address in the search bar and tap the
+  **Add …** row, or tap **Add a web link** / **Add an SSH link** at the end of
+  your categories (or in **Settings → Web & SSH links**). Links are listed and
+  searched like apps and open in your browser or SSH client. Long-press one to
+  rename, regroup, edit or remove it.
 - **Does Blauncher go online?** No. It has no internet permission. A search
   opens in your browser, which does the searching.
 - **Found a bug, or have an idea?** Settings → **Send feedback** opens a new

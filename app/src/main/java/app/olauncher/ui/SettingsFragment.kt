@@ -297,7 +297,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
         binding.smartOrderSettings.pinnedGroups.setOnClickListener { showPinnedGroupsChooser() }
         binding.smartOrderSettings.hiddenFromBrowse.setOnClickListener { showVisibilityEditor() }
-        binding.webLinkSettings.addWebLink.setOnClickListener { editWebLink(null) }
+        binding.webLinkSettings.addWebLink.setOnClickListener { editWebLink(null, isSsh = false) }
+        binding.webLinkSettings.addSshLink.setOnClickListener { editWebLink(null, isSsh = true) }
 
         binding.textSizeMinus.setOnClickListener(this)
         binding.textSizePlus.setOnClickListener(this)
@@ -525,18 +526,18 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             ),
             SearchableSection(
                 card = binding.webLinkSettings.root,
-                sectionKeywords = "web links websites bookmarks url",
+                sectionKeywords = "web links ssh terminal connectbot websites bookmarks url",
                 rows = listOf(
                     SearchableRow(
                         view = binding.webLinkSettings.webLinkList,
                         keywords = {
                             val links = prefs.webLinks.joinToString(" ") { "${it.label} ${it.url}" }
-                            "web links websites bookmarks url $links"
+                            "web links ssh terminal connectbot websites bookmarks url $links"
                         },
                     ),
                     SearchableRow(
-                        view = binding.webLinkSettings.addWebLink,
-                        keywords = { "add web link website bookmark url" },
+                        view = binding.webLinkSettings.webLinkActions,
+                        keywords = { "add web link ssh terminal connectbot website bookmark url" },
                     ),
                 ),
             ),
@@ -1345,10 +1346,16 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         prefs.webLinks.forEach { link ->
             val name = link.displayLabel
             val address = WebLink.shortAddress(link.url)
+            val subtitle = when {
+                link.isSsh && address.equals(name, ignoreCase = true) -> getString(R.string.dock_type_ssh)
+                link.isSsh -> "${getString(R.string.dock_type_ssh)} · $address"
+                !address.equals(name, ignoreCase = true) -> address
+                else -> ""
+            }
             val text = SpannableStringBuilder(name)
-            if (!address.equals(name, ignoreCase = true)) {
+            if (subtitle.isNotEmpty()) {
                 val start = text.length
-                text.append("  ").append(address)
+                text.append("  ").append(subtitle)
                 text.setSpan(ForegroundColorSpan(faded), start, text.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 text.setSpan(RelativeSizeSpan(0.85f), start, text.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
@@ -1361,14 +1368,17 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 minHeight = (48 * resources.displayMetrics.density).toInt()
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, padding, padding, padding)
-                contentDescription = getString(R.string.edit_web_link_named, name)
+                contentDescription = getString(
+                    if (link.isSsh) R.string.edit_ssh_link_named else R.string.edit_web_link_named,
+                    name,
+                )
                 setOnClickListener { editWebLink(link) }
             })
         }
     }
 
-    private fun editWebLink(link: WebLink?) {
-        WebLinkEditor.show(requireContext(), prefs, link) {
+    private fun editWebLink(link: WebLink?, isSsh: Boolean = link?.isSsh == true) {
+        WebLinkEditor.show(requireContext(), prefs, link, isSsh = isSsh) {
             if (_binding != null) {
                 populateWebLinks()
                 populateSmartOrdering()

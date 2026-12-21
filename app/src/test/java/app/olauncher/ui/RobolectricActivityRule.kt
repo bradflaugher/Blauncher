@@ -3,6 +3,7 @@ package app.olauncher.ui
 import android.app.Activity
 import android.content.Intent
 import android.os.Looper
+import androidx.lifecycle.ViewModelProvider
 import app.olauncher.MainActivity
 import app.olauncher.helper.ioDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ class RobolectricActivityRule : TestWatcher() {
 
     override fun starting(description: Description) {
         ioDispatcher = Dispatchers.Main.immediate
+        resetAndroidViewModelFactory()
     }
 
     fun buildMainActivity(intent: Intent? = null): MainActivity =
@@ -51,7 +53,21 @@ class RobolectricActivityRule : TestWatcher() {
             controllers.clear()
             runCatching { shadowOf(Looper.getMainLooper()).idle() }
         } finally {
+            resetAndroidViewModelFactory()
             ioDispatcher = Dispatchers.IO
+        }
+    }
+
+    /**
+     * `AndroidViewModelFactory.getInstance(app)` caches the first test's `Application` in a static
+     * singleton (`_instance`), leaking torn-down Robolectric contexts into later tests' ViewModels.
+     */
+    private fun resetAndroidViewModelFactory() {
+        runCatching {
+            ViewModelProvider.AndroidViewModelFactory::class.java
+                .getDeclaredField("_instance")
+                .apply { isAccessible = true }
+                .set(null, null)
         }
     }
 }

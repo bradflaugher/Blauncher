@@ -69,7 +69,7 @@ for a rating).
   calendar widget.
 - **Searchable Settings with Jump-to-Section.** Settings opens with a sticky
   **Search settings** bar and quick jump chips (**Home dock**, **Widgets**,
-  **Gestures**, **Drawer & search**, **Web links**, **Display**, **About**) so
+  **Gestures**, **Drawer & search**, **Web & SSH links**, **Display**, **About**) so
   any option is a tap or a couple of letters away.
 - **Home and the drawer are one surface.** Tap the **Apps & search** dock
   button (or bind **Apps & search** to swipe up, left, or right) and the
@@ -98,18 +98,20 @@ for a rating).
   web link's editor — hidden items stay out of categories, while searching
   still finds everything and **Show hidden apps** at the bottom of the drawer
   gives you a temporary one-visit peek at the full list. **Add an app** sits
-  beside **Add a web link** at the bottom of the drawer and asks to open your
-  app store (defaults to Google Play Store when installed, or configurable in
-  **Settings → App drawer & search → App store** for devices with Galaxy Store,
-  F-Droid, Aurora Store, Obtainium, Accrescent, or any other store app).
-- **Websites, right beside your apps.** Share any link to Blauncher from
-  Android's Share menu (**Add a web link**), type an address in the search bar
-  and tap **Add … as a web link**, or use **Add a web link** at the end of
-  the categories (or Settings). Give it a name and categories if you like (or
-  tick **Hide from categories (search-only)** to keep it as a searchable
-  bookmark). It is listed, searched (by
-  name or address) and ordered just like an app, with no icon, and a tap
-  opens it in your browser.
+  beside **Add a web link** and **Add an SSH link** at the bottom of the drawer
+  and asks to open your app store (defaults to Google Play Store when installed,
+  or configurable in **Settings → App drawer & search → App store** for devices
+  with Galaxy Store, F-Droid, Aurora Store, Obtainium, Accrescent, or any other
+  store app).
+- **Websites and SSH sessions, right beside your apps.** Share any web or
+  `ssh://` link to Blauncher from Android's Share menu, type a web address or
+  `ssh://` URI in the search bar and tap the **Add …** row, or use **Add a web
+  link** / **Add an SSH link** at the end of the categories (or **Settings →
+  Web & SSH links**). Give it a name and categories if you like (or tick **Hide
+  from categories (search-only)** to keep it searchable only). It is listed,
+  searched (by name or address) and ordered just like an app; a tap opens web
+  links in your browser and `ssh://` links in your installed SSH client (such as
+  ConnectBot).
 - **An order that follows your day.** Groups shift with the time of day, news
   in the morning, focus during work, video and books in the evening, sleep and
   meditation from about 8:30 pm, then sharpen from

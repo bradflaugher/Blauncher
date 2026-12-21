@@ -2,6 +2,7 @@ package app.olauncher.data
 
 import androidx.test.core.app.ApplicationProvider
 import android.content.Intent
+import app.olauncher.helper.openSshLink
 import app.olauncher.helper.openWebLink
 import app.olauncher.helper.webLinkModels
 import org.junit.Assert.assertEquals
@@ -142,5 +143,61 @@ class WebLinkTest {
         )
         assertEquals("", WebLink.suggestSharedLabel("https://news.ycombinator.com", "https://news.ycombinator.com"))
         assertEquals("", WebLink.suggestSharedLabel("news.ycombinator.com", "https://news.ycombinator.com"))
+        assertEquals("", WebLink.suggestSharedLabel("ssh://brad@omarchy/#agent", "ssh://brad@omarchy/#agent"))
+    }
+
+    @Test
+    fun sshDrawerLinksNormalizeDisplaySearchAndCompareCleanly() {
+        assertTrue(WebLink.isSshUrl("ssh://brad@omarchy/#antigravity"))
+        assertTrue(WebLink.isSshUrl("SSH://dev.local"))
+        assertFalse(WebLink.isSshUrl("https://example.com"))
+
+        assertEquals(
+            "ssh://brad@omarchy/#antigravity",
+            WebLink.normalizeDrawerLink("brad@omarchy/#antigravity", preferSsh = true),
+        )
+        assertEquals(
+            "ssh://brad@omarchy/#antigravity",
+            WebLink.normalizeDrawerLink("ssh://brad@omarchy/#antigravity", preferSsh = false),
+        )
+        assertNull(WebLink.normalizeDrawerLink("https://example.com", preferSsh = true))
+        assertNull(WebLink.normalizeDrawerLink("javascript:alert(1)", preferSsh = true))
+        assertNull(WebLink.normalizeDrawerLink("intent://scan/#Intent;end", preferSsh = true))
+
+        val sshLink = WebLink(
+            id = "s1",
+            label = "",
+            url = "ssh://brad@omarchy/#antigravity",
+            categories = listOf(AppCategory.AI_AGENTS, AppCategory.TOOLS),
+        )
+        assertTrue(sshLink.isSsh)
+        assertEquals("antigravity", sshLink.displayLabel)
+        assertEquals("brad@omarchy/#antigravity", WebLink.shortAddress(sshLink.url))
+        assertEquals("brad@omarchy/#antigravity", WebLink.searchAlias(sshLink.url))
+
+        // Host and scheme ignore case, while username and session fragment keep case.
+        assertTrue(WebLink.sameAddress("ssh://brad@Omarchy/#Agent", "SSH://brad@omarchy/#Agent"))
+        assertTrue(WebLink.sameAddress("ssh://brad@omarchy", "ssh://brad@omarchy/"))
+        assertFalse(WebLink.sameAddress("ssh://Brad@omarchy/#Agent", "ssh://brad@omarchy/#Agent"))
+        assertFalse(WebLink.sameAddress("ssh://brad@omarchy/#Agent", "ssh://brad@omarchy/#agent"))
+
+        // Round-trip storage keeps SSH links and drops unsafe schemes.
+        assertEquals(listOf(sshLink), WebLink.fromJson(WebLink.toJson(listOf(sshLink))))
+        assertEquals(
+            emptyList<WebLink>(),
+            WebLink.fromJson("""[{"id":"bad","label":"Bad","url":"javascript:alert(1)"}]"""),
+        )
+
+        // Shared text containing an ssh:// link extracts it cleanly.
+        assertEquals(
+            "ssh://brad@omarchy/#antigravity",
+            WebLink.extractSharedUrl("Connect via ssh://brad@omarchy/#antigravity."),
+        )
+
+        // Launching an SSH link sends ACTION_VIEW with the ssh:// URI.
+        assertTrue(openSshLink(app, sshLink.url))
+        val opened = shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals("ssh://brad@omarchy/#antigravity", opened.dataString)
     }
 }

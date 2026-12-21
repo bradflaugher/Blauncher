@@ -1,2 +1,2 @@
-- Pure monochrome everywhere: app drawer category glyphs, search markers, category choosers, Settings "Up next" preview, and icon picker headers now match Blauncher's black-and-white palette.
-- Subtle opacity hierarchy in the drawer: expanded category glyphs brighten to full white alongside the medium-weight title while collapsed and search glyphs stay softly muted.
+- SSH links in the app drawer: add ssh:// links right beside your apps and websites from the drawer, search bar, Share menu, or Settings > Web & SSH links — categorized, searchable, and launched in your SSH app.
+- Crisper, more consistent app drawer icons: all 20 category glyphs, drawer action icons, search markers, and the search icon now share uniform bold stroke weight, native 24dp sizing, and full pure-white brightness to match the Home dock, while open categories still turn bold.

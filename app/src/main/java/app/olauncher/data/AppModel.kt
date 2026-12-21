@@ -20,7 +20,7 @@ sealed class AppModel : Comparable<AppModel> {
             is App -> identityKeyFor(appPackage, user.toString(), null)
             is PinnedShortcut -> identityKeyFor(appPackage, user.toString(), shortcutId)
             is Link -> appPackage
-            is AddWebLink, is AddApp, is PeekHidden, is PrivateSpaceHeader, is GroupHeader -> ""
+            is AddWebLink, is AddSshLink, is AddApp, is PeekHidden, is PrivateSpaceHeader, is GroupHeader -> ""
         }
 
     companion object {
@@ -56,9 +56,10 @@ sealed class AppModel : Comparable<AppModel> {
     ) : AppModel()
 
     /**
-     * A website the user added (see [WebLink]), listed like an app and opened in the browser.
-     * Its [appPackage] is a stand-in, `weblink:<id>`, so the drawer's per-app plumbing (search,
-     * smart order, the long-press menu) treats it as one more row; it is never a real package.
+     * A web or SSH link the user added (see [WebLink]), listed like an app and opened in the
+     * browser or SSH client. Its [appPackage] is a stand-in, `weblink:<id>`, so the drawer's
+     * per-app plumbing (search, smart order, the long-press menu) treats it as one more row; it is
+     * never a real package.
      */
     data class Link(
         override val appLabel: String,
@@ -82,6 +83,21 @@ sealed class AppModel : Comparable<AppModel> {
      * when the text typed is a web address, which it then fills in as [url]. Never stored.
      */
     data class AddWebLink(
+        val url: String? = null,
+        override val user: UserHandle = android.os.Process.myUserHandle(),
+    ) : AppModel() {
+        override val appLabel: String = ""
+        override val key: CollationKey? = null
+        override val appPackage: String = ""
+        override val isNew: Boolean = false
+        override val category: AppCategory? = null
+    }
+
+    /**
+     * The drawer's "Add an SSH link" row: at the end of the categories, or under search results
+     * when the text typed is an `ssh://` address, which it then fills in as [url]. Never stored.
+     */
+    data class AddSshLink(
         val url: String? = null,
         override val user: UserHandle = android.os.Process.myUserHandle(),
     ) : AppModel() {

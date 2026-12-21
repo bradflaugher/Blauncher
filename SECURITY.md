@@ -56,17 +56,19 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
   `ACTION_WEB_SEARCH` intent. Either way the launcher itself makes no
   network request; from the hand-off on, the text is the browser's and the
   chosen engine's data, subject to their privacy terms.
-- Web links (websites the user adds to the drawer) are stored, with their
-  names, groups, and optional hide-from-browse visibility state, in the same
-  local preferences, excluded from backups.
-  Only `http` and `https` addresses are accepted, so a link can never carry
-  a `javascript:`, `file:` or `intent:` URI. A tap opens the address with an
-  `ACTION_VIEW` intent in the `BROWSABLE` category, aimed at the default
-  browser when there is one; the launcher never fetches the page, its
-  title or its icon. Sharing a URL to Blauncher via Android's Share menu
-  (`ACTION_SEND`, `text/plain`) extracts only an `http`/`https` address and
-  opens the web link editor for explicit confirmation — nothing is saved
-  until the user taps **Save**, and non-web text is rejected immediately.
+- Web and SSH links (websites and `ssh://` sessions the user adds to the drawer)
+  are stored, with their names, groups, and optional hide-from-browse visibility
+  state, in the same local preferences, excluded from backups.
+  Only `http`, `https`, and `ssh` addresses are accepted, so a link can never
+  carry a `javascript:`, `file:` or `intent:` URI. Tapping a web link opens it
+  with an `ACTION_VIEW` intent in the `BROWSABLE` category, aimed at the default
+  browser when there is one; tapping an `ssh://` link hands it via `ACTION_VIEW`
+  to the user's installed SSH client. The launcher never fetches a page, its
+  title, or its icon. Sharing text to Blauncher via Android's Share menu
+  (`ACTION_SEND`, `text/plain`) extracts only an `http`, `https`, or `ssh`
+  address and opens the link editor for explicit confirmation — nothing is saved
+  until the user taps **Save**, and unsupported text or schemes are rejected
+  immediately.
 - Home dock buttons (0 to 6 round icon-only shortcuts) and standard Android
   widget bindings (`AppWidgetHost` widget IDs and height presets) are stored
   in the same backup-excluded local preferences. Dock **Web links** enforce

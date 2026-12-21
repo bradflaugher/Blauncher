@@ -146,6 +146,51 @@ class WebLinkSettingsTest {
         )
     }
 
+    @Test
+    fun addingEditingAndValidatingAnSshLinkInSettings() {
+        val activity = openSettings()
+
+        activity.findViewById<View>(R.id.addSshLink).performClick()
+        idle()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(activity.getString(R.string.add_ssh_link), shadowOf(dialog).title.toString())
+
+        val url = dialog.findViewById<EditText>(R.id.webLinkUrl)!!
+        url.setText("https://example.com")
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+        assertTrue(dialog.isShowing)
+        assertEquals(activity.getString(R.string.ssh_link_invalid), url.error)
+
+        url.setText("brad@omarchy/#antigravity")
+        dialog.findViewById<EditText>(R.id.webLinkName)!!.setText("Antigravity")
+        groupBox(dialog, AppCategory.AI_AGENTS).performClick()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        assertFalse(dialog.isShowing)
+        val link = Prefs(app).webLinks.single()
+        assertEquals("Antigravity", link.label)
+        assertEquals("ssh://brad@omarchy/#antigravity", link.url)
+        assertEquals(listOf(AppCategory.AI_AGENTS), link.categories)
+
+        val rows = activity.findViewById<LinearLayout>(R.id.webLinkList)
+        assertEquals(1, rows.childCount)
+        val rowText = (rows.getChildAt(0) as TextView).text.toString()
+        assertTrue(rowText.startsWith("Antigravity"))
+        assertTrue("SSH" in rowText)
+
+        // Tapping the saved SSH link opens it in Edit SSH link mode.
+        rows.getChildAt(0).performClick()
+        idle()
+        val editDialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(activity.getString(R.string.edit_ssh_link), shadowOf(editDialog).title.toString())
+        assertEquals(
+            "ssh://brad@omarchy/#antigravity",
+            editDialog.findViewById<EditText>(R.id.webLinkUrl)!!.text.toString(),
+        )
+    }
+
     private fun groupBox(dialog: AlertDialog, category: AppCategory): CheckBox {
         val groups = dialog.findViewById<LinearLayout>(R.id.webLinkGroups)!!
         return (0 until groups.childCount).map { groups.getChildAt(it) as CheckBox }
