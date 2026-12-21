@@ -21,6 +21,7 @@ import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
+import app.olauncher.helper.Typefaces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -389,19 +390,113 @@ class HomeSearchTest {
     }
 
     @Test
-    fun theCategoriesEndWithAnAddWebLinkRow() {
+    fun theCategoriesEndWithAddWebSshAndAppRows() {
         val activity = openSheetWithApps("Maps" to AppCategory.TRAVEL)
 
         val rows = adapter(activity).appFilteredList.filterNot { it is AppModel.App && it.appLabel.isEmpty() }
         val addLinkIndex = rows.indexOfFirst { it is AppModel.AddWebLink }
         assertTrue(addLinkIndex >= 0)
-        assertEquals(listOf(AppModel.AddWebLink(), AppModel.AddApp()), rows.drop(addLinkIndex))
+        assertEquals(
+            listOf(AppModel.AddWebLink(), AppModel.AddSshLink(), AppModel.AddApp()),
+            rows.drop(addLinkIndex),
+        )
 
         rowView(activity, addLinkIndex).performClick()
         idle()
+        val webDialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(activity.getString(R.string.add_web_link), shadowOf(webDialog).title.toString())
+        assertEquals("", webDialog.findViewById<EditText>(R.id.webLinkUrl)!!.text.toString())
+        webDialog.dismiss()
+        idle()
+
+        rowView(activity, addLinkIndex + 1).performClick()
+        idle()
+        val sshDialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertEquals(activity.getString(R.string.add_ssh_link), shadowOf(sshDialog).title.toString())
+        assertEquals("", sshDialog.findViewById<EditText>(R.id.webLinkUrl)!!.text.toString())
+    }
+
+    @Test
+    fun anSshLinkInTheDrawerIsCategorizedSearchableAndLaunchesViaSshIntent() {
+        val activity = openSheetWithApps("Maps" to AppCategory.TRAVEL)
+        val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+        viewModel.appList.value = viewModel.appList.value!! + AppModel.Link(
+            appLabel = "Dev Box",
+            key = null,
+            linkId = "ssh-dev",
+            url = "ssh://brad@omarchy/#antigravity",
+            category = AppCategory.AI_AGENTS,
+        )
+        idle()
+
+        assertTrue("Agents 1" in headerSummaries(activity))
+
+        // Found by name, host, or session fragment.
+        type(activity, "antigravity")
+        assertEquals(listOf("Dev Box"), adapter(activity).appFilteredList.map { it.appLabel })
+        type(activity, "omarchy")
+        assertEquals(listOf("Dev Box"), adapter(activity).appFilteredList.map { it.appLabel })
+
+        // Tapping launches ACTION_VIEW with the ssh:// URI (not as a web search).
+        shadowOf(app).clearNextStartedActivities()
+        rowTitle(activity, 0).performClick()
+        idle()
+        val started = shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals("ssh://brad@omarchy/#antigravity", started.dataString)
+    }
+
+    @Test
+    fun typingAnSshAddressOffersToAddItAsAnSshLink() {
+        val activity = openSheetWithApps("Maps")
+
+        type(activity, "ssh://brad@omarchy/#antigravity")
+        val rows = adapter(activity).appFilteredList
+        assertEquals(AppModel.AddSshLink("ssh://brad@omarchy/#antigravity"), rows.last())
+        val row = rowView(activity, rows.lastIndex) as android.widget.TextView
+        assertEquals("Add brad@omarchy/#antigravity as an SSH link", row.text.toString())
+
+        row.performClick()
+        idle()
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-        assertEquals(activity.getString(R.string.add_web_link), shadowOf(dialog).title.toString())
-        assertEquals("", dialog.findViewById<EditText>(R.id.webLinkUrl)!!.text.toString())
+        assertEquals(activity.getString(R.string.add_ssh_link), shadowOf(dialog).title.toString())
+        assertEquals(
+            "ssh://brad@omarchy/#antigravity",
+            dialog.findViewById<EditText>(R.id.webLinkUrl)!!.text.toString(),
+        )
+        dialog.findViewById<EditText>(R.id.webLinkName)!!.setText("Antigravity")
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        assertEquals(
+            listOf("Antigravity" to "ssh://brad@omarchy/#antigravity"),
+            Prefs(app).webLinks.map { it.label to it.url },
+        )
+    }
+
+    @Test
+    fun drawerCategoryAndSearchGlyphsUseFullBrightnessWhileExpandedCategoryBoldsTitle() {
+        val activity = openSheetWithApps("Maps" to AppCategory.TRAVEL)
+        val pos = headerPosition(activity, AppCategory.TRAVEL)
+        val collapsedHeader = rowView(activity, pos) as android.widget.TextView
+        val collapsedTint = androidx.core.widget.TextViewCompat.getCompoundDrawableTintList(collapsedHeader)
+        assertEquals(collapsedHeader.textColors.defaultColor, collapsedTint?.defaultColor)
+        assertEquals(Typefaces.LIGHT, collapsedHeader.typeface)
+
+        // Clicking opens the category and bolds its title while keeping full icon brightness.
+        collapsedHeader.performClick()
+        idle()
+        val expandedHeader = rowView(activity, headerPosition(activity, AppCategory.TRAVEL)) as android.widget.TextView
+        val expandedTint = androidx.core.widget.TextViewCompat.getCompoundDrawableTintList(expandedHeader)
+        assertEquals(expandedHeader.textColors.defaultColor, expandedTint?.defaultColor)
+        assertEquals(Typefaces.MEDIUM, expandedHeader.typeface)
+
+        // Search-result category markers also use full brightness to match the drawer headers.
+        type(activity, "maps")
+        val marker = rowView(activity, 0).findViewById<android.widget.ImageView>(R.id.categoryMarker)
+        val title = rowTitle(activity, 0) as android.widget.TextView
+        assertEquals(View.VISIBLE, marker.visibility)
+        assertEquals(title.textColors.defaultColor, marker.imageTintList?.defaultColor)
     }
 
     private fun fakeApp(

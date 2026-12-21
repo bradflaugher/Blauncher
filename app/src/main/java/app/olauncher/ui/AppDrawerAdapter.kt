@@ -3,7 +3,6 @@ package app.olauncher.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.LauncherApps
-import android.content.res.ColorStateList
 import android.os.UserHandle
 import android.text.Spannable
 import android.text.SpannableString
@@ -48,6 +47,7 @@ class AppDrawerAdapter(
     private val privateSpaceSettingsListener: () -> Unit = {},
     private val appMenuOpenedListener: () -> Unit = {},
     private val addWebLinkListener: (url: String?) -> Unit = {},
+    private val addSshLinkListener: (url: String?) -> Unit = {},
     private val addAppListener: () -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK) {
 
@@ -56,6 +56,7 @@ class AppDrawerAdapter(
         const val VIEW_TYPE_PRIVATE_HEADER = 1
         const val VIEW_TYPE_GROUP_HEADER = 2
         const val VIEW_TYPE_ADD_WEB_LINK = 3
+        const val VIEW_TYPE_ADD_SSH_LINK = 6
         const val VIEW_TYPE_ADD_APP = 4
         const val VIEW_TYPE_PEEK_HIDDEN = 5
 
@@ -63,9 +64,10 @@ class AppDrawerAdapter(
         private const val COUNT_ALPHA_255 = 166
         private const val COUNT_SIZE = 0.6f
 
-        /** Monochrome glyph opacity: softer when collapsed or on search rows, full white when expanded. */
-        private const val GLYPH_ALPHA_COLLAPSED_255 = 204
-        private const val GLYPH_ALPHA_SEARCH_255 = 166
+        /** Native 24dp drawer glyph size (matching vector viewports for crisp stroke weight). */
+        private const val DRAWER_GLYPH_DP = 24
+        /** Secondary footer action row alpha so actions stay distinct from category rows. */
+        private const val ACTION_ROW_ALPHA = 0.72f
 
         private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha shl 24)
 
@@ -88,6 +90,8 @@ class AppDrawerAdapter(
                 oldItem is AppModel.PrivateSpaceHeader && newItem is AppModel.PrivateSpaceHeader -> true
 
                 oldItem is AppModel.AddWebLink && newItem is AppModel.AddWebLink -> true
+
+                oldItem is AppModel.AddSshLink && newItem is AppModel.AddSshLink -> true
 
                 oldItem is AppModel.AddApp && newItem is AppModel.AddApp -> true
 
@@ -149,6 +153,7 @@ class AppDrawerAdapter(
             is AppModel.PrivateSpaceHeader -> VIEW_TYPE_PRIVATE_HEADER
             is AppModel.GroupHeader -> VIEW_TYPE_GROUP_HEADER
             is AppModel.AddWebLink -> VIEW_TYPE_ADD_WEB_LINK
+            is AppModel.AddSshLink -> VIEW_TYPE_ADD_SSH_LINK
             is AppModel.AddApp -> VIEW_TYPE_ADD_APP
             is AppModel.PeekHidden -> VIEW_TYPE_PEEK_HIDDEN
             else -> VIEW_TYPE_APP
@@ -166,6 +171,14 @@ class AppDrawerAdapter(
             )
 
             VIEW_TYPE_ADD_WEB_LINK -> AddWebLinkViewHolder(
+                AdapterGroupHeaderBinding.inflate(
+                    LayoutInflater.from(parent.context),
+                    parent,
+                    false
+                )
+            )
+
+            VIEW_TYPE_ADD_SSH_LINK -> AddSshLinkViewHolder(
                 AdapterGroupHeaderBinding.inflate(
                     LayoutInflater.from(parent.context),
                     parent,
@@ -223,6 +236,10 @@ class AppDrawerAdapter(
 
                 is AddWebLinkViewHolder -> {
                     if (appModel is AppModel.AddWebLink) holder.bind(appLabelGravity, appModel, addWebLinkListener)
+                }
+
+                is AddSshLinkViewHolder -> {
+                    if (appModel is AppModel.AddSshLink) holder.bind(appLabelGravity, appModel, addSshLinkListener)
                 }
 
                 is AddAppViewHolder -> {
@@ -301,9 +318,11 @@ class AppDrawerAdapter(
                 query,
                 label = { it.appLabel },
                 key = { it.searchKey() },
-                // A web link is also found by its address: "ycomb" finds a link named HN.
-                alias = { (it as? AppModel.Link)?.let { link -> WebLink.host(link.url) } },
-            ).mapTo(mutableListOf()) { it.first }.apply { addWebLinkRow(query)?.let(::add) }
+                // A web or SSH link is also found by its address: "ycomb" or "omarchy" finds it.
+                alias = { (it as? AppModel.Link)?.let { link -> WebLink.searchAlias(link.url) } },
+            ).mapTo(mutableListOf()) { it.first }.apply {
+                addSshLinkRow(query)?.let(::add) ?: addWebLinkRow(query)?.let(::add)
+            }
         }
         val searching = query.isNotEmpty()
         val peekChanged = wasPeeking != peekingHidden
@@ -331,6 +350,18 @@ class AppDrawerAdapter(
         val url = WebLink.normalizeUrl(text) ?: return null
         val saved = appsList.any { it is AppModel.Link && WebLink.sameAddress(it.url, url) }
         return if (saved) null else AppModel.AddWebLink(url)
+    }
+
+    /**
+     * Under search results, an offer to add the typed text as an SSH link when it starts with
+     * `ssh://` and is not saved already.
+     */
+    private fun addSshLinkRow(text: String): AppModel.AddSshLink? {
+        if (flag != Constants.FLAG_LAUNCH_APP) return null
+        if (!WebLink.isSshUrl(text)) return null
+        val url = WebLink.normalizeSshUrl(text) ?: return null
+        val saved = appsList.any { it is AppModel.Link && WebLink.sameAddress(it.url, url) }
+        return if (saved) null else AppModel.AddSshLink(url)
     }
 
     private fun AppModel.isLaunchable(): Boolean =
@@ -371,6 +402,7 @@ class AppDrawerAdapter(
             val privateSpace = indexOfFirst { it is AppModel.PrivateSpaceHeader }
             var insertAt = if (privateSpace < 0) size else privateSpace
             add(insertAt++, AppModel.AddWebLink())
+            add(insertAt++, AppModel.AddSshLink())
             add(insertAt++, AppModel.AddApp())
             if (hiddenCount > 0) add(insertAt, AppModel.PeekHidden(hiddenCount, showing = peekingHidden))
             addAll(padding)
@@ -390,6 +422,7 @@ class AppDrawerAdapter(
         is AppModel.Link -> appPackage
         is AppModel.PrivateSpaceHeader -> "private-space"
         is AppModel.AddWebLink -> "add-web-link"
+        is AppModel.AddSshLink -> "add-ssh-link"
         is AppModel.AddApp -> "add-app"
         is AppModel.PeekHidden -> "peek-hidden"
         is AppModel.GroupHeader -> "group:$sectionKey"
@@ -419,9 +452,9 @@ class AppDrawerAdapter(
     }
 
     /**
-     * A category's row: its monochrome glyph in the gutter the app glyphs use, its name, and a
-     * small faded count (with ✦ while it holds a newly installed app). The open category's name
-     * turns medium weight and its glyph brightens to full white; its apps follow it, indented to its name.
+     * A category's row: its crisp 24dp monochrome glyph in the gutter, its name, and a small faded
+     * count (with ✦ while it holds a newly installed app). The open category's name turns medium
+     * weight; its apps follow it, indented to align with its name.
      */
     class GroupHeaderViewHolder(private val binding: AdapterGroupHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
@@ -432,6 +465,7 @@ class AppDrawerAdapter(
             toggleListener: (AppModel.GroupHeader) -> Unit,
         ) = with(binding.groupTitle) {
             gravity = appLabelGravity
+            alpha = 1f
             val name = header.group.displayName
             val count = buildString {
                 append("  ").append(header.appCount)
@@ -443,14 +477,12 @@ class AppDrawerAdapter(
                 setSpan(RelativeSizeSpan(COUNT_SIZE), name.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             typeface = Typefaces.forWeight(header.expanded)
-            // 20dp, like the app rows' glyph, so 24 + 20 + 4dp puts the name where theirs start.
-            val glyphSize = (20 * resources.displayMetrics.density).toInt()
+            // 24dp native vector size, so 24 + 24 + 12dp puts the name where the app rows start.
+            val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
             val glyph = AppCompatResources.getDrawable(context, header.group.iconRes)?.mutate()
             glyph?.setBounds(0, 0, glyphSize, glyphSize)
             setCompoundDrawablesRelative(glyph, null, null, null)
-            val glyphTint = if (header.expanded) textColors
-            else ColorStateList.valueOf(withAlpha(textColors.defaultColor, GLYPH_ALPHA_COLLAPSED_255))
-            TextViewCompat.setCompoundDrawableTintList(this, glyphTint)
+            TextViewCompat.setCompoundDrawableTintList(this, textColors)
             contentDescription = listOfNotNull(
                 resources.getQuantityString(R.plurals.group_header_description, header.appCount, name, header.appCount),
                 context.getString(R.string.group_has_new_app).takeIf { header.hasNewApp },
@@ -463,8 +495,8 @@ class AppDrawerAdapter(
     }
 
     /**
-     * "Add a web link", drawn like a category row with a + in the glyph gutter and faded, so it
-     * reads as an action rather than a category. With an address typed it names that address.
+     * "Add a web link", drawn like a category row with a + in the glyph gutter and slightly softer
+     * alpha so it reads as an action rather than a category. With an address typed it names it.
      */
     class AddWebLinkViewHolder(private val binding: AdapterGroupHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
@@ -475,9 +507,34 @@ class AppDrawerAdapter(
                 text = row.url?.let { context.getString(R.string.add_address_as_web_link, WebLink.shortAddress(it)) }
                     ?: context.getString(R.string.add_web_link)
                 typeface = Typefaces.LIGHT
-                alpha = 0.65f
-                val glyphSize = (20 * resources.displayMetrics.density).toInt()
+                alpha = ACTION_ROW_ALPHA
+                val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
                 val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_add)?.mutate()
+                glyph?.setBounds(0, 0, glyphSize, glyphSize)
+                setCompoundDrawablesRelative(glyph, null, null, null)
+                TextViewCompat.setCompoundDrawableTintList(this, textColors)
+                contentDescription = null
+                ViewCompat.setStateDescription(this, null)
+                setOnClickListener { listener(row.url) }
+            }
+    }
+
+    /**
+     * "Add an SSH link", drawn like a category action row with the terminal glyph in the gutter.
+     * With an `ssh://` address typed in search, it offers to save that exact address.
+     */
+    class AddSshLinkViewHolder(private val binding: AdapterGroupHeaderBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(appLabelGravity: Int, row: AppModel.AddSshLink, listener: (String?) -> Unit) =
+            with(binding.groupTitle) {
+                gravity = appLabelGravity
+                text = row.url?.let { context.getString(R.string.add_address_as_ssh_link, WebLink.shortAddress(it)) }
+                    ?: context.getString(R.string.add_ssh_link)
+                typeface = Typefaces.LIGHT
+                alpha = ACTION_ROW_ALPHA
+                val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
+                val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_glyph_terminal)?.mutate()
                 glyph?.setBounds(0, 0, glyphSize, glyphSize)
                 setCompoundDrawablesRelative(glyph, null, null, null)
                 TextViewCompat.setCompoundDrawableTintList(this, textColors)
@@ -499,8 +556,8 @@ class AppDrawerAdapter(
                 gravity = appLabelGravity
                 text = context.getString(R.string.add_app)
                 typeface = Typefaces.LIGHT
-                alpha = 0.65f
-                val glyphSize = (20 * resources.displayMetrics.density).toInt()
+                alpha = ACTION_ROW_ALPHA
+                val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
                 val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_store)?.mutate()
                 glyph?.setBounds(0, 0, glyphSize, glyphSize)
                 setCompoundDrawablesRelative(glyph, null, null, null)
@@ -535,8 +592,8 @@ class AppDrawerAdapter(
                     label
                 }
                 typeface = Typefaces.LIGHT
-                alpha = 0.65f
-                val glyphSize = (20 * resources.displayMetrics.density).toInt()
+                alpha = ACTION_ROW_ALPHA
+                val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
                 val iconRes = if (row.showing) R.drawable.ic_visibility_off else R.drawable.ic_visibility
                 val glyph = AppCompatResources.getDrawable(context, iconRes)?.mutate()
                 glyph?.setBounds(0, 0, glyphSize, glyphSize)
@@ -613,7 +670,7 @@ class AppDrawerAdapter(
             appTitle.gravity = appLabelGravity
             appTitle.typeface = Typefaces.LIGHT
             val basePadding = (24 * appTitle.resources.displayMetrics.density).toInt()
-            val markerPadding = (48 * appTitle.resources.displayMetrics.density).toInt()
+            val markerPadding = (60 * appTitle.resources.displayMetrics.density).toInt()
             appTitle.setPaddingRelative(
                 if (appLabelGravity == android.view.Gravity.START) markerPadding else basePadding,
                 appTitle.paddingTop,
@@ -628,9 +685,7 @@ class AppDrawerAdapter(
             appModel.category?.let { category ->
                 categoryMarker.setImageResource(category.iconRes)
                 categoryMarker.contentDescription = category.displayName
-                categoryMarker.imageTintList = ColorStateList.valueOf(
-                    withAlpha(appTitle.textColors.defaultColor, GLYPH_ALPHA_SEARCH_255)
-                )
+                categoryMarker.imageTintList = appTitle.textColors
             }
             // The glyph and profile dot are hidden from TalkBack; the title speaks for them.
             val context = root.context

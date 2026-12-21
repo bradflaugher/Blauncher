@@ -169,5 +169,36 @@ class ShareWebLinkActivityTest {
         assertTrue(recreated.get().isFinishing)
     }
 
+    @Test
+    fun sharingAnSshUrlOpensSshEditorPreFilledAndSavesOnConfirm() {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Dev Server")
+            putExtra(Intent.EXTRA_TEXT, "ssh://brad@omarchy/#antigravity")
+        }
+        val controller = activityRule.track(Robolectric.buildActivity(ShareWebLinkActivity::class.java, intent).setup())
+        idle()
+
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.isShowing)
+        assertEquals(app.getString(R.string.add_ssh_link), shadowOf(dialog).title.toString())
+        assertEquals(
+            "ssh://brad@omarchy/#antigravity",
+            dialog.findViewById<EditText>(R.id.webLinkUrl)!!.text.toString(),
+        )
+        assertEquals(
+            "Dev Server",
+            dialog.findViewById<EditText>(R.id.webLinkName)!!.text.toString(),
+        )
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idle()
+
+        val saved = Prefs(app).webLinks.single()
+        assertEquals("Dev Server", saved.label)
+        assertEquals("ssh://brad@omarchy/#antigravity", saved.url)
+        assertTrue(controller.get().isFinishing)
+    }
+
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 }

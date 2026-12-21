@@ -466,6 +466,28 @@ class HomeDockUiTest {
         assertFalse(viewModel.isWidgetBinding)
     }
 
+    @Test
+    fun pickingDrawerSshLinkForDockBindsSshShortcutKind() {
+        val viewModel = MainViewModel(app)
+        val draft = HomeShortcut.appDrawer(id = "dock-ssh-slot")
+        viewModel.pendingDockDraft = draft
+        viewModel.pendingDockCustomIcon = false
+
+        val drawerSshLink = AppModel.Link(
+            appLabel = "Antigravity",
+            key = null,
+            linkId = "ssh-1",
+            url = "ssh://brad@omarchy/#antigravity",
+            category = AppCategory.AI_AGENTS,
+        )
+        viewModel.selectedApp(drawerSshLink, Constants.FLAG_SET_DOCK_SHORTCUT)
+
+        val saved = Prefs(app).homeShortcuts.first { it.id == "dock-ssh-slot" }
+        assertEquals(ShortcutKind.SSH_LINK, saved.kind)
+        assertEquals("ssh://brad@omarchy/#antigravity", saved.url)
+        assertEquals(ShortcutGlyph.ANTIGRAVITY, saved.glyph)
+    }
+
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
     private fun settle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
 }

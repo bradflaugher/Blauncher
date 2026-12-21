@@ -16,7 +16,7 @@ YOUR APPS & COMBO SEARCH
 • Home and the app drawer are one surface: tap Apps & search (or bind it to swipe up, left, or right) and the sheet lifts with a combo search bar and your app categories below it. Swipe down or go back to close.
 • One search for apps and the web: matching apps appear best-first; tap to open, or press Enter to search on divid3, DuckDuckGo, Google, Bing, Brave, Kagi, Startpage, Ecosia, Perplexity, ChatGPT, or Browser default. Unsent text stays as a draft.
 • With nothing typed, apps appear in on-device categories (Agents, Chat, Mail, Social, Focus, News, Video, Audio, Books, Travel, Tools, and more). Long-press an app to rename, regroup, or hide it from browse while keeping it searchable.
-• Add websites beside your apps via Share, search, or Settings. A Private Space sits at the bottom behind a tap to unlock.
+• Add websites and ssh:// links beside your apps via Share, search, the drawer, or Settings. A Private Space sits at the bottom behind a tap to unlock.
 
 THROUGH THE DAY
 • Categories shift with the time of day and sharpen from what you actually open — entirely on-device, never using Android's usage-stats API, fading after a couple of weeks. Pin any categories to the top (Agents is pinned by default) or reset learning anytime.

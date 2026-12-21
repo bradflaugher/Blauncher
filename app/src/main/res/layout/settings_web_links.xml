@@ -31,15 +31,32 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
 
-    <TextView
-        android:id="@+id/addWebLink"
-        style="@style/TextSmallBold"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/webLinkActions"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:gravity="center_vertical"
-        android:minHeight="48dp"
-        android:padding="8dp"
-        android:text="@string/add_web_link" />
+        android:gravity="end"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/addWebLink"
+            style="@style/TextSmallBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:padding="8dp"
+            android:text="@string/add_web_link" />
+
+        <TextView
+            android:id="@+id/addSshLink"
+            style="@style/TextSmallBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:padding="8dp"
+            android:text="@string/add_ssh_link" />
+    </LinearLayout>
 
 </LinearLayout>

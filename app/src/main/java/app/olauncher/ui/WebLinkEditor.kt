@@ -1,7 +1,6 @@
 package app.olauncher.ui
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.TextViewCompat
@@ -15,9 +14,9 @@ import app.olauncher.databinding.ItemGroupChoiceBinding
 import app.olauncher.helper.showToast
 
 /**
- * The sheet that adds a web link, or edits [existing] one: its address, an optional name (the
- * site's address shows until one is given) and the groups it is listed under. Save keeps the
- * sheet open until the address is a web page; an existing link also gets Remove.
+ * The sheet that adds a web or SSH link, or edits an [existing] one: its address, an optional name
+ * (the site's address or SSH session shows until one is given) and the groups it is listed under.
+ * Save keeps the sheet open until the address is valid; an existing link also gets Remove.
  * [onChanged] runs after anything was saved or removed, so the caller can reload the drawer.
  */
 object WebLinkEditor {
@@ -28,6 +27,7 @@ object WebLinkEditor {
         val label: String,
         val categories: List<AppCategory>,
         val hideFromBrowse: Boolean,
+        val isSsh: Boolean = false,
     )
 
     class Handle(
@@ -42,16 +42,19 @@ object WebLinkEditor {
         existing: WebLink? = null,
         address: String? = null,
         initialLabel: String? = null,
+        isSsh: Boolean = false,
         draft: Draft? = null,
         onDismiss: () -> Unit = {},
         onChanged: () -> Unit,
     ): Handle {
+        val sshMode = draft?.isSsh ?: existing?.isSsh ?: (isSsh || address?.let(WebLink::isSshUrl) == true)
         val builder = AlertDialog.Builder(context)
         // Inflate against the dialog's own theme so the sheet matches the dialog's colors.
         val inflater = LayoutInflater.from(builder.context)
         val sheet = DialogWebLinkBinding.inflate(inflater)
         val checked = (draft?.categories ?: existing?.categories.orEmpty()).toMutableSet()
 
+        sheet.webLinkUrl.setHint(if (sshMode) R.string.dock_ssh_hint else R.string.web_link_address_hint)
         if (draft != null) {
             sheet.webLinkUrl.setText(draft.url)
             sheet.webLinkName.setText(draft.label)
@@ -69,8 +72,7 @@ object WebLinkEditor {
             row.text = category.displayName
             row.isChecked = category in checked
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
-            val glyphTint = (row.textColors.defaultColor and 0x00FFFFFF) or (204 shl 24)
-            TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(glyphTint))
+            TextViewCompat.setCompoundDrawableTintList(row, row.textColors)
             row.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) checked.add(category) else checked.remove(category)
             }
@@ -79,10 +81,16 @@ object WebLinkEditor {
             prefs.isHiddenFromBrowse(AppModel.Link.packageFor(it.id))
         } ?: false
 
+        val titleRes = when {
+            existing == null && sshMode -> R.string.add_ssh_link
+            existing != null && sshMode -> R.string.edit_ssh_link
+            existing == null -> R.string.add_web_link
+            else -> R.string.edit_web_link
+        }
         builder
-            .setTitle(if (existing == null) R.string.add_web_link else R.string.edit_web_link)
+            .setTitle(titleRes)
             .setView(sheet.root)
-            // Replaced below, so an address that is no web page keeps the sheet open.
+            // Replaced below, so an invalid address keeps the sheet open.
             .setPositiveButton(R.string.save_groups, null)
             .setNegativeButton(R.string.close, null)
         if (existing != null) {
@@ -97,9 +105,11 @@ object WebLinkEditor {
         // With the address filled in, the name is what is left to type.
         if (existing == null) (if (address == null) sheet.webLinkUrl else sheet.webLinkName).requestFocus()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val url = WebLink.normalizeUrl(sheet.webLinkUrl.text.toString())
+            val url = WebLink.normalizeDrawerLink(sheet.webLinkUrl.text.toString(), preferSsh = sshMode)
             if (url == null) {
-                sheet.webLinkUrl.error = context.getString(R.string.web_link_invalid)
+                sheet.webLinkUrl.error = context.getString(
+                    if (sshMode) R.string.ssh_link_invalid else R.string.web_link_invalid
+                )
                 sheet.webLinkUrl.requestFocus()
                 return@setOnClickListener
             }
@@ -125,6 +135,7 @@ object WebLinkEditor {
                     label = sheet.webLinkName.text.toString(),
                     categories = AppCategory.entries.filter { it in checked },
                     hideFromBrowse = sheet.hideFromBrowseCheck.isChecked,
+                    isSsh = sshMode,
                 )
             },
         )

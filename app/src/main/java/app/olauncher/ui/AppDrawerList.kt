@@ -1,6 +1,5 @@
 package app.olauncher.ui
 
-import android.content.res.ColorStateList
 import android.os.Process
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -95,6 +94,12 @@ class AppDrawerList(
                 WebLinkEditor.show(context, prefs, address = address) { viewModel.getAppList() }
             }
         },
+        addSshLinkListener = { address ->
+            if (isActive()) {
+                beforeDialog()
+                WebLinkEditor.show(context, prefs, address = address, isSsh = true) { viewModel.getAppList() }
+            }
+        },
         addAppListener = ::showAddAppPrompt,
     )
 
@@ -187,7 +192,7 @@ class AppDrawerList(
 
     private fun uninstall(appModel: AppModel) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink, is AppModel.AddApp, is AppModel.PeekHidden -> {}
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink, is AppModel.AddSshLink, is AppModel.AddApp, is AppModel.PeekHidden -> {}
             is AppModel.Link -> {
                 prefs.removeWebLink(appModel.linkId)
                 context.showToast(context.getString(R.string.web_link_removed, appModel.appLabel))
@@ -241,8 +246,7 @@ class AppDrawerList(
             row.text = category.displayName
             row.isChecked = category in checked
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
-            val glyphTint = (row.textColors.defaultColor and 0x00FFFFFF) or (204 shl 24)
-            TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(glyphTint))
+            TextViewCompat.setCompoundDrawableTintList(row, row.textColors)
             row.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) checked.add(category) else checked.remove(category)
             }

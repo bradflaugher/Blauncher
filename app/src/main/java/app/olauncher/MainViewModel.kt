@@ -20,6 +20,7 @@ import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
 import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.ShortcutKind
+import app.olauncher.data.WebLink
 import app.olauncher.data.WidgetHeight
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.SingleLiveEvent
@@ -29,6 +30,7 @@ import app.olauncher.helper.getPrivateSpaceApps
 import app.olauncher.helper.getPrivateSpaceUserHandle
 import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isPrivateSpaceLocked
+import app.olauncher.helper.openSshLink
 import app.olauncher.helper.openWebLink
 import app.olauncher.helper.showToast
 import kotlinx.coroutines.Job
@@ -111,7 +113,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     is AppModel.App ->
                         launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
 
-                    is AppModel.Link -> openWebLink(appContext, appModel.url)
+                    is AppModel.Link -> if (WebLink.isSshUrl(appModel.url)) {
+                        openSshLink(appContext, appModel.url)
+                    } else {
+                        openWebLink(appContext, appModel.url)
+                    }
 
                     else -> false
                 }
@@ -180,10 +186,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             is AppModel.Link -> {
-                val suggested = if (keepCustomIcon) draft.glyph else ShortcutGlyph.suggestForWebUrl(appModel.url, appModel.appLabel)
+                val isSsh = WebLink.isSshUrl(appModel.url)
+                val suggested = when {
+                    keepCustomIcon -> draft.glyph
+                    isSsh -> ShortcutGlyph.suggestForSsh(appModel.url, appModel.appLabel)
+                    else -> ShortcutGlyph.suggestForWebUrl(appModel.url, appModel.appLabel)
+                }
                 val keepCustomSvg = keepCustomIcon && draft.iconSource == DockIconSource.CUSTOM_SVG
                 draft.copy(
-                    kind = ShortcutKind.WEB_LINK,
+                    kind = if (isSsh) ShortcutKind.SSH_LINK else ShortcutKind.WEB_LINK,
                     label = appModel.appLabel,
                     glyph = suggested,
                     iconSource = if (keepCustomSvg) DockIconSource.CUSTOM_SVG else DockIconSource.GLYPH,
@@ -236,7 +247,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveSwipeUpApp(appModel: AppModel) {
         val shortcut = appModel as? AppModel.PinnedShortcut
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.AddApp, is AppModel.PeekHidden -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.AddSshLink, is AppModel.AddApp, is AppModel.PeekHidden -> return
             else -> {
                 prefs.appNameSwipeUp = appModel.appLabel
                 prefs.appPackageSwipeUp = appModel.appPackage
@@ -251,7 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveSwipeApp(appModel: AppModel, isLeft: Boolean) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.AddApp, is AppModel.PeekHidden -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.Link, is AppModel.AddWebLink, is AppModel.AddSshLink, is AppModel.AddApp, is AppModel.PeekHidden -> return
             is AppModel.App -> {
                 if (isLeft) {
                     prefs.appNameSwipeLeft = appModel.appLabel

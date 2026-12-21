@@ -24,6 +24,7 @@ class ShareWebLinkActivity : AppCompatActivity() {
         private const val STATE_LABEL = "draft_label"
         private const val STATE_CATEGORIES = "draft_categories"
         private const val STATE_HIDDEN = "draft_hidden"
+        private const val STATE_IS_SSH = "draft_is_ssh"
     }
 
     private var editorHandle: WebLinkEditor.Handle? = null
@@ -67,6 +68,7 @@ class ShareWebLinkActivity : AppCompatActivity() {
                     .orEmpty()
                     .mapNotNull { runCatching { AppCategory.valueOf(it) }.getOrNull() },
                 hideFromBrowse = state.getBoolean(STATE_HIDDEN, false),
+                isSsh = state.getBoolean(STATE_IS_SSH, WebLink.isSshUrl(url)),
             )
         }
 
@@ -76,6 +78,7 @@ class ShareWebLinkActivity : AppCompatActivity() {
             existing = existing,
             address = if (existing == null) url else null,
             initialLabel = suggestedLabel,
+            isSsh = WebLink.isSshUrl(url),
             draft = restoredDraft,
             onDismiss = { if (!isFinishing) finish() },
             onChanged = {},
@@ -89,6 +92,7 @@ class ShareWebLinkActivity : AppCompatActivity() {
             outState.putString(STATE_LABEL, draft.label)
             outState.putStringArrayList(STATE_CATEGORIES, ArrayList(draft.categories.map { it.name }))
             outState.putBoolean(STATE_HIDDEN, draft.hideFromBrowse)
+            outState.putBoolean(STATE_IS_SSH, draft.isSsh)
         }
     }
 

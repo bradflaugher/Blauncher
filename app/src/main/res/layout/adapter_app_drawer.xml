@@ -17,16 +17,16 @@
         android:paddingVertical="@dimen/app_padding_vertical"
         android:text="@string/app" />
 
-    <!-- Drawn as a 20dp glyph at 24dp from the edge; the padding widens the touch target
-         to the whole 48dp gutter so a tap there launches the app too. Shown on search results. -->
+    <!-- Drawn as a 24dp glyph at 24dp from the edge; the padding widens the touch target
+         to the whole 60dp gutter so a tap there launches the app too. Shown on search results. -->
     <ImageView
         android:id="@+id/categoryMarker"
-        android:layout_width="48dp"
+        android:layout_width="60dp"
         android:layout_height="match_parent"
         android:layout_gravity="start|center_vertical"
         android:importantForAccessibility="no"
         android:paddingStart="24dp"
-        android:paddingEnd="4dp"
+        android:paddingEnd="12dp"
         android:scaleType="fitCenter"
         android:visibility="gone"
         tools:ignore="RtlSymmetry"

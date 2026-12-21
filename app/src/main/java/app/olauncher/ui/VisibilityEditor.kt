@@ -2,7 +2,6 @@ package app.olauncher.ui
 
 import android.content.Context
 import android.content.pm.LauncherApps
-import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Process
 import android.os.UserHandle
@@ -286,11 +285,7 @@ object VisibilityEditor {
                 val category = entry.primaryCategory
                 if (category != null) {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
-                    val glyphTint = (textColors.defaultColor and 0x00FFFFFF) or (204 shl 24)
-                    TextViewCompat.setCompoundDrawableTintList(
-                        this,
-                        ColorStateList.valueOf(glyphTint),
-                    )
+                    TextViewCompat.setCompoundDrawableTintList(this, textColors)
                 } else {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
                     TextViewCompat.setCompoundDrawableTintList(this, null)
