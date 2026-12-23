@@ -66,8 +66,8 @@ class BlauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 swiping = false
                 longPressFired = false
                 overScrollable = hasScrollableAt(this, ev.x, ev.y)
-                // A list inside the widget scrolls itself rather than the page of widgets.
-                if (overScrollable) parent?.requestDisallowInterceptTouchEvent(true)
+                // The page of widgets gets the gesture back below, if it turns out to be its own.
+                parent?.requestDisallowInterceptTouchEvent(true)
                 velocityTracker?.recycle()
                 velocityTracker = VelocityTracker.obtain()
                 removeCallbacks(longPressRunnable)
@@ -85,7 +85,11 @@ class BlauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 val dy = abs(ev.y - downY)
                 if (!moved && !longPressFired && (dx > touchSlop || dy > touchSlop)) {
                     moved = true
-                    swiping = dx > dy || !overScrollable
+                    // A list inside the widget scrolls itself. Otherwise the page scrolls while
+                    // it can, and a swipe past either end of it is a Home gesture.
+                    val pageScrolls = dy >= dx && !overScrollable && pageCanScroll(up = ev.y < downY)
+                    if (pageScrolls) parent?.requestDisallowInterceptTouchEvent(false)
+                    swiping = !pageScrolls && (dx > dy || !overScrollable)
                     removeCallbacks(longPressRunnable)
                 }
             }
@@ -130,6 +134,16 @@ class BlauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
             horizontal -> if (distance > 0) Swipe.RIGHT else Swipe.LEFT
             else -> if (distance > 0) Swipe.DOWN else Swipe.UP
         }
+    }
+
+    /** Whether a drag [up] (or down) would scroll something this widget sits in. */
+    private fun pageCanScroll(up: Boolean): Boolean {
+        var ancestor = parent
+        while (ancestor is View) {
+            if (ancestor.canScrollVertically(if (up) 1 else -1)) return true
+            ancestor = ancestor.parent
+        }
+        return false
     }
 
     private fun hasScrollableAt(group: ViewGroup, x: Float, y: Float): Boolean {

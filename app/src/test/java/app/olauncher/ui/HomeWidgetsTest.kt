@@ -184,13 +184,40 @@ class HomeWidgetsTest {
     }
 
     @Test
+    fun swipingUpAcrossAWidgetIsAHomeGestureWhenThePageFits() {
+        val activity = swipeUpHome(widgets = 1)
+        drag(hostViews(activity).single(), dx = 0f, dy = -100 * density)
+        settle()
+        assertEquals(listOf(WIDGET_PACKAGE), opened)
+    }
+
+    @Test
+    fun anOverflowingPageScrollsUnderASwipeAcrossAWidget() {
+        val activity = swipeUpHome(widgets = 3, heightDp = 360)
+        val page = activity.findViewById<View>(R.id.widgetScroll)
+        assertTrue(page.canScrollVertically(1))
+
+        drag(hostViews(activity).first(), dx = 0f, dy = -100 * density)
+        settle()
+        assertTrue(page.scrollY > 0)
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun swipingPastTheEndOfAnOverflowingPageIsAHomeGesture() {
+        val activity = swipeUpHome(widgets = 3, heightDp = 360)
+        val page = activity.findViewById<ViewGroup>(R.id.widgetScroll)
+        page.scrollTo(0, page.getChildAt(0).height - page.height)
+        idle()
+        assertFalse(page.canScrollVertically(1))
+        drag(hostViews(activity).last(), dx = 0f, dy = -100 * density)
+        settle()
+        assertEquals(listOf(WIDGET_PACKAGE), opened)
+    }
+
+    @Test
     fun aListInsideAWidgetScrollsInsteadOfTriggeringAHomeGesture() {
-        Prefs(app).apply {
-            appNameSwipeUp = "Widget app"
-            appPackageSwipeUp = WIDGET_PACKAGE
-            appUserSwipeUp = Process.myUserHandle().toString()
-        }
-        val activity = homeWithWidgets(1)
+        val activity = swipeUpHome(widgets = 1)
         val host = hostViews(activity).single()
         val list = ListView(activity).apply {
             adapter = ArrayAdapter(activity, android.R.layout.simple_list_item_1, (1..60).map { "Row $it" })
@@ -268,11 +295,20 @@ class HomeWidgetsTest {
         assertFalse(HomeWidgetHost.needsConfiguration(AppWidgetProviderInfo()))
     }
 
-    private fun homeWithWidgets(count: Int): MainActivity {
+    private fun swipeUpHome(widgets: Int, heightDp: Int = 184): MainActivity {
+        Prefs(app).apply {
+            appNameSwipeUp = "Widget app"
+            appPackageSwipeUp = WIDGET_PACKAGE
+            appUserSwipeUp = Process.myUserHandle().toString()
+        }
+        return homeWithWidgets(widgets, heightDp)
+    }
+
+    private fun homeWithWidgets(count: Int, heightDp: Int = 184): MainActivity {
         val manager = shadowOf(AppWidgetManager.getInstance(app))
         val widgets = (1..count).map { id ->
             manager.addBoundWidget(id, widgetInfo())
-            HomeWidget(appWidgetId = id, label = "Widget $id", heightDp = 184)
+            HomeWidget(appWidgetId = id, label = "Widget $id", heightDp = heightDp)
         }
         Prefs(app).homeWidgets = widgets
         return activityRule.buildMainActivity().also {
