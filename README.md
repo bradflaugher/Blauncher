@@ -62,8 +62,9 @@ for a rating).
 - **Optional standard Android widgets + built-in Date widget.** Keep the
   middle of Home blank for gestures, or place up to 3 clean, borderless standard
   Android widgets via **Settings → Widgets** (searchable widget picker, system
-  bind & configure support, resizable heights, reorderable, plus optional
-  **Monochrome widgets**). Blauncher's built-in centered, bold **Date** (taps
+  bind & configure support, drag-to-resize, reorderable, plus optional
+  **Monochrome widgets**). Tapping a widget opens its app, long-pressing it
+  opens its menu, and swipe gestures keep working across it. Blauncher's built-in centered, bold **Date** (taps
   open your calendar; long-press picks the app) can be toggled on or off in
   **Settings → Widgets** whenever you prefer a standard Android clock or
   calendar widget.

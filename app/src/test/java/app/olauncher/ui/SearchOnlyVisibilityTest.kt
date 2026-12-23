@@ -530,20 +530,14 @@ class SearchOnlyVisibilityTest {
 
     private fun rowView(activity: MainActivity, position: Int): View {
         val list = activity.findViewById<RecyclerView>(R.id.appList)
-        val deadline = SystemClock.uptimeMillis() + 5_000
-        while (true) {
-            idle()
-            if (drawerAdapter(activity).currentList == drawerAdapter(activity).appFilteredList) {
-                list.measure(
-                    View.MeasureSpec.makeMeasureSpec(list.width, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(list.height, View.MeasureSpec.EXACTLY),
-                )
-                list.layout(list.left, list.top, list.right, list.bottom)
-                list.findViewHolderForAdapterPosition(position)?.let { return it.itemView }
-            }
-            check(SystemClock.uptimeMillis() < deadline) { "row $position never appeared" }
-            Thread.sleep(10)
-        }
+        idle()
+        assertEquals(drawerAdapter(activity).appFilteredList, drawerAdapter(activity).currentList)
+        list.measure(
+            View.MeasureSpec.makeMeasureSpec(list.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(list.height, View.MeasureSpec.EXACTLY),
+        )
+        list.layout(list.left, list.top, list.right, list.bottom)
+        return checkNotNull(list.findViewHolderForAdapterPosition(position)) { "row $position is not laid out" }.itemView
     }
 
     private fun checkboxFor(recycler: RecyclerView, labelPrefix: String): CheckBox {

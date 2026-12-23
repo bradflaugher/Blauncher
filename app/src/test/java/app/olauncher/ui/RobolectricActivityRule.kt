@@ -12,11 +12,14 @@ import org.junit.runner.Description
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import java.util.concurrent.Executor
 
 /**
  * Keeps Robolectric activity tests deterministic and isolated:
  * - Runs [ioDispatcher] work synchronously on the test thread so `getAppsList` / `getPrivateSpaceApps`
  *   cannot outlive a test and race with Robolectric's teardown (`ShadowActivityThread.currentApplication()`).
+ * - Diffs `ListAdapter` lists on the test thread too, so a list shows what it was given once the
+ *   main looper is idle, instead of whenever a pool thread gets to it.
  * - Destroys every launched [ActivityController] in [finished], cancelling `lifecycleScope` / `viewModelScope`
  *   jobs, unregistering receivers, and draining pending main-looper callbacks before the sandbox resets.
  */
@@ -26,6 +29,7 @@ class RobolectricActivityRule : TestWatcher() {
 
     override fun starting(description: Description) {
         ioDispatcher = Dispatchers.Main.immediate
+        diffListsInline()
         resetAndroidViewModelFactory()
     }
 
@@ -56,6 +60,14 @@ class RobolectricActivityRule : TestWatcher() {
             resetAndroidViewModelFactory()
             ioDispatcher = Dispatchers.IO
         }
+    }
+
+    /** Swaps the thread pool every `ListAdapter` shares, which has no public setter for the default. */
+    private fun diffListsInline() {
+        Class.forName("androidx.recyclerview.widget.AsyncDifferConfig\$Builder")
+            .getDeclaredField("sDiffExecutor")
+            .apply { isAccessible = true }
+            .set(null, Executor { it.run() })
     }
 
     /**

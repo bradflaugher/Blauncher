@@ -20,7 +20,7 @@ sealed class AppModel : Comparable<AppModel> {
             is App -> identityKeyFor(appPackage, user.toString(), null)
             is PinnedShortcut -> identityKeyFor(appPackage, user.toString(), shortcutId)
             is Link -> appPackage
-            is AddWebLink, is AddSshLink, is AddApp, is PeekHidden, is PrivateSpaceHeader, is GroupHeader -> ""
+            is AddWebLink, is AddSshLink, is AddApp, is LauncherSettings, is PeekHidden, is PrivateSpaceHeader, is GroupHeader -> ""
         }
 
     companion object {
@@ -113,6 +113,20 @@ sealed class AppModel : Comparable<AppModel> {
      * app store (Play Store, Galaxy Store, F-Droid, etc.) to install a new app. Never stored.
      */
     data class AddApp(
+        override val user: UserHandle = android.os.Process.myUserHandle(),
+    ) : AppModel() {
+        override val appLabel: String = ""
+        override val key: CollationKey? = null
+        override val appPackage: String = ""
+        override val isNew: Boolean = false
+        override val category: AppCategory? = null
+    }
+
+    /**
+     * The drawer's "Blauncher settings" row, so Settings stays reachable however full Home is:
+     * at the end of the categories, or under search results for it. Never stored.
+     */
+    data class LauncherSettings(
         override val user: UserHandle = android.os.Process.myUserHandle(),
     ) : AppModel() {
         override val appLabel: String = ""

@@ -80,7 +80,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private var pendingVisibilityEditor = false
     private var dockAdapter: DockShortcutAdapter? = null
     private var dockTouchHelper: ItemTouchHelper? = null
-    private var isDraggingDock = false
+    private var draggedDockRow: RecyclerView.ViewHolder? = null
     private var swipeDownRevealed = false
     private var activeJumpIndex = 0
     private var jumpSections: List<Pair<String, View>> = emptyList()
@@ -318,7 +318,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             populateSwipeApps()
         }
         viewModel.refreshHome.observe(viewLifecycleOwner) {
-            if (!isDraggingDock) populateHomeDock()
+            if (draggedDockRow == null) populateHomeDock()
             populateWidgets()
         }
         viewModel.appList.observe(viewLifecycleOwner) {
@@ -625,7 +625,12 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             onStartDrag = { holder -> dockTouchHelper?.startDrag(holder) },
         )
         dockAdapter = adapter
-        dockShortcutRecycler.layoutManager = LinearLayoutManager(requireContext())
+        draggedDockRow = null
+        dockShortcutRecycler.layoutManager = object : LinearLayoutManager(requireContext()) {
+            // The list is always shown whole. Saying so keeps the touch helper from trying to
+            // scroll it, frame after frame, while a row is held past either end.
+            override fun canScrollVertically(): Boolean = false
+        }
         dockShortcutRecycler.adapter = adapter
         dockShortcutRecycler.itemAnimator = null
 
@@ -638,7 +643,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
                 super.onSelectedChanged(viewHolder, actionState)
                 if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
-                    isDraggingDock = true
+                    draggedDockRow = viewHolder
                     viewHolder?.itemView?.apply {
                         alpha = 0.85f
                         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -666,7 +671,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
                 super.clearView(recyclerView, viewHolder)
                 viewHolder.itemView.alpha = 1f
-                isDraggingDock = false
+                // A dropped row settles for a moment; if another was grabbed meanwhile, rebinding
+                // the list now would cut that drag short. Its own drop refreshes everything.
+                if (draggedDockRow !== viewHolder) return
+                draggedDockRow = null
                 if (_binding != null) populateHomeDock()
             }
         })
@@ -791,12 +799,14 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             row.addView(moveRight)
 
             val holder = Holder(row, dragHandle, iconView, labelView, moveLeft, moveRight)
-            dragHandle.setOnTouchListener { v, event ->
-                if (event.actionMasked == MotionEvent.ACTION_DOWN && items.size > 1) {
-                    v.parent?.requestDisallowInterceptTouchEvent(true)
-                    onStartDrag(holder)
-                }
-                false
+            // startDrag already keeps the settings page from scrolling. Don't also disallow
+            // intercepts from here: that covers the RecyclerView itself, and the touch helper
+            // only sees the finger move by intercepting there. Consuming the touch keeps a
+            // tap on the handle from opening the row's editor.
+            dragHandle.setOnTouchListener { _, event ->
+                val grabbed = event.actionMasked == MotionEvent.ACTION_DOWN && items.size > 1
+                if (grabbed) onStartDrag(holder)
+                grabbed
             }
             return holder
         }
@@ -993,20 +1003,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun finishOrConfigureWidget(widgetId: Int, provider: AppWidgetProviderInfo) {
         val context = requireContext()
-        val needsConfigure = provider.configure != null &&
-            (provider.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) == 0
-        if (needsConfigure) {
+        if (HomeWidgetHost.needsConfiguration(provider)) {
             viewModel.isWidgetBinding = true
-            try {
-                // Launch through AppWidgetHost so work-profile providers run in their own profile.
-                HomeWidgetHost.get(context).startAppWidgetConfigureActivityForResult(
-                    requireActivity(),
-                    widgetId,
-                    0,
-                    MainActivity.REQUEST_ADD_WIDGET_CONFIGURE,
-                    null,
-                )
-            } catch (_: Exception) {
+            if (!HomeWidgetHost.startConfiguration(requireActivity(), widgetId, MainActivity.REQUEST_ADD_WIDGET_CONFIGURE)) {
                 viewModel.cancelPendingWidget(context)
                 context.showToast(R.string.pin_widget_failed)
             }
@@ -1024,79 +1023,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun showWidgetActionsDialog(widget: HomeWidget) {
-        val context = requireContext()
-        val all = prefs.homeWidgets
-        val idx = all.indexOfFirst { it.appWidgetId == widget.appWidgetId }
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
-
-        actions += getString(R.string.widget_resize) to { showWidgetResizeDialog(widget) }
-        if (idx > 0) {
-            actions += getString(R.string.widget_move_up) to {
-                prefs.moveHomeWidget(widget.appWidgetId, -1)
-                populateWidgets()
-                viewModel.refreshHome()
-            }
-        }
-        if (idx in 0 until all.lastIndex) {
-            actions += getString(R.string.widget_move_down) to {
-                prefs.moveHomeWidget(widget.appWidgetId, 1)
-                populateWidgets()
-                viewModel.refreshHome()
-            }
-        }
-        val info = AppWidgetManager.getInstance(context)?.getAppWidgetInfo(widget.appWidgetId)
-        val reconfigurable = info?.configure != null &&
-            (info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE) != 0
-        if (reconfigurable) {
-            actions += getString(R.string.widget_reconfigure) to {
-                try {
-                    viewModel.isWidgetBinding = true
-                    HomeWidgetHost.get(context).startAppWidgetConfigureActivityForResult(
-                        requireActivity(),
-                        widget.appWidgetId,
-                        0,
-                        MainActivity.REQUEST_RECONFIGURE_WIDGET,
-                        null,
-                    )
-                } catch (_: Exception) {
-                    viewModel.isWidgetBinding = false
-                }
-            }
-        }
-        actions += getString(R.string.remove) to {
-            HomeWidgetHost.deleteWidgetId(context, widget.appWidgetId)
-            prefs.removeHomeWidget(widget.appWidgetId)
-            populateWidgets()
+        WidgetActions(requireActivity(), prefs, viewModel, onChanged = {
+            if (_binding != null) populateWidgets()
             viewModel.refreshHome()
-            context.showToast(R.string.widget_removed)
-        }
-
-        AlertDialog.Builder(context)
-            .setTitle(widget.label.ifBlank { getString(R.string.home_widgets) })
-            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
-                actions[which].second.invoke()
-            }
-            .setNegativeButton(R.string.close, null)
-            .show()
-    }
-
-    private fun showWidgetResizeDialog(widget: HomeWidget) {
-        val context = requireContext()
-        val presets = WidgetHeight.entries
-        val checked = presets.indexOf(WidgetHeight.nearest(widget.heightDp))
-        AlertDialog.Builder(context)
-            .setTitle(R.string.widget_resize)
-            .setSingleChoiceItems(
-                presets.map { getString(it.labelRes) }.toTypedArray(),
-                checked,
-            ) { dialog, which ->
-                prefs.saveHomeWidget(widget.copy(heightDp = presets[which].heightDp))
-                populateWidgets()
-                viewModel.refreshHome()
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.close, null)
-            .show()
+        }).show(widget)
     }
 
     // --- Gestures (including Apps & search option) ---

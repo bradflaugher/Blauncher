@@ -44,6 +44,7 @@ class AppDrawerList(
     private val onLeave: () -> Unit,
     private val onAppMenuOpened: () -> Unit,
     private val beforeDialog: () -> Unit,
+    private val onOpenSettings: () -> Unit,
 ) {
     private val context get() = fragment.requireContext()
     private var appList: List<AppModel>? = null
@@ -101,6 +102,7 @@ class AppDrawerList(
             }
         },
         addAppListener = ::showAddAppPrompt,
+        launcherSettingsListener = { if (isActive()) onOpenSettings() },
     )
 
     /** The rows on screen right now, in order; the trailing blank padding row is left out. */
@@ -192,7 +194,7 @@ class AppDrawerList(
 
     private fun uninstall(appModel: AppModel) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink, is AppModel.AddSshLink, is AppModel.AddApp, is AppModel.PeekHidden -> {}
+            is AppModel.PrivateSpaceHeader, is AppModel.GroupHeader, is AppModel.AddWebLink, is AppModel.AddSshLink, is AppModel.AddApp, is AppModel.LauncherSettings, is AppModel.PeekHidden -> {}
             is AppModel.Link -> {
                 prefs.removeWebLink(appModel.linkId)
                 context.showToast(context.getString(R.string.web_link_removed, appModel.appLabel))

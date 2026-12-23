@@ -390,14 +390,14 @@ class HomeSearchTest {
     }
 
     @Test
-    fun theCategoriesEndWithAddWebSshAndAppRows() {
+    fun theCategoriesEndWithAddWebSshAppAndSettingsRows() {
         val activity = openSheetWithApps("Maps" to AppCategory.TRAVEL)
 
         val rows = adapter(activity).appFilteredList.filterNot { it is AppModel.App && it.appLabel.isEmpty() }
         val addLinkIndex = rows.indexOfFirst { it is AppModel.AddWebLink }
         assertTrue(addLinkIndex >= 0)
         assertEquals(
-            listOf(AppModel.AddWebLink(), AppModel.AddSshLink(), AppModel.AddApp()),
+            listOf(AppModel.AddWebLink(), AppModel.AddSshLink(), AppModel.AddApp(), AppModel.LauncherSettings()),
             rows.drop(addLinkIndex),
         )
 
@@ -574,21 +574,14 @@ class HomeSearchTest {
     /** The row at [position], once the list has caught up and laid it out. */
     private fun rowView(activity: MainActivity, position: Int): View {
         val list = activity.findViewById<RecyclerView>(R.id.appList)
-        val deadline = SystemClock.uptimeMillis() + 5_000
-        while (true) {
-            idle()
-            // The list diffs off the main thread; wait for it to show what was asked for.
-            if (adapter(activity).currentList == adapter(activity).appFilteredList) {
-                list.measure(
-                    View.MeasureSpec.makeMeasureSpec(list.width, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(list.height, View.MeasureSpec.EXACTLY),
-                )
-                list.layout(list.left, list.top, list.right, list.bottom)
-                list.findViewHolderForAdapterPosition(position)?.let { return it.itemView }
-            }
-            check(SystemClock.uptimeMillis() < deadline) { "row $position never appeared" }
-            Thread.sleep(10)
-        }
+        idle()
+        assertEquals(adapter(activity).appFilteredList, adapter(activity).currentList)
+        list.measure(
+            View.MeasureSpec.makeMeasureSpec(list.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(list.height, View.MeasureSpec.EXACTLY),
+        )
+        list.layout(list.left, list.top, list.right, list.bottom)
+        return checkNotNull(list.findViewHolderForAdapterPosition(position)) { "row $position is not laid out" }.itemView
     }
 
     /** Lays out the whole screen again and returns [view]'s height. */
