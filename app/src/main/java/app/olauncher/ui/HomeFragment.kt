@@ -18,9 +18,9 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -42,7 +42,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
-import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppModel
@@ -145,6 +144,11 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         override fun handleOnBackPressed() = closeSheet()
     }
 
+    /** Back also ends resizing a widget. */
+    private val finishResizeOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = finishWidgetResize()
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         return binding.root
@@ -196,6 +200,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     override fun onPause() {
         super.onPause()
         saveSearchDraft()
+        finishWidgetResize()
         _binding?.searchInput?.hideKeyboard()
         stopCoachAnimation()
     }
@@ -459,9 +464,14 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             onLeave = { closeSheet(animate = false) },
             onAppMenuOpened = ::learnAppMenuTip,
             beforeDialog = { binding.searchInput.hideKeyboard() },
+            onOpenSettings = {
+                closeSheet(animate = false)
+                openSettings()
+            },
         )
         binding.drawerTipDismiss.setOnClickListener { learnAppMenuTip() }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeSheetOnBack)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, finishResizeOnBack)
         binding.appList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING) _binding?.searchInput?.hideKeyboard()
@@ -996,6 +1006,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
      * the container stays GONE so the middle of Home remains a blank surface for gestures.
      */
     private fun populateWidgets() {
+        finishWidgetResize()
         val context = requireContext()
         val manager = AppWidgetManager.getInstance(context)
         val stored = prefs.homeWidgets
@@ -1045,111 +1056,80 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 }
             }
             (hostView.parent as? ViewGroup)?.removeView(hostView)
+            val frame = WidgetFrame(context, hostView, widget.heightDp)
             hostView.applyMonochrome(monochrome)
-            hostView.onWidgetLongPress = { showWidgetActions(widget, info) }
-
-            val wrapper = FrameLayout(context).apply {
-                layoutParams = LinearLayout.LayoutParams(
+            hostView.setOnClickListener { openWidgetApp(info) }
+            hostView.setOnLongClickListener {
+                showWidgetActions(widget, info, frame)
+                true
+            }
+            hostView.onSwipe = ::onWidgetSwipe
+            ViewCompat.replaceAccessibilityAction(
+                hostView, AccessibilityActionCompat.ACTION_CLICK,
+                getString(R.string.open_app_named, widget.label), null,
+            )
+            ViewCompat.replaceAccessibilityAction(
+                hostView, AccessibilityActionCompat.ACTION_LONG_CLICK,
+                getString(R.string.widget_open_menu), null,
+            )
+            container.addView(
+                frame,
+                LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     (widget.heightDp * density).toInt(),
-                ).apply {
-                    if (index > 0) topMargin = spacingPx
-                }
-            }
-            wrapper.addView(
-                hostView,
-                FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                ),
+                ).apply { if (index > 0) topMargin = spacingPx },
             )
-            wrapper.addOnLayoutChangeListener { v, left, _, right, _, _, _, _, _ ->
-                val wPx = (right - left - v.paddingLeft - v.paddingRight).coerceAtLeast(0)
-                if (wPx > 0) {
-                    val widthDp = wPx / density
-                    val heightDp = widget.heightDp.coerceAtLeast(48).toFloat()
-                    hostView.updateSizeDp(widthDp, heightDp)
-                }
-            }
-            container.addView(wrapper)
         }
     }
 
-    private fun showWidgetActions(widget: HomeWidget, info: AppWidgetProviderInfo) {
-        val context = requireContext()
-        val all = prefs.homeWidgets
-        val idx = all.indexOfFirst { it.appWidgetId == widget.appWidgetId }
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
-
-        actions += getString(R.string.widget_resize) to { showWidgetResizeDialog(widget) }
-        if (idx > 0) {
-            actions += getString(R.string.widget_move_up) to {
-                prefs.moveHomeWidget(widget.appWidgetId, -1)
-                renderedWidgetSignature = ""
-                populateWidgets()
-            }
-        }
-        if (idx in 0 until all.lastIndex) {
-            actions += getString(R.string.widget_move_down) to {
-                prefs.moveHomeWidget(widget.appWidgetId, 1)
-                renderedWidgetSignature = ""
-                populateWidgets()
-            }
-        }
-        val reconfigurable = info.configure != null &&
-            (info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE) != 0
-        if (reconfigurable) {
-            actions += getString(R.string.widget_reconfigure) to {
-                try {
-                    viewModel.isWidgetBinding = true
-                    HomeWidgetHost.get(context).startAppWidgetConfigureActivityForResult(
-                        requireActivity(),
-                        widget.appWidgetId,
-                        0,
-                        MainActivity.REQUEST_RECONFIGURE_WIDGET,
-                        null,
-                    )
-                } catch (_: Exception) {
-                    viewModel.isWidgetBinding = false
-                }
-            }
-        }
-        actions += getString(R.string.remove) to {
-            HomeWidgetHost.deleteWidgetId(context, widget.appWidgetId)
-            prefs.removeHomeWidget(widget.appWidgetId)
-            widgetViews.remove(widget.appWidgetId)
-            renderedWidgetSignature = ""
-            populateWidgets()
-            context.showToast(R.string.widget_removed)
-        }
-
-        AlertDialog.Builder(context)
-            .setTitle(widget.label.ifBlank { getString(R.string.home_widgets) })
-            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
-                actions[which].second.invoke()
-            }
-            .setNegativeButton(R.string.close, null)
-            .show()
+    /** The parts of a widget it has no action of its own for open its app. */
+    private fun openWidgetApp(info: AppWidgetProviderInfo) {
+        val packageName = info.provider.packageName
+        val user = info.profile.toString()
+        // Some system widgets belong to a package with nothing to open.
+        if (isProfileAvailable(requireContext(), user) && !isPackageInstalled(requireContext(), packageName, user)) return
+        launchApp(appName = "", packageName = packageName, activityClassName = null, userString = user)
     }
 
-    private fun showWidgetResizeDialog(widget: HomeWidget) {
-        val context = requireContext()
-        val presets = WidgetHeight.entries
-        val current = WidgetHeight.nearest(widget.heightDp)
-        val checked = presets.indexOf(current)
-        AlertDialog.Builder(context)
-            .setTitle(R.string.widget_resize)
-            .setSingleChoiceItems(
-                presets.map { getString(it.labelRes) }.toTypedArray(),
-                checked,
-            ) { dialog, which ->
-                prefs.saveHomeWidget(widget.copy(heightDp = presets[which].heightDp))
-                renderedWidgetSignature = ""
-                populateWidgets()
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.close, null)
-            .show()
+    private fun onWidgetSwipe(swipe: BlauncherWidgetHostView.Swipe) {
+        when (swipe) {
+            BlauncherWidgetHostView.Swipe.LEFT -> openSwipeLeftApp()
+            BlauncherWidgetHostView.Swipe.RIGHT -> openSwipeRightApp()
+            BlauncherWidgetHostView.Swipe.UP -> openSwipeUpApp()
+            BlauncherWidgetHostView.Swipe.DOWN -> swipeDownAction()
+        }
+    }
+
+    private fun showWidgetActions(widget: HomeWidget, info: AppWidgetProviderInfo, frame: WidgetFrame) {
+        val actions = WidgetActions(requireActivity(), prefs, viewModel, onChanged = ::populateWidgets)
+        // The handle needs a drag, which TalkBack takes over: it gets the list of heights.
+        val touchExploration = requireContext().getSystemService(AccessibilityManager::class.java)
+            .isTouchExplorationEnabled
+        actions.show(
+            widget,
+            onResize = if (touchExploration) null else ({ startWidgetResize(widget, info, frame) }),
+            onOpenSettings = ::openSettings,
+        )
+    }
+
+    private fun startWidgetResize(widget: HomeWidget, info: AppWidgetProviderInfo, frame: WidgetFrame) {
+        finishWidgetResize()
+        val minResizeDp = (info.minResizeHeight / resources.displayMetrics.density).toInt()
+        frame.startResize(
+            minDp = minResizeDp.coerceIn(HomeWidget.MIN_HEIGHT_DP, WidgetHeight.TALL.heightDp),
+            maxDp = HomeWidget.MAX_HEIGHT_DP,
+        ) { heightDp ->
+            finishResizeOnBack.isEnabled = false
+            prefs.homeWidgets.find { it.appWidgetId == widget.appWidgetId }
+                ?.let { prefs.saveHomeWidget(it.copy(heightDp = heightDp)) }
+        }
+        finishResizeOnBack.isEnabled = true
+        requireContext().showToast(R.string.widget_resize_hint)
+    }
+
+    private fun finishWidgetResize() {
+        val container = _binding?.widgetContainer ?: return
+        for (i in 0 until container.childCount) (container.getChildAt(i) as? WidgetFrame)?.finishResize()
     }
 
     private fun launchAppOrShortcut(
@@ -1324,6 +1304,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
             override fun onClick() {
                 super.onClick()
+                finishWidgetResize()
                 _binding?.searchInput?.hideKeyboard()
             }
         }

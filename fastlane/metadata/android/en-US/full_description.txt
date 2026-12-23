@@ -8,7 +8,7 @@ HOME DOCK & ICONS
 • 340+ open-source monochrome icons (Lucide, Simple Icons, LobeHub Icons) — ChatGPT, Gemini, Claude, Antigravity, Herdr, Grok, Codex, OpenCode, Cursor, Perplexity, DeepSeek, Ollama, plus 100+ app brands and line glyphs — import your own SVG icons, or use Android 15 monochrome or original app icons.
 
 OPTIONAL STANDARD ANDROID WIDGETS
-• Leave the middle of Home blank for gestures, or host up to 3 borderless standard Android widgets via Settings > Widgets (searchable picker, resize, and reorder).
+• Leave the middle of Home blank for gestures, or host up to 3 borderless standard Android widgets via Settings > Widgets (searchable picker, resize, and reorder). Tap a widget to open its app; long-press it for its menu.
 • Monochrome widgets (on by default) keep widgets quiet on a dark screen.
 • Built-in centered, bold Date widget (taps open your calendar; long-press picks another app) can be toggled on or off in Settings > Widgets.
 

@@ -82,6 +82,8 @@ your app categories filling in below it while the home screen fades away.
 | Swipe down | Notification shade (or search — configurable) |
 | Swipe left | Opens an app you choose, or **Apps & search** |
 | Swipe right | Opens an app you choose, or **Apps & search** |
+| Tap a widget | The widget's own button or list item, or its app anywhere else on it |
+| Long-press a widget | Its menu: resize, move, settings, remove, and **Blauncher settings** |
 | Tap the date | Opens your calendar (when the built-in Date widget is on) |
 
 Until a swipe has an app, swiping that way opens the app picker (with
@@ -114,9 +116,14 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
 - **Standard Android widgets (0–3)** — add in **Settings → Widgets → Add
   Android widget**. The searchable picker groups every installed Android widget
   provider with its preview and default size, handles Android's widget bind
-  permission and any widget configuration screen, and lets you resize
-  (`Compact`, `Medium`, `Tall`, `Extra tall`), reorder, reconfigure, or
-  remove each widget. **Monochrome widgets** (on by default) renders third-party
+  permission and any widget configuration screen. On Home a widget's own
+  buttons and lists work as usual, tapping any other part of it opens its app,
+  and your swipe gestures still work across it (a list inside a widget scrolls
+  instead). **Long-press a widget** for its menu: **Resize height** (drag the
+  handle, then tap the widget or go back to finish), **Move up** / **Move
+  down**, **Widget settings** when it has any, **Remove**, and **Blauncher
+  settings**. **Settings → Widgets** has the same menu, with preset heights
+  (`Compact`, `Medium`, `Tall`, `Extra tall`). **Monochrome widgets** (on by default) renders third-party
   widgets in calm grayscale without distracting frames so they blend into
   Blauncher's dark home screen. Toggle **Date (built-in)** on or off here
   whenever you add your own clock or calendar widget.
@@ -192,6 +199,8 @@ its name and how many apps it holds.
     browsing, then **Save**. **Automatic** clears your group picks and lets
     the launcher decide again.
 - **Drawer actions** at the bottom of the categories (above Private Space):
+  - **Blauncher settings** opens Settings, however full your home screen is.
+    Typing `settings` or `blauncher` in the search bar offers it too.
   - **Add a web link** opens the web link editor.
   - **Add an SSH link** opens the SSH link editor (`ssh://user@host/#session` or
     bare `user@host/#session`).
@@ -289,7 +298,9 @@ In **Settings → App drawer & search**:
 
 ## Settings reference
 
-Long-press anywhere on the home screen to get here. Use the sticky **Search
+Long-press any empty part of the home screen to get here. With no empty part
+left, long-press a widget and choose **Blauncher settings**, or tap
+**Blauncher settings** at the end of your app categories. Use the sticky **Search
 settings** bar at the top to filter any setting live, or tap a
 **Jump-to-section** chip (**Home dock · Widgets · Gestures · Drawer & search ·
 Web & SSH links · Display · About**) to jump straight there.

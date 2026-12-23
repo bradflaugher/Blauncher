@@ -12,6 +12,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import android.view.inputmethod.EditorInfo
 import androidx.core.view.ViewCompat
 import androidx.appcompat.content.res.AppCompatResources
@@ -49,6 +51,7 @@ class AppDrawerAdapter(
     private val addWebLinkListener: (url: String?) -> Unit = {},
     private val addSshLinkListener: (url: String?) -> Unit = {},
     private val addAppListener: () -> Unit = {},
+    private val launcherSettingsListener: () -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK) {
 
     companion object {
@@ -59,6 +62,11 @@ class AppDrawerAdapter(
         const val VIEW_TYPE_ADD_SSH_LINK = 6
         const val VIEW_TYPE_ADD_APP = 4
         const val VIEW_TYPE_PEEK_HIDDEN = 5
+        const val VIEW_TYPE_LAUNCHER_SETTINGS = 7
+
+        /** Typing the start of any of these words also offers the settings row. */
+        private val SETTINGS_WORDS = listOf("blauncher", "launcher", "settings")
+        private const val SETTINGS_MIN_QUERY = 3
 
         /** The app count beside a category's name: smaller, and faded to about two-thirds. */
         private const val COUNT_ALPHA_255 = 166
@@ -94,6 +102,8 @@ class AppDrawerAdapter(
                 oldItem is AppModel.AddSshLink && newItem is AppModel.AddSshLink -> true
 
                 oldItem is AppModel.AddApp && newItem is AppModel.AddApp -> true
+
+                oldItem is AppModel.LauncherSettings && newItem is AppModel.LauncherSettings -> true
 
                 oldItem is AppModel.PeekHidden && newItem is AppModel.PeekHidden -> true
 
@@ -155,6 +165,7 @@ class AppDrawerAdapter(
             is AppModel.AddWebLink -> VIEW_TYPE_ADD_WEB_LINK
             is AppModel.AddSshLink -> VIEW_TYPE_ADD_SSH_LINK
             is AppModel.AddApp -> VIEW_TYPE_ADD_APP
+            is AppModel.LauncherSettings -> VIEW_TYPE_LAUNCHER_SETTINGS
             is AppModel.PeekHidden -> VIEW_TYPE_PEEK_HIDDEN
             else -> VIEW_TYPE_APP
         }
@@ -186,7 +197,7 @@ class AppDrawerAdapter(
                 )
             )
 
-            VIEW_TYPE_ADD_APP -> AddAppViewHolder(
+            VIEW_TYPE_ADD_APP, VIEW_TYPE_LAUNCHER_SETTINGS -> ActionRowViewHolder(
                 AdapterGroupHeaderBinding.inflate(
                     LayoutInflater.from(parent.context),
                     parent,
@@ -242,8 +253,11 @@ class AppDrawerAdapter(
                     if (appModel is AppModel.AddSshLink) holder.bind(appLabelGravity, appModel, addSshLinkListener)
                 }
 
-                is AddAppViewHolder -> {
-                    if (appModel is AppModel.AddApp) holder.bind(appLabelGravity, addAppListener)
+                is ActionRowViewHolder -> {
+                    if (appModel is AppModel.AddApp)
+                        holder.bind(appLabelGravity, R.string.add_app, R.drawable.ic_store, addAppListener)
+                    if (appModel is AppModel.LauncherSettings)
+                        holder.bind(appLabelGravity, R.string.launcher_settings, R.drawable.ic_glyph_cog, launcherSettingsListener)
                 }
 
                 is PeekHiddenViewHolder -> {
@@ -322,6 +336,7 @@ class AppDrawerAdapter(
                 alias = { (it as? AppModel.Link)?.let { link -> WebLink.searchAlias(link.url) } },
             ).mapTo(mutableListOf()) { it.first }.apply {
                 addSshLinkRow(query)?.let(::add) ?: addWebLinkRow(query)?.let(::add)
+                if (offersSettings(query)) add(AppModel.LauncherSettings())
             }
         }
         val searching = query.isNotEmpty()
@@ -364,6 +379,10 @@ class AppDrawerAdapter(
         return if (saved) null else AppModel.AddSshLink(url)
     }
 
+    private fun offersSettings(text: String): Boolean =
+        flag == Constants.FLAG_LAUNCH_APP && text.length >= SETTINGS_MIN_QUERY &&
+            SETTINGS_WORDS.any { it.startsWith(text, ignoreCase = true) }
+
     private fun AppModel.isLaunchable(): Boolean =
         this is AppModel.App || this is AppModel.PinnedShortcut || this is AppModel.Link
 
@@ -404,6 +423,7 @@ class AppDrawerAdapter(
             add(insertAt++, AppModel.AddWebLink())
             add(insertAt++, AppModel.AddSshLink())
             add(insertAt++, AppModel.AddApp())
+            add(insertAt++, AppModel.LauncherSettings())
             if (hiddenCount > 0) add(insertAt, AppModel.PeekHidden(hiddenCount, showing = peekingHidden))
             addAll(padding)
         }
@@ -424,6 +444,7 @@ class AppDrawerAdapter(
         is AppModel.AddWebLink -> "add-web-link"
         is AppModel.AddSshLink -> "add-ssh-link"
         is AppModel.AddApp -> "add-app"
+        is AppModel.LauncherSettings -> "launcher-settings"
         is AppModel.PeekHidden -> "peek-hidden"
         is AppModel.GroupHeader -> "group:$sectionKey"
     }
@@ -548,17 +569,17 @@ class AppDrawerAdapter(
      * "Add an app", drawn like a category action row with a store glyph and faded; asks to open
      * the user's app store (Play Store, Galaxy Store, F-Droid, etc.).
      */
-    class AddAppViewHolder(private val binding: AdapterGroupHeaderBinding) :
+    class ActionRowViewHolder(private val binding: AdapterGroupHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(appLabelGravity: Int, listener: () -> Unit) =
+        fun bind(appLabelGravity: Int, @StringRes label: Int, @DrawableRes icon: Int, listener: () -> Unit) =
             with(binding.groupTitle) {
                 gravity = appLabelGravity
-                text = context.getString(R.string.add_app)
+                text = context.getString(label)
                 typeface = Typefaces.LIGHT
                 alpha = ACTION_ROW_ALPHA
                 val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
-                val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_store)?.mutate()
+                val glyph = AppCompatResources.getDrawable(context, icon)?.mutate()
                 glyph?.setBounds(0, 0, glyphSize, glyphSize)
                 setCompoundDrawablesRelative(glyph, null, null, null)
                 TextViewCompat.setCompoundDrawableTintList(this, textColors)

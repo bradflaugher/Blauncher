@@ -1,2 +1,5 @@
-- SSH links in the app drawer: add ssh:// links right beside your apps and websites from the drawer, search bar, Share menu, or Settings > Web & SSH links — categorized, searchable, and launched in your SSH app.
-- Crisper, more consistent app drawer icons: all 20 category glyphs, drawer action icons, search markers, and the search icon now share uniform bold stroke weight, native 24dp sizing, and full pure-white brightness to match the Home dock, while open categories still turn bold.
+- Tapping a widget now opens its app instead of the widget menu, and swipes work across widgets.
+- Long-press a widget to resize it by dragging, move or remove it, or open Blauncher settings.
+- Blauncher settings is now also at the end of the app drawer and in search, however full Home is.
+- Faster widget picker with bigger previews.
+- Fixed dragging to reorder buttons in Settings > Home dock.

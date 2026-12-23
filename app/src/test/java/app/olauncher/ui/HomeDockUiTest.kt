@@ -2,12 +2,14 @@ package app.olauncher.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -15,6 +17,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.findNavController
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
@@ -486,6 +490,109 @@ class HomeDockUiTest {
         assertEquals(ShortcutKind.SSH_LINK, saved.kind)
         assertEquals("ssh://brad@omarchy/#antigravity", saved.url)
         assertEquals(ShortcutGlyph.ANTIGRAVITY, saved.glyph)
+    }
+
+    @Test
+    fun draggingDockHandleInSettingsReordersAndPersists() {
+        val recycler = openSettingsDock()
+
+        dragDockHandle(recycler, from = 0, to = 2)
+        settle()
+        assertEquals(listOf("b", "c", "a", "d"), Prefs(app).homeShortcuts.map { it.id })
+        assertEquals(listOf("B", "C", "A", "D"), dockRowNames(recycler))
+
+        // A second drag, upwards this time, must still work after the first one settled.
+        dragDockHandle(recycler, from = 3, to = 0)
+        settle()
+        assertEquals(listOf("d", "b", "c", "a"), Prefs(app).homeShortcuts.map { it.id })
+        assertEquals(listOf("D", "B", "C", "A"), dockRowNames(recycler))
+    }
+
+    @Test
+    fun grabbingAnotherDockRowWhileTheLastOneSettlesKeepsDragging() {
+        val recycler = openSettingsDock()
+
+        dragDockHandle(recycler, from = 0, to = 1)
+        // No settling: the dropped row is still animating into place.
+        dragDockHandle(recycler, from = 3, to = 2, beforeRelease = { settle() })
+        settle()
+
+        assertEquals(listOf("b", "a", "d", "c"), Prefs(app).homeShortcuts.map { it.id })
+        assertEquals(listOf("B", "A", "D", "C"), dockRowNames(recycler))
+    }
+
+    @Test
+    fun tappingDockHandleNeitherReordersNorOpensTheEditor() {
+        val recycler = openSettingsDock()
+
+        dragDockHandle(recycler, from = 1, to = 1)
+        settle()
+
+        assertEquals(listOf("a", "b", "c", "d"), Prefs(app).homeShortcuts.map { it.id })
+        assertNull(org.robolectric.shadows.ShadowAlertDialog.getLatestDialog())
+    }
+
+    private fun openSettingsDock(): RecyclerView {
+        Prefs(app).homeShortcuts = listOf("a", "b", "c", "d").map {
+            HomeShortcut(
+                id = it,
+                kind = ShortcutKind.WEB_LINK,
+                label = it.uppercase(),
+                glyph = ShortcutGlyph.GLOBE,
+                url = "https://$it.example.com",
+            )
+        }
+        val activity = activityRule.buildMainActivity()
+        idle()
+        activity.findNavController(R.id.nav_host_fragment).navigate(R.id.settingsFragment)
+        settle()
+        val recycler = activity.findViewById<RecyclerView>(R.id.dockShortcutRecycler)
+        // Bring the rows on screen so the touches below land inside the scroll view.
+        activity.findViewById<View>(R.id.scrollView).let { scroll ->
+            val offset = Rect().also { (scroll as ViewGroup).offsetDescendantRectToMyCoords(recycler, it) }.top
+            scroll.scrollTo(0, offset - 100)
+        }
+        idle()
+        assertEquals(4, recycler.childCount)
+        return recycler
+    }
+
+    private fun dockRowNames(recycler: RecyclerView) = (0 until recycler.childCount).map {
+        recycler.getChildAt(it).contentDescription.toString().substringBefore(",")
+    }
+
+    /** Touches through the whole window, so every parent gets its usual chance to intercept. */
+    private fun dragDockHandle(
+        recycler: RecyclerView,
+        from: Int,
+        to: Int,
+        beforeRelease: () -> Unit = {},
+    ) {
+        val root = recycler.rootView
+        val row = recycler.findViewHolderForAdapterPosition(from)!!.itemView as ViewGroup
+        val handle = row.getChildAt(0)
+        val bounds = Rect(0, 0, handle.width, handle.height)
+        (root as ViewGroup).offsetDescendantRectToMyCoords(handle, bounds)
+        val x = bounds.exactCenterX()
+        val startY = bounds.exactCenterY()
+        val distance = (to - from) * row.height * 1.1f
+        val downTime = SystemClock.uptimeMillis()
+        fun send(action: Int, y: Float, at: Long) {
+            val event = MotionEvent.obtain(downTime, downTime + at, action, x, y, 0)
+            root.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, startY, 0)
+        val steps = 20
+        if (distance != 0f) {
+            for (step in 1..steps) {
+                send(MotionEvent.ACTION_MOVE, startY + distance * step / steps, step * 16L)
+                // Lay out what the last swap moved, as the next frame would.
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+            }
+        }
+        beforeRelease()
+        send(MotionEvent.ACTION_UP, startY + distance, (steps + 1) * 16L)
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()

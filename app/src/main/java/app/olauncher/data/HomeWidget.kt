@@ -38,7 +38,7 @@ data class HomeWidget(
     companion object {
         const val MAX_COUNT = 3
         const val MIN_HEIGHT_DP = 72
-        const val MAX_HEIGHT_DP = 440
+        const val MAX_HEIGHT_DP = 640
 
         fun toJson(widgets: List<HomeWidget>): String = JSONArray().apply {
             widgets.take(MAX_COUNT).forEach { w ->

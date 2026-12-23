@@ -18,19 +18,26 @@
         android:maxLines="1"
         android:minHeight="48dp" />
 
-    <ScrollView
+    <!-- Fills in as soon as the widgets' names are read; their previews follow as rows show. -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/widgetProviderList"
         android:layout_width="match_parent"
         android:layout_height="400dp"
         android:layout_marginTop="8dp"
-        android:scrollbars="vertical">
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp"
+        android:scrollbars="vertical" />
 
-        <LinearLayout
-            android:id="@+id/widgetProviderList"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="16dp" />
-    </ScrollView>
+    <TextView
+        android:id="@+id/widgetPickerEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="400dp"
+        android:layout_marginTop="8dp"
+        android:alpha="0.65"
+        android:gravity="center_horizontal"
+        android:paddingTop="24dp"
+        android:text="@string/widget_picker_empty"
+        android:visibility="gone" />
 
 </LinearLayout>
