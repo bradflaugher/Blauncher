@@ -262,7 +262,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             populateHomeDock()
             viewModel.refreshHome()
         }
-
         binding.widgetSettings.dateWidgetToggle.setOnClickListener {
             prefs.showDateWidget = !prefs.showDateWidget
             populateWidgets()
@@ -824,13 +823,14 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             holder.iconView.alpha = if (shortcut.isBound) 1f else 0.5f
             DockIconLoader.bind(holder.iconView, shortcut, glyphPad, appIconPad)
 
-            val name = shortcut.label.ifBlank { shortcut.glyph.label }
+            val name = prefs.shortcutName(shortcut)
             val subtitle = when (shortcut.kind) {
                 ShortcutKind.APP_DRAWER -> getString(R.string.dock_type_drawer)
                 ShortcutKind.APP -> if (shortcut.isBound) getString(R.string.dock_type_app) else getString(R.string.dock_unbound)
                 ShortcutKind.PINNED_SHORTCUT -> getString(R.string.dock_type_shortcut)
                 ShortcutKind.WEB_LINK -> "${getString(R.string.dock_type_web)} · ${WebLink.shortAddress(shortcut.url)}"
                 ShortcutKind.SSH_LINK -> "${getString(R.string.dock_type_ssh)} · ${HomeShortcut.shortSshLabel(shortcut.url)}"
+                ShortcutKind.FOLDER -> getString(R.string.dock_type_folder)
             }
             holder.labelView.text = SpannableStringBuilder(name).apply {
                 val start = length
@@ -882,6 +882,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             context = requireContext(),
             prefs = prefs,
             existing = shortcut,
+            apps = { viewModel.appList.value.orEmpty() },
             onPickApp = { draft, customIcon ->
                 val persistedDraft = draft.copy(kind = ShortcutKind.APP, url = "")
                 viewModel.pendingDockDraft = persistedDraft
@@ -1119,6 +1120,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         line(getString(R.string.guide_swipe_right, swipeRight))
         line(getString(R.string.guide_date))
         line(getString(R.string.guide_key))
+        line(getString(R.string.guide_folder))
         line(getString(R.string.guide_widgets))
         line(getString(R.string.guide_search))
         heading(R.string.guide_drawer_heading)
@@ -1321,7 +1323,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val pinned = prefs.pinnedCategories
         pinnedGroups.text = when {
             pinned.isEmpty() -> getString(R.string.none)
-            pinned.size == 1 -> pinned.first().displayName
+            pinned.size == 1 -> prefs.categoryName(pinned.first())
             else -> getString(R.string.pinned_count, pinned.size)
         }
         pinnedGroups.describeAs(R.string.pinned_groups)
@@ -1334,7 +1336,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val nextUp = SmartOrder.currentOrder(prefs)
             .filterNot { it in pinned }
             .take(3)
-            .joinToString("  ·  ") { it.displayName }
+            .joinToString("  ·  ") { prefs.categoryName(it) }
         topGroups.text = "${getString(R.string.up_next_label)} $nextUp"
     }
 
@@ -1350,9 +1352,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 val view = super.getView(position, convertView, parent)
                 val category = categories[position]
                 val index = pinned.indexOf(category)
+                val name = prefs.categoryName(category)
                 (view as TextView).text =
-                    if (index >= 0) getString(R.string.pinned_group_order, index + 1, category.displayName)
-                    else category.displayName
+                    if (index >= 0) getString(R.string.pinned_group_order, index + 1, name) else name
                 view.alpha = if (index >= 0) 1f else 0.5f
                 ViewCompat.setStateDescription(
                     view,

@@ -16,6 +16,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import android.view.inputmethod.EditorInfo
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.isVisible
 import androidx.core.widget.TextViewCompat
@@ -23,6 +24,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
+import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.WebLink
@@ -52,6 +54,8 @@ class AppDrawerAdapter(
     private val addSshLinkListener: (url: String?) -> Unit = {},
     private val addAppListener: () -> Unit = {},
     private val launcherSettingsListener: () -> Unit = {},
+    private val categoryName: (AppCategory) -> String = { it.displayName },
+    private val categoryMenuListener: (AppModel.GroupHeader) -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK) {
 
     companion object {
@@ -266,7 +270,7 @@ class AppDrawerAdapter(
 
                 is GroupHeaderViewHolder -> {
                     if (appModel is AppModel.GroupHeader) {
-                        holder.bind(appLabelGravity, appModel, ::toggleGroup)
+                        holder.bind(appLabelGravity, appModel, ::toggleGroup, categoryMenuListener)
                     }
                 }
 
@@ -286,6 +290,7 @@ class AppDrawerAdapter(
                     appRenameListener,
                     appCategoryListener,
                     appMenuOpenedListener,
+                    categoryName,
                 )
             }
         } catch (e: Exception) {
@@ -316,13 +321,23 @@ class AppDrawerAdapter(
         refresh()
     }
 
+    /** Opens [group] in the main list and hands [onShown] its header's position once it is there. */
+    fun openGroup(group: AppCategory, onShown: (Int) -> Unit) {
+        val key = GroupSections.key(0, group)
+        expandedGroup = key
+        refresh {
+            val position = currentList.indexOfFirst { it is AppModel.GroupHeader && it.sectionKey == key }
+            if (position >= 0) onShown(position)
+        }
+    }
+
     private fun togglePeekHidden() {
         peekingHidden = !peekingHidden
         hiddenStateDirty = true
         refresh()
     }
 
-    private fun refresh() {
+    private fun refresh(onShown: () -> Unit = {}) {
         val wasPeeking = peekingHidden
         appFilteredList = if (query.isEmpty()) {
             displayRows()
@@ -345,6 +360,7 @@ class AppDrawerAdapter(
         val rebindNow = needsHiddenRebind && showingSearchResults == searching && (hiddenStateDirty || peekChanged)
         if (rebindNow) hiddenStateDirty = false
         submitList(appFilteredList) {
+            onShown()
             val modeChanged = showingSearchResults != searching
             showingSearchResults = searching
             val rebindHidden = needsHiddenRebind && (hiddenStateDirty || peekChanged)
@@ -415,7 +431,7 @@ class AppDrawerAdapter(
                     startsSection = row is AppModel.PrivateSpaceHeader,
                 )
             },
-            header = { h -> AppModel.GroupHeader(h.group, h.key, h.appCount, h.hasNewApp, h.expanded) },
+            header = { h -> AppModel.GroupHeader(h.group, h.key, h.appCount, h.hasNewApp, h.expanded, name = categoryName(h.group)) },
         ).toMutableList().apply {
             // Drawer actions close the categories, above Private Space.
             val privateSpace = indexOfFirst { it is AppModel.PrivateSpaceHeader }
@@ -484,10 +500,11 @@ class AppDrawerAdapter(
             appLabelGravity: Int,
             header: AppModel.GroupHeader,
             toggleListener: (AppModel.GroupHeader) -> Unit,
+            menuListener: (AppModel.GroupHeader) -> Unit,
         ) = with(binding.groupTitle) {
             gravity = appLabelGravity
             alpha = 1f
-            val name = header.group.displayName
+            val name = header.name
             val count = buildString {
                 append("  ").append(header.appCount)
                 if (header.hasNewApp) append(" ✦")
@@ -512,6 +529,13 @@ class AppDrawerAdapter(
                 this, context.getString(if (header.expanded) R.string.expanded else R.string.collapsed)
             )
             setOnClickListener { toggleListener(header) }
+            setOnLongClickListener {
+                menuListener(header)
+                true
+            }
+            ViewCompat.replaceAccessibilityAction(
+                this, AccessibilityActionCompat.ACTION_LONG_CLICK, context.getString(R.string.category_options), null,
+            )
         }
     }
 
@@ -674,6 +698,7 @@ class AppDrawerAdapter(
             appRenameListener: (AppModel, String) -> Unit,
             appCategoryListener: (AppModel) -> Unit,
             appMenuOpenedListener: () -> Unit,
+            categoryName: (AppCategory) -> String,
         ) = with(binding) {
             appMenuLayout.visibility = View.GONE
             renameLayout.visibility = View.GONE
@@ -705,14 +730,14 @@ class AppDrawerAdapter(
             categoryMarker.isVisible = showCategoryMarker
             appModel.category?.let { category ->
                 categoryMarker.setImageResource(category.iconRes)
-                categoryMarker.contentDescription = category.displayName
+                categoryMarker.contentDescription = categoryName(category)
                 categoryMarker.imageTintList = appTitle.textColors
             }
             // The glyph and profile dot are hidden from TalkBack; the title speaks for them.
             val context = root.context
             appTitle.contentDescription = listOfNotNull(
                 appModel.appLabel,
-                appModel.category?.displayName?.takeIf { showCategoryMarker },
+                appModel.category?.takeIf { showCategoryMarker }?.let(categoryName),
                 context.getString(R.string.search_only_tag).takeIf { isHiddenFromBrowse },
                 context.getString(R.string.app_new).takeIf { appModel.isNew },
                 profileLabel?.takeIf { showProfileIndicator },

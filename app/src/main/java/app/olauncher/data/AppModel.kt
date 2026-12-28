@@ -175,8 +175,10 @@ sealed class AppModel : Comparable<AppModel> {
         val hasNewApp: Boolean,
         val expanded: Boolean,
         override val user: UserHandle = android.os.Process.myUserHandle(),
+        /** What the user calls the category, see [Prefs.categoryName]. */
+        val name: String = group.displayName,
     ) : AppModel() {
-        override val appLabel: String = group.displayName
+        override val appLabel: String = name
         override val key: CollationKey? = null
         override val appPackage: String = ""
         override val isNew: Boolean = false

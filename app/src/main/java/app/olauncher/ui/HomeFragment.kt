@@ -36,6 +36,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.isInvisible
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -44,6 +45,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.DockSpacing
@@ -99,6 +101,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         const val KEY_SHEET_OPEN = "sheet_open"
         /** A second tap this soon after opening an app is the same tap, not a new launch. */
         const val LAUNCH_DEBOUNCE_MS = 600L
+        /** What is left of the other dock buttons while a folder is open. */
+        const val FOLDER_OPEN_FADE = 0.4f
     }
 
     private lateinit var prefs: Prefs
@@ -138,10 +142,18 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     private var sheetAnimator: ValueAnimator? = null
     private var sheetTarget = 0f
     private var lastLaunchAt = 0L
+    private var folderPopup: HomeFolderPopup? = null
+    private var parkedDraft = ""
 
     /** Back puts the sheet away; while it is down, the activity's own callback swallows back. */
     private val closeSheetOnBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = closeSheet()
+    }
+
+    private val closeFolderOnBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            folderPopup?.close()
+        }
     }
 
     /** Back also ends resizing a widget. */
@@ -176,6 +188,20 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 v.post { if (_binding != null) populateHomeDock() }
             }
         }
+        folderPopup = HomeFolderPopup(
+            layer = binding.folderLayer,
+            view = binding.homeFolder,
+            dock = binding.homeDock,
+            behind = listOf(binding.date, binding.widgetScroll, binding.bottomPrompts),
+        ) { open ->
+            closeFolderOnBack.isEnabled = open
+            if (_binding != null) markFolderButtons()
+        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeFolderOnBack)
+        // Posted, as a view must not change its children while it is being laid out.
+        binding.homeContent.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            v.post { if (_binding != null) refreshFolder() }
+        }
     }
 
     override fun onResume() {
@@ -184,7 +210,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         restoreSearchDraft()
         // Apps may have been installed, removed or paused while Home was away; an open sheet
         // has to follow, even though it never closed.
-        if (sheetProgress > 0f) viewModel.getAppList()
+        // Dock folders need the list too, ready for a tap and with what was opened since on top.
+        if (sheetProgress > 0f || prefs.homeShortcuts.any { it.folder != null }) viewModel.getAppList()
         populateCoachCard()
         updateAccessibilityActions()
         viewModel.isOlauncherDefault()
@@ -201,6 +228,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         super.onPause()
         saveSearchDraft()
         finishWidgetResize()
+        folderPopup?.close(animate = false)
         _binding?.searchInput?.hideKeyboard()
         stopCoachAnimation()
     }
@@ -266,10 +294,14 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         viewModel.refreshHome.observe(viewLifecycleOwner) {
             populateHomeScreen()
         }
+        viewModel.appList.observe(viewLifecycleOwner) { refreshFolder() }
         viewModel.isOlauncherDefault.observe(viewLifecycleOwner) {
             binding.setDefaultLauncher.isVisible = it.not() && prefs.hideSetDefaultLauncher.not()
         }
-        viewModel.closeAppSheet.observe(viewLifecycleOwner) { closeSheet(animate = isResumed) }
+        viewModel.closeAppSheet.observe(viewLifecycleOwner) {
+            folderPopup?.close(animate = isResumed)
+            closeSheet(animate = isResumed)
+        }
     }
 
     private fun initSwipeTouchListener() {
@@ -558,6 +590,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         sheetProgress = progress.coerceIn(0f, 1f)
         closeSheetOnBack.isEnabled = sheetProgress > 0f
         if (old == 0f && sheetProgress > 0f) {
+            folderPopup?.close()
             viewModel.refreshAppOrder()
             viewModel.getAppList()
             stopCoachAnimation()
@@ -568,6 +601,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
         if (old > 0f && sheetProgress == 0f) {
             drawerList.reset()
+            restoreParkedDraft()
             populateCoachCard()
         }
         applySheetProgress()
@@ -730,12 +764,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     private fun saveSearchDraft() {
         val input = _binding?.searchInput ?: return
-        prefs.searchDraft = input.text?.toString().orEmpty()
+        prefs.searchDraft = input.text?.toString().orEmpty().ifEmpty { parkedDraft }
     }
 
     private fun restoreSearchDraft() {
         val draft = prefs.searchDraft
-        if (draft.isBlank() || binding.searchInput.text?.isNotEmpty() == true) return
+        if (draft.isBlank() || parkedDraft.isNotEmpty() || binding.searchInput.text?.isNotEmpty() == true) return
         binding.searchInput.setText(draft)
         binding.searchInput.setSelection(draft.length)
     }
@@ -743,6 +777,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     private fun populateHomeScreen() {
         populateDate()
         populateHomeDock()
+        refreshFolder()
         populateWidgets()
     }
 
@@ -865,7 +900,9 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 isFocusable = true
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 alpha = if (shortcut.isBound) 1f else 0.5f
-                contentDescription = shortcut.label.ifBlank { shortcut.glyph.label }
+                contentDescription = prefs.shortcutName(shortcut).let {
+                    if (shortcut.kind == ShortcutKind.FOLDER) getString(R.string.dock_folder_description, it) else it
+                }
                 tag = shortcut.id
                 DockIconLoader.bind(this, shortcut, glyphPad, appIconPad)
             }
@@ -883,44 +920,114 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 getString(R.string.dock_edit_action),
                 null,
             )
-            button.setOnClickListener { activateDockShortcut(shortcut) }
-            button.setOnLongClickListener {
-                editDockShortcut(shortcut)
-                true
-            }
-            button.setOnTouchListener(object : ViewSwipeTouchListener(context, button) {
-                override fun onSwipeLeft() {
-                    super.onSwipeLeft()
-                    openSwipeLeftApp()
-                }
-
-                override fun onSwipeRight() {
-                    super.onSwipeRight()
-                    openSwipeRightApp()
-                }
-
-                override fun onSwipeUp() {
-                    super.onSwipeUp()
-                    openSwipeUpApp()
-                }
-
-                override fun onSwipeDown() {
-                    super.onSwipeDown()
-                    swipeDownAction()
-                }
-
-                override fun onClick(view: View) {
-                    super.onClick(view)
-                    activateDockShortcut(shortcut)
-                }
-
-                override fun onLongClick(view: View) {
-                    super.onLongClick(view)
-                    editDockShortcut(shortcut)
-                }
-            })
+            bindTapAndHold(button, onHold = { editDockShortcut(shortcut) }) { activateDockShortcut(shortcut) }
             dock.addView(button)
         }
+        markFolderButtons()
+    }
+
+    /** Taps and holds on [view] are its own; a swipe that starts on it is still one of Home's gestures. */
+    private fun bindTapAndHold(view: View, onHold: () -> Unit, onTap: () -> Unit) {
+        view.setOnClickListener { onTap() }
+        view.setOnLongClickListener {
+            onHold()
+            true
+        }
+        view.setOnTouchListener(object : ViewSwipeTouchListener(requireContext(), view) {
+            override fun onSwipeLeft() {
+                super.onSwipeLeft()
+                openSwipeLeftApp()
+            }
+
+            override fun onSwipeRight() {
+                super.onSwipeRight()
+                openSwipeRightApp()
+            }
+
+            override fun onSwipeUp() {
+                super.onSwipeUp()
+                openSwipeUpApp()
+            }
+
+            override fun onSwipeDown() {
+                super.onSwipeDown()
+                swipeDownAction()
+            }
+
+            override fun onClick(view: View) {
+                super.onClick(view)
+                onTap()
+            }
+
+            override fun onLongClick(view: View) {
+                super.onLongClick(view)
+                onHold()
+            }
+        })
+    }
+
+    /** Lists what the open folder holds, now and whenever its apps, its settings or the layout change. */
+    private fun refreshFolder() {
+        val popup = folderPopup ?: return
+        val shortcut = popup.openId?.let(prefs::homeShortcut)
+        val folder = shortcut?.folder ?: return popup.close()
+        val apps = viewModel.appList.value ?: return
+        popup.show(
+            shortcut = shortcut,
+            folder = folder,
+            name = prefs.shortcutName(shortcut),
+            apps = folder.arrange(apps, prefs.searchOnlyApps),
+            onOpenApp = ::launchFromFolder,
+            onOpenAll = { openCategory(folder.category) },
+            onEdit = {
+                popup.close()
+                editDockShortcut(shortcut)
+            },
+        )
+    }
+
+    /** While a folder is open its button stands out, and tells TalkBack a tap closes it again. */
+    private fun markFolderButtons() {
+        val openId = folderPopup?.openId
+        val shortcuts = prefs.homeShortcuts.associateBy { it.id }
+        binding.homeDock.children.forEach { button ->
+            val shortcut = shortcuts[button.tag] ?: return@forEach
+            val base = if (shortcut.isBound) 1f else 0.5f
+            button.alpha = if (openId == null || openId == shortcut.id) base else base * FOLDER_OPEN_FADE
+            if (shortcut.kind == ShortcutKind.FOLDER) ViewCompat.setStateDescription(
+                button, getString(if (openId == shortcut.id) R.string.expanded else R.string.collapsed),
+            )
+        }
+    }
+
+    private fun launchFromFolder(app: AppModel) {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastLaunchAt < LAUNCH_DEBOUNCE_MS) return
+        lastLaunchAt = now
+        viewModel.selectedApp(app, Constants.FLAG_LAUNCH_APP)
+    }
+
+    /** Opens the drawer on [category], without the keyboard: there is a list to look through. */
+    private fun openCategory(category: AppCategory) {
+        // Unsent search text would list its matches instead. Set it aside until the drawer closes.
+        val draft = binding.searchInput.text?.toString().orEmpty()
+        if (draft.isNotEmpty()) {
+            parkedDraft = draft
+            binding.searchInput.text?.clear()
+        }
+        // Sorted before the category is scrolled to, so opening the drawer doesn't move it again.
+        viewModel.refreshAppOrder()
+        drawerList.openCategory(category)
+        openSheet()
+    }
+
+    /** Puts back the search text [openCategory] set aside, unless something newer was typed. */
+    private fun restoreParkedDraft() {
+        val draft = parkedDraft
+        parkedDraft = ""
+        if (draft.isEmpty() || binding.searchInput.text?.isNotEmpty() == true) return
+        binding.searchInput.setText(draft)
+        binding.searchInput.setSelection(draft.length)
     }
 
     private fun activateDockShortcut(shortcut: HomeShortcut) {
@@ -961,6 +1068,14 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 prefs.learnTip(Tip.HOME_SHORTCUTS)
                 openSshLink(requireContext(), shortcut.url)
             }
+
+            ShortcutKind.FOLDER -> {
+                prefs.learnTip(Tip.HOME_SHORTCUTS)
+                finishWidgetResize()
+                if (folderPopup?.toggle(shortcut.id) != true) return
+                if (viewModel.appList.value == null) viewModel.getAppList()
+                refreshFolder()
+            }
         }
     }
 
@@ -969,6 +1084,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             context = requireContext(),
             prefs = prefs,
             existing = shortcut,
+            apps = { viewModel.appList.value.orEmpty() },
             onPickApp = { draft, customIcon -> pickAppForDockShortcut(draft, customIcon) },
             onImportSvg = { onImported -> launchSvgImport(onImported) },
             onSaved = {
@@ -1346,6 +1462,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         stopCoachAnimation()
         widgetViews.clear()
         renderedWidgetSignature = ""
+        // Already saved with the draft in onPause; the next view restores it from there.
+        parkedDraft = ""
+        folderPopup?.close(animate = false)
+        folderPopup = null
         super.onDestroyView()
         accessibilityActionIds.clear()
         _binding = null

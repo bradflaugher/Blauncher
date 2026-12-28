@@ -176,6 +176,24 @@
             tools:visibility="visible" />
     </LinearLayout>
 
+    <!-- An open dock folder, over Home but above the dock; a tap beside it closes it. -->
+    <FrameLayout
+        android:id="@+id/folderLayer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone">
+
+        <app.olauncher.ui.HomeFolderView
+            android:id="@+id/homeFolder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginHorizontal="@dimen/home_margin_horizontal"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="12dp" />
+    </FrameLayout>
+
     <!-- The app drawer & unified search sheet: hidden at rest (sheetProgress == 0), lifts to the
          top of the screen with the combo app/web search bar and smart-ordered categories. -->
     <LinearLayout

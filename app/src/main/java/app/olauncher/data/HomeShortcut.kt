@@ -22,7 +22,10 @@ enum class ShortcutKind {
     WEB_LINK,
 
     /** Hands an ssh:// URI to an installed SSH client (such as ConnectBot) via ACTION_VIEW. */
-    SSH_LINK;
+    SSH_LINK,
+
+    /** Opens one app category over Home as a folder of app names. */
+    FOLDER;
 
     companion object {
         fun fromName(name: String?): ShortcutKind = entries.firstOrNull { it.name == name } ?: APP
@@ -38,7 +41,10 @@ enum class DockIconSource {
     GLYPH,
     CUSTOM_SVG,
     APP_ICON_MONO,
-    APP_ICON_COLOR;
+    APP_ICON_COLOR,
+
+    /** A folder button's default: the glyph its category has in the drawer. */
+    CATEGORY;
 
     companion object {
         fun fromName(name: String?): DockIconSource = entries.firstOrNull { it.name == name } ?: GLYPH
@@ -85,6 +91,8 @@ data class HomeShortcut(
     val url: String = "",
     /** True on the default password-manager slot until the user points it somewhere else. */
     val autoPasswordManager: Boolean = false,
+    /** What a [ShortcutKind.FOLDER] button lists. Its [label] is blank until the user names it. */
+    val folder: HomeFolder? = null,
 ) {
     /** Whether this button has a concrete destination ready to launch. */
     val isBound: Boolean
@@ -94,6 +102,7 @@ data class HomeShortcut(
             ShortcutKind.PINNED_SHORTCUT -> packageName.isNotBlank() && shortcutId.isNotBlank()
             ShortcutKind.WEB_LINK -> url.isNotBlank()
             ShortcutKind.SSH_LINK -> url.isNotBlank()
+            ShortcutKind.FOLDER -> folder != null
         }
 
     companion object {
@@ -128,6 +137,14 @@ data class HomeShortcut(
             activityClassName = activityClassName,
             user = user,
             autoPasswordManager = packageName.isBlank(),
+        )
+
+        fun folder(category: AppCategory) = HomeShortcut(
+            kind = ShortcutKind.FOLDER,
+            label = "",
+            glyph = ShortcutGlyph.FOLDER,
+            iconSource = DockIconSource.CATEGORY,
+            folder = HomeFolder(category),
         )
 
         /** Fresh-install dock: Apps & search on the left, Password manager on the right. */
@@ -187,6 +204,7 @@ data class HomeShortcut(
                     if (s.user.isNotEmpty()) put("user", s.user)
                     if (s.url.isNotEmpty()) put("url", s.url)
                     if (s.autoPasswordManager) put("autoPasswordManager", true)
+                    if (s.folder != null) put("folder", HomeFolder.toJson(s.folder))
                 })
             }
         }.toString()
@@ -201,6 +219,8 @@ data class HomeShortcut(
                 val url = obj.optString("url")
                 if (kind == ShortcutKind.WEB_LINK && WebLink.normalizeUrl(url) == null) return@mapNotNull null
                 if (kind == ShortcutKind.SSH_LINK && normalizeSshUrl(url) == null) return@mapNotNull null
+                val folder = if (kind == ShortcutKind.FOLDER) HomeFolder.fromJson(obj.optJSONObject("folder")) else null
+                if (kind == ShortcutKind.FOLDER && folder == null) return@mapNotNull null
                 HomeShortcut(
                     id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
                     kind = kind,
@@ -214,6 +234,7 @@ data class HomeShortcut(
                     user = obj.optString("user"),
                     url = url,
                     autoPasswordManager = obj.optBoolean("autoPasswordManager", false),
+                    folder = folder,
                 )
             }.take(MAX_COUNT)
         }

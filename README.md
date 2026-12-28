@@ -30,13 +30,14 @@ for a rating).
 ## Screens
 
 <p align="center">
-  <img width="24%" src="docs/screenshots/tips.png" alt="First run: the home screen with the centered bold date, a tip card above the borderless icon dock reading Welcome, tip 1 of 3, Tap the search button for your apps">
-  <img width="24%" src="docs/screenshots/home.png" alt="Home screen: a borderless monochrome standard Android digital clock widget and five borderless monochrome icon-only dock buttons along the bottom with Search centered">
-  <img width="24%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count">
-  <img width="24%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
+  <img width="19%" src="docs/screenshots/tips.png" alt="First run: the home screen with the centered bold date, a tip card above the borderless icon dock reading Welcome, tip 1 of 3, Tap the search button for your apps">
+  <img width="19%" src="docs/screenshots/home.png" alt="Home screen: a borderless monochrome standard Android digital clock widget and five borderless monochrome icon-only dock buttons along the bottom with Search centered">
+  <img width="19%" src="docs/screenshots/folder.png" alt="An open dock folder: the Agents icon is lit and its folder, drawn in outline above the dock, lists ChatGPT, Claude, Gemini, Perplexity and Copilot by name">
+  <img width="19%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count">
+  <img width="19%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
 </p>
 
-<p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
+<p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; Dock folder &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
 
 ## What it does
 
@@ -50,6 +51,12 @@ for a rating).
   and others). Drag or tap arrows in **Settings → Home dock** to reorder
   instantly, or long-press any dock button on Home to edit or slide it left
   and right in place.
+- **Folders in the dock.** Make any dock button a folder for a category, say
+  Agents: tap its icon and the apps pop up as a clean list of names, most used
+  first; tap again to close it. Have up to six, one per category, in any
+  position. You choose how many apps are listed; a big category ends in a
+  **+ 92 more** row that opens it in the drawer. Add one in **Settings → Home
+  dock**, or long-press a category in the drawer, where you can rename it too.
 - **340+ open-source monochrome icons + Custom SVG import.** Choose from
   340+ categorized, searchable monochrome icons powered by Lucide, Simple
   Icons, and LobeHub Icons — including AI & coding agents (ChatGPT, Gemini,
@@ -253,7 +260,7 @@ release notes) lives in `fastlane/metadata/android/en-US` in the layout
      writes every listed shot into `images/`. Fetch the Roboto variable font
      once (the curl line is at the top of `caption.py`).
    - The README images in `docs/screenshots` are the raw captures, without
-     captions.
+     captions (`folder.png` is the real layout rendered by Robolectric).
 
 ## Docs
 

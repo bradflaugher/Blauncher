@@ -52,6 +52,7 @@ class Prefs(context: Context) {
     private val SHORTCUT_GLYPH = "SHORTCUT_GLYPH"
     private val HOME_SHORTCUTS = "HOME_SHORTCUTS"
     private val DOCK_ICON_SPACING = "DOCK_ICON_SPACING"
+    private val CATEGORY_NAME_PREFIX = "CATEGORY_NAME_"
     private val HOME_WIDGETS = "HOME_WIDGETS"
     private val SHOW_DATE_WIDGET = "SHOW_DATE_WIDGET"
     private val WIDGETS_MONOCHROME = "WIDGETS_MONOCHROME"
@@ -448,6 +449,23 @@ class Prefs(context: Context) {
     var dockIconSpacing: DockSpacing
         get() = DockSpacing.fromName(prefs.getString(DOCK_ICON_SPACING, null))
         set(value) = prefs.edit { putString(DOCK_ICON_SPACING, value.name) }
+
+    /** A dock button's name: the user's own, or else its category's or its icon's. */
+    fun shortcutName(shortcut: HomeShortcut): String = shortcut.label.ifBlank {
+        shortcut.folder?.let { categoryName(it.category) } ?: shortcut.glyph.label
+    }
+
+    /** What [category] is called everywhere in the launcher: the user's name for it, or its own. */
+    fun categoryName(category: AppCategory): String =
+        prefs.getString(CATEGORY_NAME_PREFIX + category.name, null)?.takeIf { it.isNotBlank() }
+            ?: category.displayName
+
+    /** A blank [name], or the category's own, drops the rename. */
+    fun setCategoryName(category: AppCategory, name: String) = prefs.edit {
+        val key = CATEGORY_NAME_PREFIX + category.name
+        val cleaned = name.trim()
+        if (cleaned.isEmpty() || cleaned == category.displayName) remove(key) else putString(key, cleaned)
+    }
 
     /** Optional Android AppWidgets placed in the open middle area of Home (0 to 3). */
     var homeWidgets: List<HomeWidget>

@@ -1,5 +1,5 @@
-- Tapping a widget now opens its app instead of the widget menu, and swipes work across widgets.
-- Long-press a widget to resize it by dragging, move or remove it, or open Blauncher settings.
-- Blauncher settings is now also at the end of the app drawer and in search, however full Home is.
-- Faster widget picker with bigger previews.
-- Fixed dragging to reorder buttons in Settings > Home dock.
+- New: folders in the Home dock. Tap an icon, like Agents, and its apps pop up as a clean list of names, most used first. Tap again to close.
+- Have up to 6 folders, one per category, anywhere in the dock.
+- Add one in Settings > Home dock, or long-press a category in the app drawer.
+- Big categories end in a "+ more" row that opens the rest.
+- Rename any category: long-press it in the drawer.

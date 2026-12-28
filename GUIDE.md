@@ -113,6 +113,26 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   (default), **Spread** (edge-to-edge), or **Compact**.
   An app in a paused work profile or a locked Private Space stays bound until
   it is actually uninstalled.
+- **Folders in the dock** — any dock button can be a folder: one app category,
+  opened as a list of app names. Add one in **Settings → Home dock → Add button →
+  Target → Folder**, or long-press a category in the drawer and choose **Add
+  folder to Home**. You can have as many as the dock has room for (6), each
+  for its own category, and move them like any other button.
+  - **Tap the icon** to open the folder just above the dock. **Tap it again**,
+    tap anywhere else, or go back to close it. Tap another folder's icon to
+    switch to that one.
+  - **Tap a name** to open the app. **Tap the folder's tab** to open the whole
+    category in the drawer. **Long-press** the icon or anything in the folder to
+    edit it.
+  - Apps are in the same order as in the drawer: the ones you open most come
+    first. **Which come first** lets you tap apps in an order of your own; the
+    rest still follow, most used first. **Automatic** goes back.
+  - It lists up to 8 apps (**Apps listed** sets 1 to 12), and fewer when the
+    screen or your text size leaves less room. When there are more, the last row
+    says so (**+ 92 more**) and opens the category.
+  - The icon and name are the category's until you pick your own. To change
+    which apps are in it, use **Group** in an app's long-press menu.
+  - Apps hidden from browse and Private Space apps never show in it.
 - **Standard Android widgets (0–3)** — add in **Settings → Widgets → Add
   Android widget**. The searchable picker groups every installed Android widget
   provider with its preview and default size, handles Android's widget bind
@@ -180,6 +200,9 @@ its name and how many apps it holds.
   turns bold. Tap another and that one opens instead, so the list never
   outgrows the room above the keyboard. Tap the open one to close it. Every
   category starts closed each time your apps come up.
+- **Long-press a category** to add it to the Home dock as a
+  [folder](#the-home-screen) (or take it off), keep it at the top of the drawer,
+  or rename it. An empty name brings back the original one.
 - The categories are in **smart order** (below): pinned ones first, then
   the ones the launcher guesses you want right now.
 - A freshly installed app (marked ✦) shows its ✦ on its category too, until
@@ -311,6 +334,8 @@ Web & SSH links · Display · About**) to jump straight there.
   shortcuts, web links, or `ssh://` links; pick from 340+ open-source
   monochrome icons, custom SVGs, Android 15 auto-monochrome, or original icons)
   and set **Icon spacing** (*Balanced*, *Spread*, or *Compact*).
+  A button's target can also be a **folder**: one app category, opened as a list
+  of names.
 - **Widgets** — toggle the built-in centered, bold **Date** widget on or off
   (long-press to pick its calendar app), add up to 3 borderless standard
   Android widgets (resize, reorder, reconfigure, or remove), and toggle
@@ -335,7 +360,7 @@ The same answers are in **Settings → Help and FAQ**.
   Home app works too.
 - **Can I add icons or widgets to the home screen?** Yes, optionally. Use
   **Settings → Home dock** to pin 0 to 6 borderless monochrome icon buttons
-  along the bottom (no text beneath them), and **Settings → Widgets** to add up
+  along the bottom (no text beneath them), any of them a folder of apps, and **Settings → Widgets** to add up
   to 3 borderless standard Android widgets (with optional monochrome styling) or
   toggle the built-in Date widget. Remove them all any time for a completely
   blank gesture home screen.

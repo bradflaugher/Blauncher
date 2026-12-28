@@ -443,6 +443,7 @@ class HomeDockUiTest {
                 context = activity,
                 prefs = Prefs(app),
                 existing = shortcut,
+                apps = { emptyList() },
                 onPickApp = { _, _ -> },
                 onSaved = {},
             )

@@ -5,7 +5,8 @@ Blauncher is a minimalist, dark-only, gesture-driven home screen launcher for An
 HOME DOCK & ICONS
 • 0 to 6 borderless icon-only buttons along the bottom with no text beneath them. Defaults to Apps & search and your installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX, etc.); pick Balanced, Spread, or Compact Icon spacing, clear them all for a pure gesture screen, or arrange 5 buttons with Search centered.
 • Pin Apps & search, any Android app, pinned app shortcuts (like ConnectBot hosts), web links, or ssh:// links. Reorder via drag-and-drop or 1-tap arrows in Settings > Home dock, or long-press any button on Home to edit or move it in place.
-• 340+ open-source monochrome icons (Lucide, Simple Icons, LobeHub Icons) — ChatGPT, Gemini, Claude, Antigravity, Herdr, Grok, Codex, OpenCode, Cursor, Perplexity, DeepSeek, Ollama, plus 100+ app brands and line glyphs — import your own SVG icons, or use Android 15 monochrome or original app icons.
+• 340+ open-source monochrome icons (Lucide, Simple Icons, LobeHub Icons) — ChatGPT, Gemini, Claude, Grok, Codex, Cursor, Ollama, plus 100+ app brands and line glyphs — import your own SVG icons, or use Android 15 monochrome or original app icons.
+• Folders: a dock button can hold a whole category, like Agents. Tap it and its apps pop up as a list of names, most used first.
 
 OPTIONAL STANDARD ANDROID WIDGETS
 • Leave the middle of Home blank for gestures, or host up to 3 borderless standard Android widgets via Settings > Widgets (searchable picker, resize, and reorder). Tap a widget to open its app; long-press it for its menu.
@@ -22,7 +23,7 @@ THROUGH THE DAY
 • Categories shift with the time of day and sharpen from what you actually open — entirely on-device, never using Android's usage-stats API, fading after a couple of weeks. Pin any categories to the top (Agents is pinned by default) or reset learning anytime.
 
 EASY TO LEARN, ANYWHERE
-• Redesigned Settings with a sticky Search settings bar, Jump-to-section chips, and a unified App drawer & search card.
+• Settings with a sticky Search settings bar, Jump-to-section chips, and a unified App drawer & search card.
 • First-run tips teach each gesture one at a time and get out of the way. Swipe up, left, and right open any app or Apps & search; swipe down opens notifications or search.
 • Phones stay in portrait; tablets, foldables, and Chromebooks rotate freely and keep your place. Full keyboard, mouse, predictive back, and TalkBack support.
 
