@@ -21,6 +21,8 @@ class Prefs(context: Context) {
     private val SWIPE_LEFT_ENABLED = "SWIPE_LEFT_ENABLED"
     private val SWIPE_RIGHT_ENABLED = "SWIPE_RIGHT_ENABLED"
     private val SWIPE_DOWN_ACTION = "SWIPE_DOWN_ACTION"
+    private val THEME = "THEME"
+    private val SHOW_WALLPAPER = "SHOW_WALLPAPER"
     private val TEXT_SIZE_SCALE = "TEXT_SIZE_SCALE"
     private val HIDE_SET_DEFAULT_LAUNCHER = "HIDE_SET_DEFAULT_LAUNCHER"
     private val LAUNCHER_RESTART_TIMESTAMP = "LAUNCHER_RECREATE_TIMESTAMP"
@@ -52,6 +54,7 @@ class Prefs(context: Context) {
     private val SHORTCUT_GLYPH = "SHORTCUT_GLYPH"
     private val HOME_SHORTCUTS = "HOME_SHORTCUTS"
     private val DOCK_ICON_SPACING = "DOCK_ICON_SPACING"
+    private val CATEGORY_NAME_PREFIX = "CATEGORY_NAME_"
     private val HOME_WIDGETS = "HOME_WIDGETS"
     private val SHOW_DATE_WIDGET = "SHOW_DATE_WIDGET"
     private val WIDGETS_MONOCHROME = "WIDGETS_MONOCHROME"
@@ -116,7 +119,7 @@ class Prefs(context: Context) {
             "AUTO_SHOW_KEYBOARD",
             // Emphasis went once the drawer opened on closed categories.
             "EMPHASIZED_APPS",
-            // Replaced by borderless dark-only defaults with centered bold date.
+            // Replaced by borderless defaults with centered bold date.
             "DOCK_ICON_STYLE",
             "DOCK_ICON_BORDERS",
             "WIDGETS_FRAMED",
@@ -289,6 +292,15 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(SWIPE_RIGHT_ENABLED, true)
         set(value) = prefs.edit { putBoolean(SWIPE_RIGHT_ENABLED, value).apply() }
 
+    var theme: AppTheme
+        get() = AppTheme.fromName(prefs.getString(THEME, null))
+        set(value) = prefs.edit { putString(THEME, value.name) }
+
+    /** Shows the system wallpaper behind Home instead of the theme's plain black or white. */
+    var showWallpaper: Boolean
+        get() = prefs.getBoolean(SHOW_WALLPAPER, false)
+        set(value) = prefs.edit { putBoolean(SHOW_WALLPAPER, value) }
+
     var textSizeScale: Float
         get() = prefs.getFloat(TEXT_SIZE_SCALE, 1.0f)
         set(value) = prefs.edit { putFloat(TEXT_SIZE_SCALE, value).apply() }
@@ -448,6 +460,23 @@ class Prefs(context: Context) {
     var dockIconSpacing: DockSpacing
         get() = DockSpacing.fromName(prefs.getString(DOCK_ICON_SPACING, null))
         set(value) = prefs.edit { putString(DOCK_ICON_SPACING, value.name) }
+
+    /** A dock button's name: the user's own, or else its category's or its icon's. */
+    fun shortcutName(shortcut: HomeShortcut): String = shortcut.label.ifBlank {
+        shortcut.folder?.let { categoryName(it.category) } ?: shortcut.glyph.label
+    }
+
+    /** What [category] is called everywhere in the launcher: the user's name for it, or its own. */
+    fun categoryName(category: AppCategory): String =
+        prefs.getString(CATEGORY_NAME_PREFIX + category.name, null)?.takeIf { it.isNotBlank() }
+            ?: category.displayName
+
+    /** A blank [name], or the category's own, drops the rename. */
+    fun setCategoryName(category: AppCategory, name: String) = prefs.edit {
+        val key = CATEGORY_NAME_PREFIX + category.name
+        val cleaned = name.trim()
+        if (cleaned.isEmpty() || cleaned == category.displayName) remove(key) else putString(key, cleaned)
+    }
 
     /** Optional Android AppWidgets placed in the open middle area of Home (0 to 3). */
     var homeWidgets: List<HomeWidget>

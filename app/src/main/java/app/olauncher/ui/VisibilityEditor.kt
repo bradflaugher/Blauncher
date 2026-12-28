@@ -48,7 +48,7 @@ object VisibilityEditor {
         apps: List<AppModel>,
         onChanged: () -> Unit,
     ) {
-        val entries = buildEntries(context, apps)
+        val entries = buildEntries(context, prefs, apps)
         val shownKeys = entries.mapTo(mutableSetOf()) { it.identityKey }
         val loadedUsers = apps
             .asSequence()
@@ -200,7 +200,7 @@ object VisibilityEditor {
         return userString !in loadedUsers
     }
 
-    private fun buildEntries(context: Context, apps: List<AppModel>): List<Entry> {
+    private fun buildEntries(context: Context, prefs: Prefs, apps: List<AppModel>): List<Entry> {
         val myUser = Process.myUserHandle()
         val profileLabels = mutableMapOf<UserHandle, String>()
         val grouped = LinkedHashMap<String, MutableList<AppModel>>()
@@ -213,7 +213,7 @@ object VisibilityEditor {
         return grouped.entries.map { (key, rows) ->
             val first = rows.first()
             val categories = rows.mapNotNull { it.category }.distinct()
-            val categoryNames = categories.joinToString(", ") { it.displayName }
+            val categoryNames = categories.joinToString(", ") { prefs.categoryName(it) }
             val profileLabel = if (first.user == myUser) {
                 null
             } else {

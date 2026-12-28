@@ -10,7 +10,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import app.olauncher.R
+import app.olauncher.data.AppModel
 import app.olauncher.data.DockIconSource
+import app.olauncher.data.HomeFolder
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.Prefs
 import app.olauncher.data.ShortcutGlyph
@@ -23,7 +25,7 @@ import app.olauncher.helper.showToast
 /**
  * Dialog for adding or editing one of the 0-6 round icon buttons along the bottom of Home.
  * Supports Blauncher's own Apps & search sheet, installed Android apps, pinned shortcuts
- * (such as ConnectBot host sessions), web links, and direct `ssh://` links.
+ * (such as ConnectBot host sessions), web links, direct `ssh://` links, and folders of apps.
  */
 object DockShortcutEditor {
 
@@ -31,6 +33,7 @@ object DockShortcutEditor {
         context: Context,
         prefs: Prefs,
         existing: HomeShortcut?,
+        apps: () -> List<AppModel>,
         onPickApp: (draft: HomeShortcut, userTouchedIcon: Boolean) -> Unit,
         onImportSvg: (((CustomSvgIcons.CustomIcon) -> Unit) -> Unit)? = null,
         onSaved: () -> Unit,
@@ -55,6 +58,12 @@ object DockShortcutEditor {
         val moveLeft = view.findViewById<TextView>(R.id.dockMoveLeft)
         val moveRight = view.findViewById<TextView>(R.id.dockMoveRight)
 
+        val folderOptions = view.findViewById<View>(R.id.folderOptions)
+        val folderCount = view.findViewById<TextView>(R.id.folderCount)
+        val folderFewer = view.findViewById<View>(R.id.folderFewer)
+        val folderMore = view.findViewById<View>(R.id.folderMore)
+        val folderOrder = view.findViewById<TextView>(R.id.folderOrder)
+
         val density = context.resources.displayMetrics.density
         val glyphPad = (9 * density).toInt()
         val appIconPad = (5 * density).toInt()
@@ -70,6 +79,7 @@ object DockShortcutEditor {
                     ?: context.getString(R.string.dock_custom_svg_fallback)
                 DockIconSource.APP_ICON_MONO -> context.getString(R.string.dock_icon_app_mono)
                 DockIconSource.APP_ICON_COLOR -> context.getString(R.string.dock_icon_app_color)
+                DockIconSource.CATEGORY -> draft.folder?.let { prefs.categoryName(it.category) }.orEmpty()
             }
             targetSummary.text = when (draft.kind) {
                 ShortcutKind.APP_DRAWER -> context.getString(R.string.dock_target_apps_drawer)
@@ -79,6 +89,26 @@ object DockShortcutEditor {
                 ShortcutKind.PINNED_SHORTCUT -> "${context.getString(R.string.dock_type_shortcut)} · ${draft.label}"
                 ShortcutKind.WEB_LINK -> context.getString(R.string.dock_target_web_link)
                 ShortcutKind.SSH_LINK -> context.getString(R.string.dock_target_ssh_link)
+                ShortcutKind.FOLDER -> context.getString(
+                    R.string.dock_type_folder_of, draft.folder?.let { prefs.categoryName(it.category) }.orEmpty(),
+                )
+            }
+            val folder = draft.folder
+            folderOptions.isVisible = folder != null
+            labelInput.hint = folder?.let { prefs.categoryName(it.category) } ?: context.getString(R.string.dock_name_hint)
+            if (folder != null) {
+                folderCount.text = folder.maxApps.toString()
+                folderCount.contentDescription = context.getString(
+                    R.string.setting_value, context.getString(R.string.home_folder_count), folder.maxApps.toString(),
+                )
+                folderFewer.isEnabled = folder.maxApps > HomeFolder.MIN_APPS
+                folderFewer.alpha = if (folderFewer.isEnabled) 1f else 0.35f
+                folderMore.isEnabled = folder.maxApps < HomeFolder.MAX_APPS
+                folderMore.alpha = if (folderMore.isEnabled) 1f else 0.35f
+                folderOrder.text = HomeFolderEditor.pickable(prefs, folder, apps())
+                    .filter { it.identityKey in folder.picks }
+                    .joinToString(", ") { it.appLabel }
+                    .ifEmpty { context.getString(R.string.home_folder_order_automatic) }
             }
             val needsUrl = draft.kind == ShortcutKind.WEB_LINK || draft.kind == ShortcutKind.SSH_LINK
             urlInput.isVisible = needsUrl
@@ -153,16 +183,64 @@ object DockShortcutEditor {
             }
         }
 
+        fun chooseFolder() {
+            HomeFolderEditor.chooseCategory(context, prefs, apps(), draft.folder?.category) { category ->
+                val current = draft.folder
+                if (current?.category == category) return@chooseCategory
+                // The name and the apps put first belonged to the category or app it was before.
+                draft = HomeShortcut.folder(category).copy(id = draft.id).let {
+                    if (current == null) it
+                    else it.copy(
+                        folder = HomeFolder(category, current.maxApps),
+                        glyph = draft.glyph,
+                        iconSource = draft.iconSource,
+                        customIconId = draft.customIconId,
+                    )
+                }
+                userTouchedLabel = false
+                refreshPreview()
+            }
+        }
+
+        /** Before another target takes over from a folder: only an icon the user picked stays. */
+        fun leaveFolder() {
+            if (draft.kind != ShortcutKind.FOLDER) return
+            userTouchedIcon = draft.iconSource != DockIconSource.CATEGORY
+            draft = draft.copy(
+                folder = null,
+                iconSource = if (userTouchedIcon) draft.iconSource else DockIconSource.GLYPH,
+            )
+        }
+
+        fun step(delta: Int, button: View) {
+            val folder = draft.folder ?: return
+            val count = (folder.maxApps + delta).coerceIn(HomeFolder.MIN_APPS, HomeFolder.MAX_APPS)
+            draft = draft.copy(folder = folder.copy(maxApps = count))
+            button.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            refreshPreview()
+        }
+        folderFewer.setOnClickListener { step(-1, it) }
+        folderMore.setOnClickListener { step(1, it) }
+        view.findViewById<View>(R.id.folderOrderRow).setOnClickListener {
+            val folder = draft.folder ?: return@setOnClickListener
+            HomeFolderEditor.chooseOrder(context, prefs, apps(), folder) { picks ->
+                draft = draft.copy(folder = folder.copy(picks = picks))
+                refreshPreview()
+            }
+        }
+
         targetRow.setOnClickListener {
             val options = arrayOf(
                 context.getString(R.string.dock_target_apps_drawer),
                 context.getString(R.string.dock_target_app),
+                context.getString(R.string.dock_target_folder),
                 context.getString(R.string.dock_target_web_link),
                 context.getString(R.string.dock_target_ssh_link),
             )
             AlertDialog.Builder(context)
                 .setTitle(R.string.dock_pick_target)
                 .setItems(options) { _, which ->
+                    if (which != 2) leaveFolder()
                     when (which) {
                         0 -> {
                             draft = draft.copy(
@@ -191,7 +269,9 @@ object DockShortcutEditor {
                             onPickApp(draft, userTouchedIcon)
                         }
 
-                        2 -> {
+                        2 -> chooseFolder()
+
+                        3 -> {
                             draft = draft.copy(
                                 kind = ShortcutKind.WEB_LINK,
                                 iconSource = if (userTouchedIcon && draft.iconSource == DockIconSource.CUSTOM_SVG) {
@@ -211,7 +291,7 @@ object DockShortcutEditor {
                             urlInput.requestFocus()
                         }
 
-                        3 -> {
+                        4 -> {
                             draft = draft.copy(
                                 kind = ShortcutKind.SSH_LINK,
                                 iconSource = if (userTouchedIcon && draft.iconSource == DockIconSource.CUSTOM_SVG) {
@@ -285,6 +365,11 @@ object DockShortcutEditor {
             }
             val nonAppCustomIconId = if (nonAppIconSource == DockIconSource.CUSTOM_SVG) draft.customIconId else ""
             val finalShortcut = when (draft.kind) {
+                // A folder nobody named follows its category's name.
+                ShortcutKind.FOLDER -> draft.copy(
+                    label = rawLabel.takeUnless { it == prefs.shortcutName(draft.copy(label = "")) }.orEmpty(),
+                )
+
                 ShortcutKind.APP_DRAWER -> draft.copy(
                     label = rawLabel.ifBlank { context.getString(R.string.dock_target_apps_drawer) },
                     iconSource = nonAppIconSource,

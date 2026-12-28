@@ -159,6 +159,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     user = appModel.user.toString(),
                     url = "",
                     autoPasswordManager = false,
+                    folder = null,
                 )
             }
 
@@ -182,6 +183,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     user = appModel.user.toString(),
                     url = "",
                     autoPasswordManager = false,
+                    folder = null,
                 )
             }
 
@@ -205,6 +207,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     user = "",
                     url = appModel.url,
                     autoPasswordManager = false,
+                    folder = null,
                 )
             }
 

@@ -8,6 +8,8 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
+import androidx.annotation.DrawableRes
+import androidx.appcompat.content.res.AppCompatResources
 import app.olauncher.R
 import app.olauncher.data.DockIconSource
 import app.olauncher.data.HomeShortcut
@@ -76,16 +78,30 @@ object DockIconLoader {
                     }
                 }
 
-                DockIconSource.GLYPH, DockIconSource.CUSTOM_SVG -> Unit
+                DockIconSource.GLYPH, DockIconSource.CUSTOM_SVG, DockIconSource.CATEGORY -> Unit
             }
         }
 
         // Built-in vector glyph (also the clean fallback if an app icon couldn't be loaded).
         imageView.setPadding(glyphPaddingPx, glyphPaddingPx, glyphPaddingPx, glyphPaddingPx)
         imageView.colorFilter = null
-        imageView.setImageResource(shortcut.glyph.icon)
+        imageView.setImageResource(glyphRes(shortcut))
         imageView.imageTintList = ColorStateList.valueOf(primaryColor)
     }
+
+    /** A folder button's icon, for its folder's tab. */
+    fun folderIcon(context: Context, shortcut: HomeShortcut): Drawable? {
+        val color = context.getColorFromAttr(R.attr.primaryColor)
+        if (shortcut.iconSource == DockIconSource.CUSTOM_SVG) {
+            CustomSvgIcons.loadDrawable(context, shortcut.customIconId, color)?.let { return it }
+        }
+        return AppCompatResources.getDrawable(context, glyphRes(shortcut))?.mutate()?.apply { setTint(color) }
+    }
+
+    @DrawableRes
+    private fun glyphRes(shortcut: HomeShortcut): Int =
+        shortcut.folder?.category?.iconRes?.takeIf { shortcut.iconSource == DockIconSource.CATEGORY }
+            ?: shortcut.glyph.icon
 
     private fun loadAppIcon(context: Context, shortcut: HomeShortcut): Drawable? {
         return try {

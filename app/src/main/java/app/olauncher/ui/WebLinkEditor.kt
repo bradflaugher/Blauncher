@@ -69,7 +69,7 @@ object WebLinkEditor {
         }
         AppCategory.entries.forEach { category ->
             val row = ItemGroupChoiceBinding.inflate(inflater, sheet.webLinkGroups, true).root
-            row.text = category.displayName
+            row.text = prefs.categoryName(category)
             row.isChecked = category in checked
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
             TextViewCompat.setCompoundDrawableTintList(row, row.textColors)

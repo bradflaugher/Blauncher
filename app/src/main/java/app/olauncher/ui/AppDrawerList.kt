@@ -16,6 +16,7 @@ import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.DialogAppGroupsBinding
 import app.olauncher.databinding.ItemGroupChoiceBinding
+import app.olauncher.helper.GroupSections
 import app.olauncher.helper.deletePinnedShortcut
 import app.olauncher.helper.findInstalledAppStores
 import app.olauncher.helper.isSystemApp
@@ -103,6 +104,17 @@ class AppDrawerList(
         },
         addAppListener = ::showAddAppPrompt,
         launcherSettingsListener = { if (isActive()) onOpenSettings() },
+        categoryName = prefs::categoryName,
+        categoryMenuListener = { header ->
+            if (isActive()) {
+                beforeDialog()
+                val inMainList = header.sectionKey == GroupSections.key(0, header.group)
+                CategoryActions.show(context, prefs, header.group, canPinToHome = inMainList) {
+                    viewModel.getAppList()
+                    viewModel.refreshHome()
+                }
+            }
+        },
     )
 
     /** The rows on screen right now, in order; the trailing blank padding row is left out. */
@@ -135,6 +147,11 @@ class AppDrawerList(
     /** Lists only the apps [text] matches, best first; blank text lists everything in groups. */
     fun filter(text: CharSequence) {
         adapter.search(text)
+    }
+
+    /** Lists [category]'s apps with its row at the top, as if it had been found and tapped. */
+    fun openCategory(category: AppCategory) = adapter.openGroup(category) { position ->
+        (recyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(position, 0)
     }
 
     /** Back to the top with every category closed and any hidden-apps peek ended. */
@@ -245,7 +262,7 @@ class AppDrawerList(
         )
         categories.forEach { category ->
             val row = ItemGroupChoiceBinding.inflate(inflater, sheet.groupList, true).root
-            row.text = category.displayName
+            row.text = prefs.categoryName(category)
             row.isChecked = category in checked
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
             TextViewCompat.setCompoundDrawableTintList(row, row.textColors)

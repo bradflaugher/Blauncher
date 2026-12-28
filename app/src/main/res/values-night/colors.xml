@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme: white ink on black paper. Keep the names in step with values/colors.xml. -->
+    <color name="ink">#FFFFFF</color>
+    <color name="inkSoft">#CCFFFFFF</color>
+    <color name="inkFaint">#80FFFFFF</color>
+    <color name="paper">#000000</color>
+    <color name="paperTrans10">#1A000000</color>
+    <color name="paperTrans25">#40000000</color>
+    <color name="paperTrans50">#80000000</color>
+    <color name="paperTrans80">#CC000000</color>
+    <color name="paperTrans90">#E6000000</color>
+    <bool name="light_theme">false</bool>
+    <!-- White on black blooms, so the light weight is enough here. -->
+    <string name="name_font" translatable="false">sans-serif-light</string>
+</resources>

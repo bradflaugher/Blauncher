@@ -15,7 +15,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.findNavController
 import androidx.recyclerview.widget.RecyclerView
@@ -159,11 +158,10 @@ class HomeDockUiTest {
     }
 
     @Test
-    fun homeDateIsCenteredAndBoldAndDarkOnlyThemeIsAlwaysEnforced() {
+    fun homeDateIsCenteredAndBold() {
         val activity = activityRule.buildMainActivity()
         idle()
 
-        assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppCompatDelegate.getDefaultNightMode())
         val dateView = activity.findViewById<TextView>(R.id.date)
         assertEquals(View.VISIBLE, dateView.visibility)
         assertEquals(Gravity.CENTER_HORIZONTAL, dateView.gravity and Gravity.HORIZONTAL_GRAVITY_MASK)
@@ -443,6 +441,7 @@ class HomeDockUiTest {
                 context = activity,
                 prefs = Prefs(app),
                 existing = shortcut,
+                apps = { emptyList() },
                 onPickApp = { _, _ -> },
                 onSaved = {},
             )

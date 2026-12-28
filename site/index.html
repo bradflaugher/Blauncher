@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-EzwwiWn8jce2OOK0XFFNG4iv+NyFUCOQhQTmfFHis/Q='">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Blauncher — a launcher that gets out of the way</title>
-  <meta name="description" content="Blauncher is a minimal, dark-only, gesture-driven Android launcher: a black screen, 0 to 6 borderless monochrome dock icons, optional calm Android widgets, and one combo search for your apps and the web. No internet permission. Free and open source.">
+  <meta name="description" content="Blauncher is a minimal, monochrome, gesture-driven Android launcher: a plain black or white screen, 0 to 6 borderless monochrome dock icons, folders of apps, optional calm Android widgets, and one combo search for your apps and the web. No internet permission. Free and open source.">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://bradflaugher.github.io/Blauncher/">
@@ -15,13 +15,13 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Blauncher">
   <meta property="og:title" content="Blauncher — a launcher that gets out of the way">
-  <meta property="og:description" content="A black screen, the date, and almost nothing else. A minimal, private Android launcher.">
+  <meta property="og:description" content="A plain screen, the date, and almost nothing else. A minimal, private Android launcher.">
   <meta property="og:url" content="https://bradflaugher.github.io/Blauncher/">
   <meta property="og:image" content="https://bradflaugher.github.io/Blauncher/img/og.png">
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="500">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=9aa88c1ec6">
+  <link rel="stylesheet" href="style.css?v=4d1ec93a1d">
 </head>
 <body>
   <svg class="sprite" width="0" height="0" aria-hidden="true">
@@ -59,7 +59,7 @@
       <div class="hero-text">
       <time class="today" id="today" aria-hidden="true"></time>
       <h1>Blauncher</h1>
-      <p class="lede">A minimal, dark-only, gesture-driven Android launcher that gets out of the way. A black screen with 0 to 6 borderless icon-only dock buttons, optional monochrome Android widgets, and one combo search for your apps and the web.</p>
+      <p class="lede">A minimal, monochrome, gesture-driven Android launcher that gets out of the way. A plain black screen (or white, for e-ink) with 0 to 6 borderless icon-only dock buttons, folders of apps one tap away, optional monochrome Android widgets, and one combo search for your apps and the web.</p>
       <div class="actions">
         <a class="play" href="https://play.google.com/store/apps/details?id=com.bradflaugher.blauncher"><img src="img/google-play-badge.png" width="564" height="168" alt="Get it on Google Play"></a>
         <a class="round" href="#private" aria-label="Privacy: what Blauncher never does" title="Private by construction">
@@ -82,12 +82,16 @@
             <figcaption><b>Home</b>Borderless icon dock and optional calm widgets.</figcaption>
           </figure></li>
           <li><figure>
-            <div class="phone"><img src="img/drawer.webp" width="540" height="960" loading="lazy" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count"></div>
-            <figcaption><b>Your apps</b>Combo search and categories, sorted on the device.</figcaption>
+            <div class="phone"><img src="img/folder.webp" width="540" height="960" loading="lazy" alt="An open dock folder: the Agents icon is lit and its folder, drawn in outline above the dock, lists ChatGPT, Claude, Gemini, Perplexity and Copilot by name"></div>
+            <figcaption><b>Folders</b>Tap an icon and a whole category pops up.</figcaption>
           </figure></li>
           <li><figure>
-            <div class="phone"><img src="img/tips.webp" width="540" height="960" loading="lazy" alt="First run: the home screen with the centered bold date and a tip card above the borderless icon dock reading Welcome, tip 1 of 3, Tap the search button for your apps"></div>
-            <figcaption><b>First run</b>One tip at a time, then gone.</figcaption>
+            <div class="phone"><img src="img/light.webp" width="540" height="960" loading="lazy" alt="The light theme: the home screen and the open Agents folder in black on white"></div>
+            <figcaption><b>Light</b>Black on white, made for e-ink.</figcaption>
+          </figure></li>
+          <li><figure>
+            <div class="phone"><img src="img/drawer.webp" width="540" height="960" loading="lazy" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count"></div>
+            <figcaption><b>Your apps</b>Combo search and categories, sorted on the device.</figcaption>
           </figure></li>
           <li><figure>
             <div class="phone"><img src="img/settings.webp" width="540" height="960" loading="lazy" alt="Settings: sticky Search settings bar, jump-to-section chips, Home dock with drag-and-drop and arrow reordering plus Icon spacing"></div>
@@ -104,10 +108,11 @@
         <p class="intro">This list works like the drawer: tap a category to see what is in it, and opening another closes the last.</p>
         <div class="drawer">
           <details name="drawer" open>
-            <summary><svg class="glyph" aria-hidden="true"><use href="#i-focus"/></svg>Home <span class="count">4</span></summary>
+            <summary><svg class="glyph" aria-hidden="true"><use href="#i-focus"/></svg>Home <span class="count">5</span></summary>
             <ul>
               <li><b>0 to 6 borderless icon buttons.</b> Along the bottom sit crisp monochrome icons with no borders and no text beneath them: pin Apps &amp; search, any app, pinned shortcuts, web links, or <code>ssh://</code> links — drag or tap arrows to reorder and pick Balanced, Spread, or Compact spacing.</li>
               <li><b>340+ open-source monochrome icons &amp; custom SVG import.</b> Powered by Lucide, Simple Icons and LobeHub Icons (ChatGPT, Gemini, Claude, Antigravity, Herdr, Grok, Codex, Cursor, Ollama, 100+ popular app brands and daily line art), plus your own imported SVG files and Android 15 auto-monochrome icons.</li>
+              <li><b>Folders in the dock.</b> Make a button a folder for a category, like Agents: tap it and its apps pop up as a list of names, most used first. Tap again to close it. Have up to six.</li>
               <li><b>Optional standard Android widgets.</b> Keep the middle blank, or host up to 3 borderless standard Android widgets with optional monochrome styling, plus a toggle for Blauncher's built-in centered, bold Date widget.</li>
               <li><b>Swipe</b> up, left or right for three apps (or Apps &amp; search) of your choice, and down for notifications.</li>
             </ul>
@@ -158,6 +163,7 @@
           <li class="big"><span class="g">Long-press empty space</span><span class="what">Settings, the one to remember</span></li>
           <li><span class="g">Tap the date</span><span class="what">Your calendar (built-in Date widget)</span></li>
           <li><span class="g">Tap a dock icon</span><span class="what">Apps, shortcuts, web or ssh:// links (hold to edit)</span></li>
+          <li><span class="g">Tap a dock folder</span><span class="what">Its apps, by name (tap again to close)</span></li>
           <li><span class="g">Swipe down</span><span class="what">Notifications, or search</span></li>
           <li><span class="g">Swipe up</span><span class="what">An app you choose, or Apps &amp; search</span></li>
           <li><span class="g">Swipe left</span><span class="what">An app you choose, or Apps &amp; search</span></li>

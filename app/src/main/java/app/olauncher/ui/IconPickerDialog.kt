@@ -20,6 +20,7 @@ import app.olauncher.R
 import app.olauncher.data.DockIconSource
 import app.olauncher.data.GlyphGroup
 import app.olauncher.data.HomeShortcut
+import app.olauncher.data.Prefs
 import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.ShortcutKind
 import app.olauncher.helper.CustomSvgIcons
@@ -98,6 +99,20 @@ object IconPickerDialog {
                 selected = current.iconSource == DockIconSource.APP_ICON_COLOR,
             ) {
                 onSelected(current.glyph, DockIconSource.APP_ICON_COLOR, "")
+                dialog.dismiss()
+            })
+        }
+
+        // A folder can go back to the glyph its category has in the drawer.
+        current.folder?.let { folder ->
+            appChoices.isVisible = true
+            appChoices.addView(buildAppIconChoice(
+                context = context,
+                shortcut = current.copy(iconSource = DockIconSource.CATEGORY),
+                label = context.getString(R.string.dock_icon_category, Prefs(context).categoryName(folder.category)),
+                selected = current.iconSource == DockIconSource.CATEGORY,
+            ) {
+                onSelected(current.glyph, DockIconSource.CATEGORY, "")
                 dialog.dismiss()
             })
         }

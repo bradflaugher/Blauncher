@@ -481,7 +481,7 @@ class HomeSearchTest {
         val collapsedHeader = rowView(activity, pos) as android.widget.TextView
         val collapsedTint = androidx.core.widget.TextViewCompat.getCompoundDrawableTintList(collapsedHeader)
         assertEquals(collapsedHeader.textColors.defaultColor, collapsedTint?.defaultColor)
-        assertEquals(Typefaces.LIGHT, collapsedHeader.typeface)
+        assertEquals(Typefaces.name(activity), collapsedHeader.typeface)
 
         // Clicking opens the category and bolds its title while keeping full icon brightness.
         collapsedHeader.performClick()

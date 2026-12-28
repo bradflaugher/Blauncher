@@ -1,1 +1,1 @@
-Minimalist gesture launcher: icon dock, monochrome widgets, and combo search.
+Minimalist launcher: icon dock with app folders, calm widgets, combo search.

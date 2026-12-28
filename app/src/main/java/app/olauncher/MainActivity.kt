@@ -17,13 +17,13 @@ import android.provider.Settings
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.HomeWidgetHost
+import app.olauncher.helper.applyAppTheme
 import app.olauncher.helper.hasBeenHours
 import app.olauncher.helper.isDefaultLauncher
 import app.olauncher.helper.isProfileAvailable
@@ -73,7 +73,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
         applyDebugExtras(intent)
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+        applyAppTheme(prefs.theme)
+        if (prefs.showWallpaper) setTheme(R.style.AppTheme_Wallpaper)
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -231,11 +232,6 @@ class MainActivity : AppCompatActivity() {
                 viewModel.refreshHome()
             }
         }
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
     }
 
     private fun applyDebugExtras(intent: Intent?) {

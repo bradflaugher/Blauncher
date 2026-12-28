@@ -11,8 +11,8 @@
   <a href="https://github.com/bradflaugher/Blauncher/releases/tag/latest">Latest APK</a>
 </p>
 
-A minimal, dark-only, gesture-driven Android launcher that gets out of the way.
-The home screen is a black screen with an optional built-in Date widget
+A minimal, monochrome, gesture-driven Android launcher that gets out of the way.
+The home screen is a plain black screen (or white, for e-ink) with an optional built-in Date widget
 (centered and bold) up top, optional borderless standard Android widgets in the
 open middle, and 0 to 6 monochrome icon-only buttons along the bottom (no text
 or borders — defaulting to **Apps & search** and your password manager).
@@ -30,17 +30,23 @@ for a rating).
 ## Screens
 
 <p align="center">
-  <img width="24%" src="docs/screenshots/tips.png" alt="First run: the home screen with the centered bold date, a tip card above the borderless icon dock reading Welcome, tip 1 of 3, Tap the search button for your apps">
-  <img width="24%" src="docs/screenshots/home.png" alt="Home screen: a borderless monochrome standard Android digital clock widget and five borderless monochrome icon-only dock buttons along the bottom with Search centered">
-  <img width="24%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count">
-  <img width="24%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
+  <img width="16%" src="docs/screenshots/tips.png" alt="First run: the home screen with the centered bold date, a tip card above the borderless icon dock reading Welcome, tip 1 of 3, Tap the search button for your apps">
+  <img width="16%" src="docs/screenshots/home.png" alt="Home screen: a borderless monochrome standard Android digital clock widget and five borderless monochrome icon-only dock buttons along the bottom with Search centered">
+  <img width="16%" src="docs/screenshots/folder.png" alt="An open dock folder: the Agents icon is lit and its folder, drawn in outline above the dock, lists ChatGPT, Claude, Gemini, Perplexity and Copilot by name">
+  <img width="16%" src="docs/screenshots/light.png" alt="The light theme: the same home screen and open Agents folder in black on white">
+  <img width="16%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count">
+  <img width="16%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
 </p>
 
-<p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
+<p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; Dock folder &nbsp;·&nbsp; Light &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
 
 ## What it does
 
-- **A calm, dark-only home screen with a 0–6 icon-only dock.** Along the bottom
+- **Dark, light, or your wallpaper.** Plain black by default, a black-on-white
+  light theme that suits e-ink screens, or follow the system. Prefer a picture?
+  Turn on **Wallpaper** and pick one in your phone's own wallpaper picker;
+  a soft veil keeps everything readable.
+- **A calm home screen with a 0–6 icon-only dock.** Along the bottom
   sit 0 to 6 crisp, borderless monochrome icon buttons with no text beneath them
   (choose **Icon spacing** between *Balanced*, *Spread*, and *Compact*, or clear
   all buttons for a pure gesture screen). Pin **Apps & search**, any installed
@@ -50,6 +56,12 @@ for a rating).
   and others). Drag or tap arrows in **Settings → Home dock** to reorder
   instantly, or long-press any dock button on Home to edit or slide it left
   and right in place.
+- **Folders in the dock.** Make any dock button a folder for a category, say
+  Agents: tap its icon and the apps pop up as a clean list of names, most used
+  first; tap again to close it. Have up to six, one per category, in any
+  position. You choose how many apps are listed; a big category ends in a
+  **+ 92 more** row that opens it in the drawer. Add one in **Settings → Home
+  dock**, or long-press a category in the drawer, where you can rename it too.
 - **340+ open-source monochrome icons + Custom SVG import.** Choose from
   340+ categorized, searchable monochrome icons powered by Lucide, Simple
   Icons, and LobeHub Icons — including AI & coding agents (ChatGPT, Gemini,
@@ -241,7 +253,7 @@ release notes) lives in `fastlane/metadata/android/en-US` in the layout
    `tools/screenshots/` (all safe to re-run on the same emulator):
    - `prepare-device.sh <serial> phone|seven|ten [landscape]` sizes the
      screen to 9:16 or 16:9, installs the debug APK, makes it the home app,
-     blacks out the wallpaper, sets dark mode and System UI demo mode, and
+     blacks out the wallpaper, sets System UI demo mode, and
      brings the first-run tips back (the debug build takes
      `--ez reset_tips true` and `--ez skip_tips true` on its launch intent,
      for screenshot and test runs).

@@ -11,4 +11,7 @@
     <attr name="primaryShadeColor" format="color" />
     <attr name="dialogShadeColor" format="color" />
     <attr name="primaryShadeDarkColor" format="color" />
+    <!-- Laid over the wallpaper on Home, and behind Settings and the app drawer. -->
+    <attr name="homeVeilColor" format="color" />
+    <attr name="panelColor" format="color" />
 </resources>
