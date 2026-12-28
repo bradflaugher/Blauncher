@@ -78,6 +78,17 @@ class HomeWidgetsTest {
         @Implementation
         override fun createView(context: Context, appWidgetId: Int, info: AppWidgetProviderInfo?): AppWidgetHostView =
             BlauncherWidgetHostView(context).apply { setAppWidget(appWidgetId, info) }
+
+        @Implementation
+        fun startAppWidgetConfigureActivityForResult(
+            activity: android.app.Activity,
+            appWidgetId: Int,
+            intentFlags: Int,
+            requestCode: Int,
+            options: Bundle?,
+        ) {
+            configured += appWidgetId to requestCode
+        }
     }
 
     /** Notes the sizes widgets are told; Robolectric's own keeps none for a widget bound by a test. */
@@ -107,6 +118,7 @@ class HomeWidgetsTest {
     fun setUp() {
         opened.clear()
         reportedHeights.clear()
+        configured.clear()
         Prefs(app).apply {
             firstOpen = false
             launcherRestartTimestamp = System.currentTimeMillis()
@@ -281,6 +293,51 @@ class HomeWidgetsTest {
     }
 
     @Test
+    fun holdingAConfigurableWidgetWithoutReconfigurableFlagStillOffersWidgetSettings() {
+        val activity = homeWithWidgets(
+            count = 1,
+            configure = ComponentName(WIDGET_PACKAGE, "$WIDGET_PACKAGE.Configure"),
+            widgetFeatures = 0,
+        )
+        hold(hostViews(activity).single())
+
+        choose(R.string.widget_reconfigure, activity)
+
+        assertEquals(listOf(1 to MainActivity.REQUEST_RECONFIGURE_WIDGET), configured)
+    }
+
+    @Test
+    fun holdingAReconfigurableWidgetOffersWidgetSettings() {
+        val activity = homeWithWidgets(
+            count = 1,
+            configure = ComponentName(WIDGET_PACKAGE, "$WIDGET_PACKAGE.Configure"),
+            widgetFeatures = AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE,
+        )
+        hold(hostViews(activity).single())
+
+        choose(R.string.widget_reconfigure, activity)
+
+        assertEquals(listOf(1 to MainActivity.REQUEST_RECONFIGURE_WIDGET), configured)
+    }
+
+    @Test
+    fun holdingAWidgetWithoutConfigurationOffersOpeningItsApp() {
+        val activity = homeWithWidgets(count = 1)
+        hold(hostViews(activity).single())
+
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val labels = (0 until dialog.listView.adapter.count).map { dialog.listView.adapter.getItem(it).toString() }
+        assertFalse(labels.contains(activity.getString(R.string.widget_reconfigure)))
+        val openLabel = labels.firstOrNull { it.startsWith("Open ") }
+        assertNotNull(openLabel)
+        val pos = labels.indexOf(openLabel)
+        dialog.listView.performItemClick(dialog.listView.getChildAt(pos), pos, dialog.listView.adapter.getItemId(pos))
+        settle()
+
+        assertEquals(listOf(WIDGET_PACKAGE), opened)
+    }
+
+    @Test
     fun configurationIsSkippedOnlyWhenOptionalAndReconfigurable() {
         val optional = AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL
         val reconfigurable = AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE
@@ -304,10 +361,15 @@ class HomeWidgetsTest {
         return homeWithWidgets(widgets, heightDp)
     }
 
-    private fun homeWithWidgets(count: Int, heightDp: Int = 184): MainActivity {
+    private fun homeWithWidgets(
+        count: Int,
+        heightDp: Int = 184,
+        configure: ComponentName? = null,
+        widgetFeatures: Int = 0,
+    ): MainActivity {
         val manager = shadowOf(AppWidgetManager.getInstance(app))
         val widgets = (1..count).map { id ->
-            manager.addBoundWidget(id, widgetInfo())
+            manager.addBoundWidget(id, widgetInfo(configure = configure, widgetFeatures = widgetFeatures))
             HomeWidget(appWidgetId = id, label = "Widget $id", heightDp = heightDp)
         }
         Prefs(app).homeWidgets = widgets
@@ -317,8 +379,13 @@ class HomeWidgetsTest {
         }
     }
 
-    private fun widgetInfo() = AppWidgetProviderInfo().apply {
+    private fun widgetInfo(
+        configure: ComponentName? = null,
+        widgetFeatures: Int = 0,
+    ) = AppWidgetProviderInfo().apply {
         provider = ComponentName(WIDGET_PACKAGE, "$WIDGET_PACKAGE.Provider")
+        this.configure = configure
+        this.widgetFeatures = widgetFeatures
         providerInfo = ActivityInfo().apply {
             packageName = WIDGET_PACKAGE
             name = "$WIDGET_PACKAGE.Provider"
@@ -422,5 +489,6 @@ class HomeWidgetsTest {
         const val WIDGET_PACKAGE = "com.example.widgets"
         val opened = mutableListOf<String>()
         val reportedHeights = mutableListOf<Int>()
+        val configured = mutableListOf<Pair<Int, Int>>()
     }
 }

@@ -252,7 +252,10 @@ object HomeWidgetHost {
         }
     }
 
-    /** Whether [info]'s own settings can be opened again after it was added. */
+    /** Whether [info] declares a configuration activity that can be opened for widget settings. */
+    fun hasConfiguration(info: AppWidgetProviderInfo): Boolean = info.configure != null
+
+    /** Whether [info]'s own settings explicitly advertise post-add reconfiguration support. */
     fun isReconfigurable(info: AppWidgetProviderInfo): Boolean =
         info.configure != null && info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
 
@@ -302,16 +305,20 @@ object HomeWidgetHost {
         }
     }
 
+    /** Human-readable owning app name for [info], or empty if unavailable. */
+    fun providerAppLabel(context: Context, info: AppWidgetProviderInfo): String = try {
+        val pm = context.packageManager
+        val appInfo = pm.getApplicationInfo(info.provider.packageName, 0)
+        pm.getApplicationLabel(appInfo)?.toString()?.trim().orEmpty()
+    } catch (_: Exception) {
+        ""
+    }
+
     /** Human-readable provider label ("Clock · Digital"). */
     fun providerDisplayLabel(context: Context, info: AppWidgetProviderInfo): String {
         val pm = context.packageManager
         val widgetLabel = info.loadLabel(pm)?.toString()?.trim().orEmpty()
-        val appLabel = try {
-            val appInfo = pm.getApplicationInfo(info.provider.packageName, 0)
-            pm.getApplicationLabel(appInfo)?.toString()?.trim().orEmpty()
-        } catch (_: Exception) {
-            ""
-        }
+        val appLabel = providerAppLabel(context, info)
         return when {
             appLabel.isNotBlank() && widgetLabel.isNotBlank() &&
                 !widgetLabel.startsWith(appLabel, ignoreCase = true) -> "$appLabel · $widgetLabel"
