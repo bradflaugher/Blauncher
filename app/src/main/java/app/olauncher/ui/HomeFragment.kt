@@ -663,6 +663,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             }
         })
         binding.searchInput.doAfterTextChanged { text ->
+            // A newer search takes the place of one [openCategory] set aside.
+            if (!text.isNullOrEmpty()) parkedDraft = ""
             val hasText = !text.isNullOrBlank()
             binding.searchClear.isVisible = hasText
             binding.searchSend.isVisible = hasText

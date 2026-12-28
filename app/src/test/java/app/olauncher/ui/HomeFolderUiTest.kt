@@ -145,6 +145,23 @@ class HomeFolderUiTest {
     }
 
     @Test
+    fun aNewerSearchReplacesTheOneAFolderSetAside() {
+        prefs.homeShortcuts = listOf(AGENTS)
+        val activity = homeWith(agents(5))
+        val search = activity.findViewById<EditText>(R.id.searchInput)
+        search.setText("weather tomorrow")
+        button(activity, 0).performClick()
+        settle()
+        folder(activity).getChildAt(0).performClick()
+        settle()
+        search.setText("trains")
+        search.text.clear()
+        activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+        assertEquals("", search.text.toString())
+    }
+
+    @Test
     @Config(qualifiers = "w360dp-h480dp-xhdpi")
     fun aSmallScreenListsWhatFits() {
         prefs.homeShortcuts = listOf(AGENTS.copy(folder = HomeFolder(AppCategory.AI_AGENTS, HomeFolder.MAX_APPS)))
