@@ -8,6 +8,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.HomeFolder
 import app.olauncher.data.HomeShortcut
@@ -96,10 +97,13 @@ class HomeFolderPopup(
         view.animate().alpha(1f).scaleX(1f).scaleY(1f)
             .setDuration(OPEN_MS).setInterpolator(DecelerateInterpolator(2f)).withEndAction(null)
         behind.forEach {
-            it.animate().alpha(BEHIND_ALPHA).setDuration(OPEN_MS)
+            it.animate().alpha(if (light) 1f else BEHIND_ALPHA).setDuration(OPEN_MS)
             it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
     }
+
+    /** Dimming reads as grey, washed-out text on white, so only the dark theme steps back. */
+    private val light = view.resources.getBoolean(R.bool.light_theme)
 
     fun close(animate: Boolean = true) {
         if (openId == null) return

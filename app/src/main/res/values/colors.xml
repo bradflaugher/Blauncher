@@ -4,8 +4,9 @@
 
     <!-- Light theme: black ink on white paper. Keep the names in step with values-night/colors.xml. -->
     <color name="ink">#000000</color>
-    <color name="inkTrans80">#CC000000</color>
-    <color name="inkTrans50">#80000000</color>
+    <color name="inkSoft">#D9000000</color>
+    <!-- Denser than the dark theme's, to stay as readable: 7:1 on white. -->
+    <color name="inkFaint">#A6000000</color>
     <color name="paper">#FFFFFF</color>
     <color name="paperTrans10">#1AFFFFFF</color>
     <color name="paperTrans25">#40FFFFFF</color>
@@ -13,4 +14,6 @@
     <color name="paperTrans80">#CCFFFFFF</color>
     <color name="paperTrans90">#E6FFFFFF</color>
     <bool name="light_theme">true</bool>
+    <!-- Thin strokes read as grey on white, above all on e-ink, so names are a weight heavier here. -->
+    <string name="name_font" translatable="false">sans-serif</string>
 </resources>

@@ -167,7 +167,7 @@ class HomeFolderView @JvmOverloads constructor(
         setTextAppearance(R.style.TextDefault)
         textSize = sizeSp
         setTextColor(primary)
-        typeface = Typefaces.LIGHT
+        typeface = Typefaces.name(context)
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END

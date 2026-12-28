@@ -991,11 +991,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     /** While a folder is open its button stands out, and tells TalkBack a tap closes it again. */
     private fun markFolderButtons() {
         val openId = folderPopup?.openId
+        val light = resources.getBoolean(R.bool.light_theme)
         val shortcuts = prefs.homeShortcuts.associateBy { it.id }
         binding.homeDock.children.forEach { button ->
             val shortcut = shortcuts[button.tag] ?: return@forEach
             val base = if (shortcut.isBound) 1f else 0.5f
-            button.alpha = if (openId == null || openId == shortcut.id) base else base * FOLDER_OPEN_FADE
+            button.alpha = if (light || openId == null || openId == shortcut.id) base else base * FOLDER_OPEN_FADE
             if (shortcut.kind == ShortcutKind.FOLDER) ViewCompat.setStateDescription(
                 button, getString(if (openId == shortcut.id) R.string.expanded else R.string.collapsed),
             )

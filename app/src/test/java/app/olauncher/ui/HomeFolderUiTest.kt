@@ -78,6 +78,19 @@ class HomeFolderUiTest {
     }
 
     @Test
+    @Config(qualifiers = "+notnight")
+    fun nothingGreysOutBehindAFolderInTheLightTheme() {
+        prefs.homeShortcuts = listOf(AGENTS, HomeShortcut.appDrawer())
+        val activity = homeWith(agents(2))
+        button(activity, 0).performClick()
+        settle()
+        assertTrue(isOpen(activity))
+        assertEquals(1f, button(activity, 1).alpha)
+        assertEquals(1f, activity.findViewById<View>(R.id.date).alpha)
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
     fun anotherFolderTakesOverAndBackOrATapBesideItCloses() {
         prefs.homeShortcuts = listOf(AGENTS, HomeShortcut.folder(AppCategory.COMMUNICATION), HomeShortcut.appDrawer())
         val activity = homeWith(agents(2) + makeApp("Signal", AppCategory.COMMUNICATION))

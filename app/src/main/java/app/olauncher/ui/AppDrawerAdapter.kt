@@ -528,7 +528,7 @@ class AppDrawerAdapter(
                 setSpan(ForegroundColorSpan(faded), name.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(RelativeSizeSpan(COUNT_SIZE), name.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            typeface = Typefaces.forWeight(header.expanded)
+            typeface = Typefaces.forWeight(context, header.expanded)
             // 24dp native vector size, so 24 + 24 + 12dp puts the name where the app rows start.
             val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
             val glyph = AppCompatResources.getDrawable(context, header.group.iconRes)?.mutate()
@@ -565,7 +565,7 @@ class AppDrawerAdapter(
                 gravity = appLabelGravity
                 text = row.url?.let { context.getString(R.string.add_address_as_web_link, WebLink.shortAddress(it)) }
                     ?: context.getString(R.string.add_web_link)
-                typeface = Typefaces.LIGHT
+                typeface = Typefaces.name(context)
                 alpha = ACTION_ROW_ALPHA
                 val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
                 val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_add)?.mutate()
@@ -590,7 +590,7 @@ class AppDrawerAdapter(
                 gravity = appLabelGravity
                 text = row.url?.let { context.getString(R.string.add_address_as_ssh_link, WebLink.shortAddress(it)) }
                     ?: context.getString(R.string.add_ssh_link)
-                typeface = Typefaces.LIGHT
+                typeface = Typefaces.name(context)
                 alpha = ACTION_ROW_ALPHA
                 val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
                 val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_glyph_terminal)?.mutate()
@@ -614,7 +614,7 @@ class AppDrawerAdapter(
             with(binding.groupTitle) {
                 gravity = appLabelGravity
                 text = context.getString(label)
-                typeface = Typefaces.LIGHT
+                typeface = Typefaces.name(context)
                 alpha = ACTION_ROW_ALPHA
                 val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
                 val glyph = AppCompatResources.getDrawable(context, icon)?.mutate()
@@ -650,7 +650,7 @@ class AppDrawerAdapter(
                 } else {
                     label
                 }
-                typeface = Typefaces.LIGHT
+                typeface = Typefaces.name(context)
                 alpha = ACTION_ROW_ALPHA
                 val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
                 val iconRes = if (row.showing) R.drawable.ic_visibility_off else R.drawable.ic_visibility
@@ -728,7 +728,7 @@ class AppDrawerAdapter(
                 if (appModel.isNew) append(" ✦")
             }
             appTitle.gravity = appLabelGravity
-            appTitle.typeface = Typefaces.LIGHT
+            appTitle.typeface = Typefaces.name(appTitle.context)
             val basePadding = (24 * appTitle.resources.displayMetrics.density).toInt()
             val markerPadding = (60 * appTitle.resources.displayMetrics.density).toInt()
             appTitle.setPaddingRelative(

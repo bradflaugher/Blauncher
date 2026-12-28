@@ -24,11 +24,13 @@
         <item name="colorPrimary">@color/ink</item>
         <item name="colorAccent">@color/ink</item>
 
+        <item name="android:textColorSecondary">@color/inkSoft</item>
+
         <item name="primaryColor">@color/ink</item>
         <item name="primaryInverseColor">@color/paper</item>
         <item name="primaryTextShadowColor">@color/paperTrans50</item>
-        <item name="primaryColorTrans50">@color/inkTrans50</item>
-        <item name="primaryColorTrans80">@color/inkTrans80</item>
+        <item name="primaryColorTrans50">@color/inkFaint</item>
+        <item name="primaryColorTrans80">@color/inkSoft</item>
         <item name="primaryColorInverseTrans50">@color/paperTrans50</item>
         <item name="primaryColorInverseTrans80">@color/paperTrans80</item>
         <item name="primaryColorInverseTrans90">@color/paperTrans90</item>
@@ -68,7 +70,7 @@
         <item name="android:textColor">?attr/primaryColor</item>
         <item name="android:editTextColor">?attr/primaryColor</item>
         <item name="android:textColorHint">?attr/primaryColorTrans80</item>
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">@string/name_font</item>
         <item name="android:inputType">textCapSentences|textNoSuggestions</item>
     </style>
 
@@ -82,12 +84,12 @@
     </style>
 
     <style name="TextLarge" parent="TextDefault">
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">@string/name_font</item>
         <item name="android:textSize">@dimen/text_large</item>
     </style>
 
     <style name="TextSearchInput" parent="TextDefault">
-        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">@string/name_font</item>
         <item name="android:textSize">18sp</item>
         <item name="android:textColor">?attr/primaryColor</item>
         <item name="android:textColorHint">?attr/primaryColorTrans80</item>

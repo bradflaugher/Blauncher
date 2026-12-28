@@ -349,7 +349,8 @@ Web & SSH links · Display · About**) to jump straight there.
   with your apps; see [Web & SSH links](#web--ssh-links).
 - **Display** — how the launcher looks:
   - **Theme**: *Dark* (the default: white on black), *Light* (black on white,
-    made for e-ink screens) or *Follow system*.
+    made for e-ink screens, with names in a heavier weight and nothing dimmed behind
+    an open folder) or *Follow system*.
   - **Background**: *Plain* (the default: solid black, or white in the light
     theme) or *Wallpaper*, which shows your phone's wallpaper behind a soft
     veil of the theme's color so icons and text stay readable on any picture.
