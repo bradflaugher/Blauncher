@@ -915,7 +915,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun populateWidgets() = with(binding.widgetSettings) {
         val context = requireContext()
-        val widgets = prefs.homeWidgets
+        val widgets = HomeWidgetHost.pruneRemovedWidgets(context, prefs)
         widgetList.removeAllViews()
         widgetsEmptyState.isVisible = widgets.isEmpty()
         addWidget.isVisible = widgets.size < HomeWidget.MAX_COUNT

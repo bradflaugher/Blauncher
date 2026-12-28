@@ -8,11 +8,17 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.os.Bundle
 import android.os.DeadObjectException
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import android.os.UserHandle
 import android.os.UserManager
 import android.util.SizeF
 import android.view.MotionEvent
@@ -20,6 +26,9 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import app.olauncher.data.HomeWidget
+import app.olauncher.data.Prefs
+import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.math.abs
 
 /**
@@ -169,6 +178,17 @@ class BlauncherWidgetHostView(context: Context) : AppWidgetHostView(context) {
         super.onDetachedFromWindow()
     }
 
+    override fun getErrorView(): View {
+        val id = appWidgetId
+        if (id != AppWidgetManager.INVALID_APPWIDGET_ID &&
+            (appWidgetInfo == null || !HomeWidgetHost.isWidgetAvailable(context, id))
+        ) {
+            post { HomeWidgetHost.handleWidgetRemoved(context, id) }
+            return View(context)
+        }
+        return super.getErrorView()
+    }
+
     fun applyMonochrome(enabled: Boolean) {
         if (enabled) {
             val paint = Paint().apply {
@@ -205,6 +225,25 @@ object HomeWidgetHost {
     @Volatile
     private var hostContext: Context? = null
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val changeListeners = CopyOnWriteArraySet<() -> Unit>()
+
+    fun addWidgetsChangedListener(listener: () -> Unit) {
+        changeListeners += listener
+    }
+
+    fun removeWidgetsChangedListener(listener: () -> Unit) {
+        changeListeners -= listener
+    }
+
+    private fun notifyWidgetsChanged() {
+        val dispatch = Runnable {
+            changeListeners.forEach { it() }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) dispatch.run()
+        else mainHandler.post(dispatch)
+    }
+
     fun get(context: Context): AppWidgetHost {
         val appContext = context.applicationContext
         val current = host
@@ -220,6 +259,27 @@ object HomeWidgetHost {
                         appWidgetId: Int,
                         appWidget: AppWidgetProviderInfo?,
                     ): AppWidgetHostView = BlauncherWidgetHostView(context)
+
+                    override fun onAppWidgetRemoved(appWidgetId: Int) {
+                        super.onAppWidgetRemoved(appWidgetId)
+                        handleWidgetRemoved(appContext, appWidgetId)
+                    }
+
+                    override fun onProviderChanged(appWidgetId: Int, appWidget: AppWidgetProviderInfo?) {
+                        if (appWidget == null) {
+                            handleWidgetRemoved(appContext, appWidgetId)
+                            return
+                        }
+                        super.onProviderChanged(appWidgetId, appWidget)
+                    }
+
+                    override fun onProvidersChanged() {
+                        super.onProvidersChanged()
+                        val prefs = Prefs(appContext)
+                        val beforeSize = prefs.homeWidgets.size
+                        val after = pruneRemovedWidgets(appContext, prefs)
+                        if (after.size != beforeSize) notifyWidgetsChanged()
+                    }
                 }.also {
                     hostContext = appContext
                     host = it
@@ -245,11 +305,135 @@ object HomeWidgetHost {
     }
 
     fun deleteWidgetId(context: Context, appWidgetId: Int) {
-        if (appWidgetId < 0) return
+        if (appWidgetId <= AppWidgetManager.INVALID_APPWIDGET_ID) return
         try {
             get(context).deleteAppWidgetId(appWidgetId)
         } catch (_: Exception) {
         }
+    }
+
+    /** Removes a widget whose app or provider disappeared and refreshes any listening UI. */
+    fun handleWidgetRemoved(context: Context, appWidgetId: Int) {
+        if (appWidgetId <= AppWidgetManager.INVALID_APPWIDGET_ID) return
+        val appContext = context.applicationContext
+        val prefs = Prefs(appContext)
+        val existed = prefs.homeWidgets.any { it.appWidgetId == appWidgetId }
+        if (existed) prefs.removeHomeWidget(appWidgetId)
+        deleteWidgetId(appContext, appWidgetId)
+        if (existed) notifyWidgetsChanged()
+    }
+
+    /**
+     * Removes any Home widgets belonging to [packageName] in [user] (plus any already unbound by
+     * Android), returning whether at least one widget was removed.
+     */
+    fun removeWidgetsForPackage(
+        context: Context,
+        packageName: String,
+        user: UserHandle,
+        prefs: Prefs = Prefs(context),
+    ): Boolean {
+        val appContext = context.applicationContext
+        val manager = AppWidgetManager.getInstance(appContext) ?: return false
+        val stored = prefs.homeWidgets
+        if (stored.isEmpty()) return false
+        val kept = mutableListOf<HomeWidget>()
+        val removedIds = mutableListOf<Int>()
+        stored.forEach { widget ->
+            val info = manager.getAppWidgetInfo(widget.appWidgetId)
+            val matchesRemoved = info != null &&
+                info.provider.packageName == packageName &&
+                info.profile == user
+            if (info == null || matchesRemoved || !isProviderAvailable(appContext, manager, info)) {
+                removedIds += widget.appWidgetId
+            } else {
+                kept += widget
+            }
+        }
+        if (removedIds.isEmpty()) return false
+        prefs.homeWidgets = kept
+        removedIds.forEach { deleteWidgetId(appContext, it) }
+        notifyWidgetsChanged()
+        return true
+    }
+
+    /** Drops stored widgets whose app or provider is no longer installed, returning those kept. */
+    fun pruneRemovedWidgets(context: Context, prefs: Prefs = Prefs(context)): List<HomeWidget> {
+        val appContext = context.applicationContext
+        val manager = AppWidgetManager.getInstance(appContext)
+        val stored = prefs.homeWidgets
+        if (manager == null || stored.isEmpty()) return stored
+        val kept = mutableListOf<HomeWidget>()
+        val removedIds = mutableListOf<Int>()
+        stored.forEach { widget ->
+            val info = manager.getAppWidgetInfo(widget.appWidgetId)
+            if (info != null && isProviderAvailable(appContext, manager, info)) {
+                kept += widget
+            } else {
+                removedIds += widget.appWidgetId
+            }
+        }
+        if (removedIds.isNotEmpty()) {
+            prefs.homeWidgets = kept
+            removedIds.forEach { deleteWidgetId(appContext, it) }
+        }
+        return kept
+    }
+
+    /**
+     * Whether [appWidgetId] is still bound to an installed widget provider. Returns true while
+     * the widget's profile is paused or locked so work-profile widgets survive quiet mode.
+     */
+    fun isWidgetAvailable(context: Context, appWidgetId: Int): Boolean {
+        if (appWidgetId <= AppWidgetManager.INVALID_APPWIDGET_ID) return false
+        val appContext = context.applicationContext
+        val manager = AppWidgetManager.getInstance(appContext) ?: return true
+        val info = manager.getAppWidgetInfo(appWidgetId) ?: return false
+        return isProviderAvailable(appContext, manager, info)
+    }
+
+    private fun isProviderAvailable(
+        context: Context,
+        manager: AppWidgetManager,
+        info: AppWidgetProviderInfo,
+    ): Boolean {
+        val profile = info.profile
+        if (!isProfileAvailable(context, profile.toString())) return true
+        val packageName = info.provider.packageName
+        if (isWidgetPackagePresent(context, packageName, profile)) return true
+        val installed = try {
+            manager.getInstalledProvidersForPackage(packageName, profile)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        return installed.any { it.provider == info.provider }
+    }
+
+    private fun isWidgetPackagePresent(
+        context: Context,
+        packageName: String,
+        profile: UserHandle,
+    ): Boolean {
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+        if (launcherApps != null) {
+            try {
+                if (launcherApps.getActivityList(packageName, profile).isNotEmpty()) return true
+            } catch (_: Exception) {
+            }
+            try {
+                if (launcherApps.getApplicationInfo(packageName, 0, profile).enabled) return true
+            } catch (_: PackageManager.NameNotFoundException) {
+            } catch (_: Exception) {
+            }
+        }
+        if (profile == Process.myUserHandle()) {
+            try {
+                if (context.packageManager.getApplicationInfo(packageName, 0).enabled) return true
+            } catch (_: PackageManager.NameNotFoundException) {
+            } catch (_: Exception) {
+            }
+        }
+        return false
     }
 
     /** Whether [info] declares a configuration activity that can be opened for widget settings. */

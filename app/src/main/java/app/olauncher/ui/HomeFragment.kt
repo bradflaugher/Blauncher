@@ -1009,21 +1009,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         finishWidgetResize()
         val context = requireContext()
         val manager = AppWidgetManager.getInstance(context)
-        val stored = prefs.homeWidgets
-        val valid = if (manager == null) {
-            stored
-        } else {
-            val kept = mutableListOf<HomeWidget>()
-            stored.forEach { widget ->
-                if (manager.getAppWidgetInfo(widget.appWidgetId) != null) {
-                    kept += widget
-                } else {
-                    HomeWidgetHost.deleteWidgetId(context, widget.appWidgetId)
-                }
-            }
-            if (kept.size != stored.size) prefs.homeWidgets = kept
-            kept
-        }
+        val valid = HomeWidgetHost.pruneRemovedWidgets(context, prefs)
 
         val container = binding.widgetContainer
         val monochrome = prefs.widgetsMonochrome
@@ -1032,7 +1018,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         if (signature == renderedWidgetSignature && container.isVisible == valid.isNotEmpty()) {
             return
         }
-        renderedWidgetSignature = signature
+        renderedWidgetSignature = ""
 
         val validIds = valid.mapTo(mutableSetOf()) { it.appWidgetId }
         widgetViews.keys.filter { it !in validIds }.forEach { widgetViews.remove(it) }
@@ -1040,25 +1026,28 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         container.removeAllViews()
         if (valid.isEmpty() || manager == null) {
             container.isVisible = false
+            if (valid.isEmpty()) renderedWidgetSignature = signature
             return
         }
-        container.isVisible = true
 
         val host = HomeWidgetHost.get(context)
         val density = resources.displayMetrics.density
         val spacingPx = (12 * density).toInt()
 
-        valid.forEachIndexed { index, widget ->
-            val info = manager.getAppWidgetInfo(widget.appWidgetId) ?: return@forEachIndexed
+        valid.forEach { widget ->
+            val info = manager.getAppWidgetInfo(widget.appWidgetId) ?: return@forEach
             val hostView = widgetViews.getOrPut(widget.appWidgetId) {
-                (host.createView(context.applicationContext, widget.appWidgetId, info) as BlauncherWidgetHostView).apply {
-                    setAppWidget(widget.appWidgetId, info)
-                }
+                val created = try {
+                    host.createView(context.applicationContext, widget.appWidgetId, info) as? BlauncherWidgetHostView
+                } catch (_: Exception) {
+                    null
+                } ?: return@forEach
+                created.apply { setAppWidget(widget.appWidgetId, info) }
             }
             (hostView.parent as? ViewGroup)?.removeView(hostView)
             val frame = WidgetFrame(context, hostView, widget.heightDp)
             hostView.applyMonochrome(monochrome)
-            hostView.setOnClickListener { openWidgetApp(info) }
+            hostView.setOnClickListener { openWidgetApp(widget.appWidgetId, info) }
             hostView.setOnLongClickListener {
                 showWidgetActions(widget, info, frame)
                 true
@@ -1077,17 +1066,24 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     (widget.heightDp * density).toInt(),
-                ).apply { if (index > 0) topMargin = spacingPx },
+                ).apply { if (container.childCount > 0) topMargin = spacingPx },
             )
         }
+        container.isVisible = container.childCount > 0
+        if (container.childCount == valid.size) renderedWidgetSignature = signature
     }
 
     /** The parts of a widget it has no action of its own for open its app. */
-    private fun openWidgetApp(info: AppWidgetProviderInfo) {
+    private fun openWidgetApp(appWidgetId: Int, info: AppWidgetProviderInfo) {
+        val context = requireContext()
+        if (!HomeWidgetHost.isWidgetAvailable(context, appWidgetId)) {
+            HomeWidgetHost.handleWidgetRemoved(context, appWidgetId)
+            return
+        }
         val packageName = info.provider.packageName
         val user = info.profile.toString()
         // Some system widgets belong to a package with nothing to open.
-        if (isProfileAvailable(requireContext(), user) && !isPackageInstalled(requireContext(), packageName, user)) return
+        if (isProfileAvailable(context, user) && !isPackageInstalled(context, packageName, user)) return
         launchApp(appName = "", packageName = packageName, activityClassName = null, userString = user)
     }
 
