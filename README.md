@@ -104,7 +104,10 @@ for a rating).
   and more), each with a small monochrome glyph and its app count.
   Tap one to list its apps; opening another closes it, so the list always
   fits above the keyboard. Long-press an app to change its categories,
-  including several at once. To keep distracting apps or web links out of your
+  including several at once, or tap **New category** right there (or in
+  **Settings → App drawer & search → Custom categories**) to create your own
+  categories with custom names, monochrome icons, bulk app assignment, pinning,
+  smart ordering, and Home dock folders. To keep distracting apps or web links out of your
   categories without disabling them or breaking deep links, open **Settings →
   App drawer & search → Hidden from browse** to tick items in bulk, or toggle
   **Hide from categories (search-only)** directly in an app's Group sheet or a

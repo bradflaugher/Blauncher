@@ -118,7 +118,7 @@ class AppDrawerAdapter(
             }
 
             override fun areContentsTheSame(oldItem: AppModel, newItem: AppModel): Boolean =
-                oldItem == newItem
+                oldItem == newItem && oldItem.category?.iconRes == newItem.category?.iconRes
         }
     }
 
@@ -445,7 +445,17 @@ class AppDrawerAdapter(
                     startsSection = row is AppModel.PrivateSpaceHeader,
                 )
             },
-            header = { h -> AppModel.GroupHeader(h.group, h.key, h.appCount, h.hasNewApp, h.expanded, name = categoryName(h.group)) },
+            header = { h ->
+                AppModel.GroupHeader(
+                    h.group,
+                    h.key,
+                    h.appCount,
+                    h.hasNewApp,
+                    h.expanded,
+                    name = categoryName(h.group),
+                    iconRes = h.group.iconRes,
+                )
+            },
         ).toMutableList().apply {
             // Drawer actions close the categories, above Private Space.
             val privateSpace = indexOfFirst { it is AppModel.PrivateSpaceHeader }
@@ -531,7 +541,7 @@ class AppDrawerAdapter(
             typeface = Typefaces.forWeight(context, header.expanded)
             // 24dp native vector size, so 24 + 24 + 12dp puts the name where the app rows start.
             val glyphSize = (DRAWER_GLYPH_DP * resources.displayMetrics.density).toInt()
-            val glyph = AppCompatResources.getDrawable(context, header.group.iconRes)?.mutate()
+            val glyph = AppCompatResources.getDrawable(context, header.iconRes)?.mutate()
             glyph?.setBounds(0, 0, glyphSize, glyphSize)
             setCompoundDrawablesRelative(glyph, null, null, null)
             TextViewCompat.setCompoundDrawableTintList(this, textColors)

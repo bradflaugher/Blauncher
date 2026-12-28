@@ -67,15 +67,31 @@ object WebLinkEditor {
                 initialLabel?.takeIf { it.isNotBlank() }?.let(sheet.webLinkName::setText)
             }
         }
-        AppCategory.entries.forEach { category ->
-            val row = ItemGroupChoiceBinding.inflate(inflater, sheet.webLinkGroups, true).root
-            row.text = prefs.categoryName(category)
-            row.isChecked = category in checked
-            row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
-            TextViewCompat.setCompoundDrawableTintList(row, row.textColors)
-            row.setOnCheckedChangeListener { _, isChecked ->
-                if (isChecked) checked.add(category) else checked.remove(category)
+        fun populateGroupRows() {
+            sheet.webLinkGroups.removeAllViews()
+            prefs.allCategories().forEach { category ->
+                val row = ItemGroupChoiceBinding.inflate(inflater, sheet.webLinkGroups, true).root
+                row.text = prefs.categoryName(category)
+                row.isChecked = category in checked
+                row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
+                TextViewCompat.setCompoundDrawableTintList(row, row.textColors)
+                row.setOnCheckedChangeListener { _, isChecked ->
+                    if (isChecked) checked.add(category) else checked.remove(category)
+                }
             }
+        }
+        populateGroupRows()
+        sheet.addCustomCategoryButton.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_add, 0, 0, 0)
+        TextViewCompat.setCompoundDrawableTintList(
+            sheet.addCustomCategoryButton,
+            sheet.addCustomCategoryButton.textColors,
+        )
+        sheet.addCustomCategoryButton.setOnClickListener {
+            CustomCategoryEditor.showEditor(context, prefs, onSaved = { created ->
+                checked.add(created.toAppCategory())
+                populateGroupRows()
+                sheet.root.smoothScrollTo(0, 0)
+            })
         }
         sheet.hideFromBrowseCheck.isChecked = draft?.hideFromBrowse ?: existing?.let {
             prefs.isHiddenFromBrowse(AppModel.Link.packageFor(it.id))
@@ -115,7 +131,7 @@ object WebLinkEditor {
             }
             val label = sheet.webLinkName.text.toString().trim()
             // In the order the groups are listed, not the order they were ticked.
-            val categories = AppCategory.entries.filter { it in checked }
+            val categories = prefs.allCategories().filter { it in checked }
             val link = existing?.copy(label = label, url = url, categories = categories)
                 ?: WebLink(label = label, url = url, categories = categories)
             prefs.saveWebLink(link)
@@ -133,7 +149,7 @@ object WebLinkEditor {
                 Draft(
                     url = sheet.webLinkUrl.text.toString(),
                     label = sheet.webLinkName.text.toString(),
-                    categories = AppCategory.entries.filter { it in checked },
+                    categories = prefs.allCategories().filter { it in checked },
                     hideFromBrowse = sheet.hideFromBrowseCheck.isChecked,
                     isSsh = sshMode,
                 )

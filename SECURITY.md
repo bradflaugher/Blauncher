@@ -72,7 +72,7 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
 - Home dock buttons (0 to 6 round icon-only shortcuts) and standard Android
   widget bindings (`AppWidgetHost` widget IDs and height presets) are stored
   in the same backup-excluded local preferences, as are each dock
-  folder's category and app order and any category names you choose. Dock **Web links** enforce
+  folder's category and app order, any custom categories you create, and any category names you choose. Dock **Web links** enforce
   the same `http`/`https`-only validation, and dock **SSH links** accept only
   `ssh://` URIs handed off via `ACTION_VIEW` to the user's installed SSH
   client (still rejecting `javascript:`, `file:`, or `intent:` URIs). Third-

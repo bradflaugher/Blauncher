@@ -66,7 +66,7 @@ class ShareWebLinkActivity : AppCompatActivity() {
                 label = state.getString(STATE_LABEL).orEmpty(),
                 categories = state.getStringArrayList(STATE_CATEGORIES)
                     .orEmpty()
-                    .mapNotNull { runCatching { AppCategory.valueOf(it) }.getOrNull() },
+                    .mapNotNull(prefs::resolveCategory),
                 hideFromBrowse = state.getBoolean(STATE_HIDDEN, false),
                 isSsh = state.getBoolean(STATE_IS_SSH, WebLink.isSshUrl(url)),
             )

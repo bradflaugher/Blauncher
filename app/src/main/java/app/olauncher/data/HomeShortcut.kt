@@ -210,7 +210,10 @@ data class HomeShortcut(
         }.toString()
 
         /** Parses what [toJson] wrote; unreadable entries are dropped safely. */
-        fun fromJson(json: String?): List<HomeShortcut>? {
+        fun fromJson(
+            json: String?,
+            resolveCategory: (String) -> AppCategory? = AppCategory::builtInOrNull,
+        ): List<HomeShortcut>? {
             if (json == null) return null
             val array = runCatching { JSONArray(json) }.getOrNull() ?: return null
             return (0 until array.length()).mapNotNull { idx ->
@@ -219,7 +222,9 @@ data class HomeShortcut(
                 val url = obj.optString("url")
                 if (kind == ShortcutKind.WEB_LINK && WebLink.normalizeUrl(url) == null) return@mapNotNull null
                 if (kind == ShortcutKind.SSH_LINK && normalizeSshUrl(url) == null) return@mapNotNull null
-                val folder = if (kind == ShortcutKind.FOLDER) HomeFolder.fromJson(obj.optJSONObject("folder")) else null
+                val folder = if (kind == ShortcutKind.FOLDER) {
+                    HomeFolder.fromJson(obj.optJSONObject("folder"), resolveCategory)
+                } else null
                 if (kind == ShortcutKind.FOLDER && folder == null) return@mapNotNull null
                 HomeShortcut(
                     id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },

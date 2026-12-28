@@ -40,6 +40,22 @@
             android:orientation="vertical"
             android:paddingBottom="4dp" />
 
+        <TextView
+            android:id="@+id/addCustomCategoryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:drawablePadding="16dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="?android:attr/listPreferredItemHeightSmall"
+            android:paddingHorizontal="?attr/dialogPreferredPadding"
+            android:text="@string/new_category"
+            android:textAppearance="?android:attr/textAppearanceListItem"
+            android:textColor="?android:attr/textColorAlertDialogListItem"
+            android:textStyle="bold" />
+
         <androidx.appcompat.widget.AppCompatCheckBox
             android:id="@+id/hideFromBrowseCheck"
             android:layout_width="match_parent"

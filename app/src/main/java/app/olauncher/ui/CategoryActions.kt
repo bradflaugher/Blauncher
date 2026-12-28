@@ -7,11 +7,12 @@ import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import app.olauncher.R
 import app.olauncher.data.AppCategory
+import app.olauncher.data.AppModel
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.Prefs
 import app.olauncher.helper.showToast
 
-/** A category's long-press menu in the drawer: in or out of the Home dock, on top of the drawer, its name. */
+/** A category's long-press menu in the drawer: in or out of the Home dock, on top of the drawer, its name or edit/delete. */
 object CategoryActions {
 
     /** [canPinToHome] is false for Private Space's categories, whose apps never show on Home. */
@@ -20,9 +21,11 @@ object CategoryActions {
         prefs: Prefs,
         category: AppCategory,
         canPinToHome: Boolean = true,
+        apps: () -> List<AppModel> = { emptyList() },
         onChanged: () -> Unit,
     ) {
         val name = prefs.categoryName(category)
+        val custom = if (category.isCustom) prefs.customCategory(category.name) else null
         val actions = buildList<Pair<Int, () -> Unit>> {
             val dock = prefs.homeShortcuts
             if (dock.any { it.folder?.category == category }) {
@@ -47,7 +50,23 @@ object CategoryActions {
                 prefs.pinnedCategories = if (onTop) pinned - category else pinned + category
                 onChanged()
             })
-            add(R.string.rename to { rename(context, prefs, category, onChanged) })
+            if (custom != null) {
+                add(R.string.edit_category to {
+                    CustomCategoryEditor.showEditor(
+                        context = context,
+                        prefs = prefs,
+                        existing = custom,
+                        apps = apps,
+                        onSaved = { onChanged() },
+                        onDeleted = onChanged,
+                    )
+                })
+                add(R.string.delete_category to {
+                    CustomCategoryEditor.confirmDelete(context, prefs, custom, onChanged)
+                })
+            } else {
+                add(R.string.rename to { rename(context, prefs, category, onChanged) })
+            }
         }
         AlertDialog.Builder(context)
             .setTitle(name)

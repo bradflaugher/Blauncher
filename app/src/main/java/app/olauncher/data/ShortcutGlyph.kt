@@ -391,7 +391,8 @@ enum class ShortcutGlyph(
     }
 
     companion object {
-        fun fromName(name: String?): ShortcutGlyph = entries.firstOrNull { it.name == name } ?: KEY
+        fun fromName(name: String?, fallback: ShortcutGlyph = KEY): ShortcutGlyph =
+            entries.firstOrNull { it.name == name } ?: fallback
 
         /** Best built-in glyph for an installed Android app, or null when nothing matches specifically. */
         fun suggestForPackage(packageName: String, label: String): ShortcutGlyph? {
