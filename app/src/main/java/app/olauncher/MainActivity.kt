@@ -6,8 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
 import android.provider.Settings
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +26,7 @@ import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.hasBeenHours
 import app.olauncher.helper.isDefaultLauncher
+import app.olauncher.helper.isProfileAvailable
 import app.olauncher.helper.isTablet
 import app.olauncher.helper.resetLauncherViaFakeActivity
 import app.olauncher.helper.showLauncherSelector
@@ -45,6 +51,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var isResumed = false
     private var profileReceiver: BroadcastReceiver? = null
+    private var launcherAppsCallback: LauncherApps.Callback? = null
+    private val widgetsChangedListener: () -> Unit = { viewModel.refreshHome() }
 
     private val launcherSelectorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -101,6 +109,7 @@ class MainActivity : AppCompatActivity() {
                 // Work-profile apps live in the main list, Private Space apps in their own; a
                 // profile turning on or off changes one of them, and Home's search reads both.
                 viewModel.getAppList()
+                viewModel.refreshHome()
             }
         }
         registerReceiver(
@@ -111,6 +120,63 @@ class MainActivity : AppCompatActivity() {
             },
             RECEIVER_NOT_EXPORTED,
         )
+
+        HomeWidgetHost.addWidgetsChangedListener(widgetsChangedListener)
+        val launcherApps = getSystemService(LauncherApps::class.java)
+        if (launcherApps != null) {
+            val callback = object : LauncherApps.Callback() {
+                override fun onPackageRemoved(packageName: String, user: UserHandle) {
+                    val removed = HomeWidgetHost.removeWidgetsForPackage(this@MainActivity, packageName, user)
+                    viewModel.getAppList()
+                    if (!removed) viewModel.refreshHome()
+                }
+
+                override fun onPackageAdded(packageName: String, user: UserHandle) {
+                    viewModel.getAppList()
+                    viewModel.refreshHome()
+                }
+
+                override fun onPackageChanged(packageName: String, user: UserHandle) {
+                    val disabled = isProfileAvailable(this@MainActivity, user.toString()) &&
+                        !runCatching { launcherApps.isPackageEnabled(packageName, user) }.getOrDefault(true)
+                    val removed = if (disabled) {
+                        HomeWidgetHost.removeWidgetsForPackage(this@MainActivity, packageName, user)
+                    } else {
+                        false
+                    }
+                    viewModel.getAppList()
+                    if (!removed) viewModel.refreshHome()
+                }
+
+                override fun onPackagesAvailable(
+                    packageNames: Array<out String>,
+                    user: UserHandle,
+                    replacing: Boolean,
+                ) {
+                    viewModel.getAppList()
+                    viewModel.refreshHome()
+                }
+
+                override fun onPackagesUnavailable(
+                    packageNames: Array<out String>,
+                    user: UserHandle,
+                    replacing: Boolean,
+                ) {
+                    viewModel.getAppList()
+                    viewModel.refreshHome()
+                }
+
+                override fun onShortcutsChanged(
+                    packageName: String,
+                    shortcuts: MutableList<ShortcutInfo>,
+                    user: UserHandle,
+                ) {
+                    viewModel.getAppList()
+                }
+            }
+            launcherAppsCallback = callback
+            launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        }
     }
 
     override fun onStart() {
@@ -223,6 +289,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        HomeWidgetHost.removeWidgetsChangedListener(widgetsChangedListener)
+        launcherAppsCallback?.let {
+            try {
+                getSystemService(LauncherApps::class.java)?.unregisterCallback(it)
+            } catch (_: Exception) {
+            }
+        }
+        launcherAppsCallback = null
         profileReceiver?.let {
             try {
                 unregisterReceiver(it)

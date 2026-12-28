@@ -38,15 +38,20 @@ class WidgetActions(
         if (index < 0) return
         val current = all[index]
         val info = AppWidgetManager.getInstance(activity)?.getAppWidgetInfo(widget.appWidgetId)
+        if (info == null || !HomeWidgetHost.isWidgetAvailable(activity, widget.appWidgetId)) {
+            HomeWidgetHost.handleWidgetRemoved(activity, widget.appWidgetId)
+            onChanged()
+            return
+        }
         val resize: () -> Unit = onResize ?: ({ showHeightPresets(current) })
         val actions = buildList<Pair<String, () -> Unit>> {
             add(activity.getString(R.string.widget_resize) to resize)
-            if (info != null && HomeWidgetHost.hasConfiguration(info)) {
+            if (HomeWidgetHost.hasConfiguration(info)) {
                 add(activity.getString(R.string.widget_reconfigure) to { reconfigure(widget) })
             }
             if (index > 0) add(activity.getString(R.string.widget_move_up) to { moveWidget(widget, -1) })
             if (index < all.lastIndex) add(activity.getString(R.string.widget_move_down) to { moveWidget(widget, 1) })
-            if (info != null && !HomeWidgetHost.hasConfiguration(info) && canOpenWidgetApp(info)) {
+            if (!HomeWidgetHost.hasConfiguration(info) && canOpenWidgetApp(info)) {
                 val appLabel = HomeWidgetHost.providerAppLabel(activity, info)
                     .ifBlank { widget.label.ifBlank { activity.getString(R.string.app) } }
                 add(activity.getString(R.string.open_app_named, appLabel) to { openWidgetApp(info) })
@@ -91,7 +96,12 @@ class WidgetActions(
         )
         if (!opened) {
             viewModel.isWidgetBinding = false
-            activity.showToast(R.string.widget_settings_unavailable)
+            if (!HomeWidgetHost.isWidgetAvailable(activity, widget.appWidgetId)) {
+                HomeWidgetHost.handleWidgetRemoved(activity, widget.appWidgetId)
+                onChanged()
+            } else {
+                activity.showToast(R.string.widget_settings_unavailable)
+            }
         }
     }
 

@@ -26,7 +26,9 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.navigation.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
@@ -89,6 +91,11 @@ class HomeWidgetsTest {
         ) {
             configured += appWidgetId to requestCode
         }
+
+        @Implementation
+        fun deleteAppWidgetId(appWidgetId: Int) {
+            deletedWidgetIds += appWidgetId
+        }
     }
 
     /** Notes the sizes widgets are told; Robolectric's own keeps none for a widget bound by a test. */
@@ -97,6 +104,12 @@ class HomeWidgetsTest {
         @Implementation
         override fun updateAppWidgetOptions(appWidgetId: Int, options: Bundle) {
             reportedHeights += options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        }
+
+        @Implementation
+        override fun getAppWidgetInfo(appWidgetId: Int): AppWidgetProviderInfo? {
+            if (appWidgetId in unboundWidgetIds) return null
+            return super.getAppWidgetInfo(appWidgetId)
         }
     }
 
@@ -119,12 +132,14 @@ class HomeWidgetsTest {
         opened.clear()
         reportedHeights.clear()
         configured.clear()
+        deletedWidgetIds.clear()
+        unboundWidgetIds.clear()
         Prefs(app).apply {
             firstOpen = false
             launcherRestartTimestamp = System.currentTimeMillis()
             learnAllTips()
         }
-        installWidgetApp()
+        installWidgetApp(WIDGET_PACKAGE)
     }
 
     @Test
@@ -352,6 +367,122 @@ class HomeWidgetsTest {
         assertFalse(HomeWidgetHost.needsConfiguration(AppWidgetProviderInfo()))
     }
 
+    @Test
+    fun uninstallingAnAppRemovesItsHomeWidgetAndKeepsOtherWidgets() {
+        installWidgetApp(OTHER_WIDGET_PACKAGE)
+        val manager = shadowOf(AppWidgetManager.getInstance(app))
+        manager.addBoundWidget(1, widgetInfo(packageName = WIDGET_PACKAGE))
+        manager.addBoundWidget(2, widgetInfo(packageName = OTHER_WIDGET_PACKAGE))
+        Prefs(app).homeWidgets = listOf(
+            HomeWidget(appWidgetId = 1, label = "Deleted app widget"),
+            HomeWidget(appWidgetId = 2, label = "Kept app widget"),
+        )
+        val activity = activityRule.buildMainActivity()
+        settle()
+        assertEquals(2, hostViews(activity).size)
+
+        // Package removal often reaches LauncherApps before AppWidgetManager unbinds the widget.
+        Shadow.extract<ShadowLauncherApps>(app.getSystemService(LauncherApps::class.java))
+            .notifyPackageRemoved(WIDGET_PACKAGE)
+        settle()
+
+        assertEquals(listOf(2), hostViews(activity).map { it.appWidgetId })
+        assertEquals(listOf(2), Prefs(app).homeWidgets.map { it.appWidgetId })
+        assertTrue(1 in deletedWidgetIds)
+        assertNull(ShadowDialog.getLatestDialog())
+    }
+
+    @Test
+    fun uninstallingTheOnlyWidgetsAppHidesTheWidgetContainer() {
+        val activity = homeWithWidgets(1)
+        val container = activity.findViewById<ViewGroup>(R.id.widgetContainer)
+        assertTrue(container.isVisible)
+
+        Shadow.extract<ShadowLauncherApps>(app.getSystemService(LauncherApps::class.java))
+            .notifyPackageRemoved(WIDGET_PACKAGE)
+        settle()
+
+        assertTrue(hostViews(activity).isEmpty())
+        assertFalse(container.isVisible)
+        assertTrue(Prefs(app).homeWidgets.isEmpty())
+        assertTrue(1 in deletedWidgetIds)
+    }
+
+    @Test
+    fun hostOnAppWidgetRemovedRemovesWidgetFromHomeAndPrefs() {
+        val activity = homeWithWidgets(1)
+        val container = activity.findViewById<ViewGroup>(R.id.widgetContainer)
+        assertTrue(container.isVisible)
+
+        HomeWidgetHost.get(app).onAppWidgetRemoved(1)
+        settle()
+
+        assertTrue(hostViews(activity).isEmpty())
+        assertFalse(container.isVisible)
+        assertTrue(Prefs(app).homeWidgets.isEmpty())
+    }
+
+    @Test
+    fun missingWidgetFallsBackToCleanRemovalInsteadOfErrorView() {
+        val activity = homeWithWidgets(1)
+        val hostView = hostViews(activity).single()
+
+        unboundWidgetIds += 1
+        val errorView = ReflectionHelpers.callInstanceMethod<View>(hostView, "getErrorView")
+        settle()
+
+        assertFalse(errorView is TextView)
+        assertTrue(hostViews(activity).isEmpty())
+        assertTrue(Prefs(app).homeWidgets.isEmpty())
+        assertFalse(activity.findViewById<ViewGroup>(R.id.widgetContainer).isVisible)
+    }
+
+    @Test
+    fun nullProviderChangeRemovesWidgetInsteadOfShowingError() {
+        val activity = homeWithWidgets(1)
+
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            HomeWidgetHost.get(app),
+            "onProviderChanged",
+            ClassParameter(Int::class.javaPrimitiveType, 1),
+            ClassParameter(AppWidgetProviderInfo::class.java, null),
+        )
+        settle()
+
+        assertTrue(hostViews(activity).isEmpty())
+        assertTrue(Prefs(app).homeWidgets.isEmpty())
+        assertFalse(activity.findViewById<ViewGroup>(R.id.widgetContainer).isVisible)
+    }
+
+    @Test
+    fun installedWidgetErrorViewDoesNotRemoveWidget() {
+        val activity = homeWithWidgets(1)
+        val hostView = hostViews(activity).single()
+
+        val errorView = ReflectionHelpers.callInstanceMethod<View>(hostView, "getErrorView")
+        settle()
+
+        assertTrue(errorView is TextView)
+        assertEquals(listOf(1), hostViews(activity).map { it.appWidgetId })
+        assertEquals(listOf(1), Prefs(app).homeWidgets.map { it.appWidgetId })
+    }
+
+    @Test
+    fun settingsPrunesWidgetsWhoseAppWasUninstalled() {
+        val activity = homeWithWidgets(1)
+        activity.findNavController(R.id.nav_host_fragment)
+            .navigate(R.id.action_mainFragment_to_settingsFragment)
+        settle()
+
+        unboundWidgetIds += 1
+        HomeWidgetHost.get(app).onAppWidgetRemoved(1)
+        settle()
+
+        assertTrue(Prefs(app).homeWidgets.isEmpty())
+        assertTrue(activity.findViewById<View>(R.id.widgetsEmptyState).isVisible)
+        assertEquals(0, activity.findViewById<ViewGroup>(R.id.widgetList).childCount)
+    }
+
     private fun swipeUpHome(widgets: Int, heightDp: Int = 184): MainActivity {
         Prefs(app).apply {
             appNameSwipeUp = "Widget app"
@@ -380,16 +511,17 @@ class HomeWidgetsTest {
     }
 
     private fun widgetInfo(
+        packageName: String = WIDGET_PACKAGE,
         configure: ComponentName? = null,
         widgetFeatures: Int = 0,
     ) = AppWidgetProviderInfo().apply {
-        provider = ComponentName(WIDGET_PACKAGE, "$WIDGET_PACKAGE.Provider")
+        provider = ComponentName(packageName, "$packageName.Provider")
         this.configure = configure
         this.widgetFeatures = widgetFeatures
         providerInfo = ActivityInfo().apply {
-            packageName = WIDGET_PACKAGE
-            name = "$WIDGET_PACKAGE.Provider"
-            applicationInfo = widgetApplication()
+            this.packageName = packageName
+            name = "$packageName.Provider"
+            applicationInfo = widgetApplication(packageName)
         }
     }
 
@@ -397,16 +529,16 @@ class HomeWidgetsTest {
         get() = ReflectionHelpers.getField(this, "providerInfo")
         set(value) = ReflectionHelpers.setField(this, "providerInfo", value)
 
-    private fun widgetApplication() = ApplicationInfo().apply {
-        packageName = WIDGET_PACKAGE
+    private fun widgetApplication(packageName: String = WIDGET_PACKAGE) = ApplicationInfo().apply {
+        this.packageName = packageName
         uid = Process.myUid()
     }
 
-    private fun installWidgetApp() {
+    private fun installWidgetApp(packageName: String = WIDGET_PACKAGE) {
         val activityInfo = ActivityInfo().apply {
-            packageName = WIDGET_PACKAGE
-            name = "$WIDGET_PACKAGE.Main"
-            applicationInfo = widgetApplication()
+            this.packageName = packageName
+            name = "$packageName.Main"
+            applicationInfo = widgetApplication(packageName)
         }
         // Hidden classes with a constructor that changes between Android versions: fill in what
         // matters by type.
@@ -487,8 +619,11 @@ class HomeWidgetsTest {
 
     private companion object {
         const val WIDGET_PACKAGE = "com.example.widgets"
+        const val OTHER_WIDGET_PACKAGE = "com.example.otherwidgets"
         val opened = mutableListOf<String>()
         val reportedHeights = mutableListOf<Int>()
         val configured = mutableListOf<Pair<Int, Int>>()
+        val deletedWidgetIds = mutableListOf<Int>()
+        val unboundWidgetIds = mutableSetOf<Int>()
     }
 }
