@@ -5,11 +5,11 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.Prefs
 import app.olauncher.data.WebLink
+import app.olauncher.helper.applyAppTheme
 import app.olauncher.helper.showToast
 
 /**
@@ -38,7 +38,7 @@ class ShareWebLinkActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = Prefs(this)
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+        applyAppTheme(prefs.theme)
         super.onCreate(savedInstanceState)
 
         val sharedIntent = intent

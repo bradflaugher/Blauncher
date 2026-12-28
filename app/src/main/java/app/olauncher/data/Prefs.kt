@@ -21,6 +21,8 @@ class Prefs(context: Context) {
     private val SWIPE_LEFT_ENABLED = "SWIPE_LEFT_ENABLED"
     private val SWIPE_RIGHT_ENABLED = "SWIPE_RIGHT_ENABLED"
     private val SWIPE_DOWN_ACTION = "SWIPE_DOWN_ACTION"
+    private val THEME = "THEME"
+    private val SHOW_WALLPAPER = "SHOW_WALLPAPER"
     private val TEXT_SIZE_SCALE = "TEXT_SIZE_SCALE"
     private val HIDE_SET_DEFAULT_LAUNCHER = "HIDE_SET_DEFAULT_LAUNCHER"
     private val LAUNCHER_RESTART_TIMESTAMP = "LAUNCHER_RECREATE_TIMESTAMP"
@@ -117,7 +119,7 @@ class Prefs(context: Context) {
             "AUTO_SHOW_KEYBOARD",
             // Emphasis went once the drawer opened on closed categories.
             "EMPHASIZED_APPS",
-            // Replaced by borderless dark-only defaults with centered bold date.
+            // Replaced by borderless defaults with centered bold date.
             "DOCK_ICON_STYLE",
             "DOCK_ICON_BORDERS",
             "WIDGETS_FRAMED",
@@ -289,6 +291,15 @@ class Prefs(context: Context) {
     var swipeRightEnabled: Boolean
         get() = prefs.getBoolean(SWIPE_RIGHT_ENABLED, true)
         set(value) = prefs.edit { putBoolean(SWIPE_RIGHT_ENABLED, value).apply() }
+
+    var theme: AppTheme
+        get() = AppTheme.fromName(prefs.getString(THEME, null))
+        set(value) = prefs.edit { putString(THEME, value.name) }
+
+    /** Shows the system wallpaper behind Home instead of the theme's plain black or white. */
+    var showWallpaper: Boolean
+        get() = prefs.getBoolean(SHOW_WALLPAPER, false)
+        set(value) = prefs.edit { putBoolean(SHOW_WALLPAPER, value) }
 
     var textSizeScale: Float
         get() = prefs.getFloat(TEXT_SIZE_SCALE, 1.0f)

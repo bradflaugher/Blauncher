@@ -56,7 +56,8 @@ Never regress these without an explicit request from the maintainer:
   device-to-device transfer, so nothing (including learned weights) leaves
   the device. (An empty rules section would mean "back up everything".)
 - **No accounts, sync, analytics, accessibility service, or
-  launcher-managed wallpaper.**
+  launcher-managed wallpaper.** Showing the system wallpaper is opt-in, and
+  choosing one is left to the system picker.
 - CI actions stay pinned to commit SHAs; CodeQL scans Kotlin and workflows.
 
 ## Build and test

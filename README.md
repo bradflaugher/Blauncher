@@ -11,8 +11,8 @@
   <a href="https://github.com/bradflaugher/Blauncher/releases/tag/latest">Latest APK</a>
 </p>
 
-A minimal, dark-only, gesture-driven Android launcher that gets out of the way.
-The home screen is a black screen with an optional built-in Date widget
+A minimal, monochrome, gesture-driven Android launcher that gets out of the way.
+The home screen is a plain black screen (or white, for e-ink) with an optional built-in Date widget
 (centered and bold) up top, optional borderless standard Android widgets in the
 open middle, and 0 to 6 monochrome icon-only buttons along the bottom (no text
 or borders — defaulting to **Apps & search** and your password manager).
@@ -41,7 +41,11 @@ for a rating).
 
 ## What it does
 
-- **A calm, dark-only home screen with a 0–6 icon-only dock.** Along the bottom
+- **Dark, light, or your wallpaper.** Plain black by default, a black-on-white
+  light theme that suits e-ink screens, or follow the system. Prefer a picture?
+  Turn on **Wallpaper** and pick one in your phone's own wallpaper picker;
+  a soft veil keeps everything readable.
+- **A calm home screen with a 0–6 icon-only dock.** Along the bottom
   sit 0 to 6 crisp, borderless monochrome icon buttons with no text beneath them
   (choose **Icon spacing** between *Balanced*, *Spread*, and *Compact*, or clear
   all buttons for a pure gesture screen). Pin **Apps & search**, any installed
@@ -248,7 +252,7 @@ release notes) lives in `fastlane/metadata/android/en-US` in the layout
    `tools/screenshots/` (all safe to re-run on the same emulator):
    - `prepare-device.sh <serial> phone|seven|ten [landscape]` sizes the
      screen to 9:16 or 16:9, installs the debug APK, makes it the home app,
-     blacks out the wallpaper, sets dark mode and System UI demo mode, and
+     blacks out the wallpaper, sets System UI demo mode, and
      brings the first-run tips back (the debug build takes
      `--ez reset_tips true` and `--ez skip_tips true` on its launch intent,
      for screenshot and test runs).

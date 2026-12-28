@@ -1165,6 +1165,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             (hostView.parent as? ViewGroup)?.removeView(hostView)
             val frame = WidgetFrame(context, hostView, widget.heightDp)
             hostView.applyMonochrome(monochrome)
+            hostView.setOnLightBackground(resources.getBoolean(R.bool.light_theme))
             hostView.setOnClickListener { openWidgetApp(widget.appWidgetId, info) }
             hostView.setOnLongClickListener {
                 showWidgetActions(widget, info, frame)

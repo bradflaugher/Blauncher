@@ -1,5 +1,6 @@
 package app.olauncher.helper
 
+import android.app.UiModeManager
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.SearchManager
@@ -15,6 +16,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.ActivityResultLauncher
+import app.olauncher.data.AppTheme
 import app.olauncher.BuildConfig
 import app.olauncher.R
 import app.olauncher.data.Constants
@@ -88,4 +90,12 @@ fun Long.hasBeenHours(hours: Int): Boolean =
 
 fun Int.dpToPx(): Int {
     return (this * Resources.getSystem().displayMetrics.density).toInt()
+}
+
+/**
+ * Hands the chosen theme to the system, which remembers it for the whole app: activities, dialogs,
+ * and widgets all follow, and any that are showing are recreated when it changes.
+ */
+fun Context.applyAppTheme(theme: AppTheme) {
+    getSystemService(UiModeManager::class.java)?.setApplicationNightMode(theme.nightMode)
 }

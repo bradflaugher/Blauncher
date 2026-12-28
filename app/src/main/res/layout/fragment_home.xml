@@ -5,12 +5,13 @@
     android:id="@+id/mainLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/homeVeilColor"
     android:contentDescription="@string/home_screen"
     android:focusable="true"
     android:focusableInTouchMode="true"
     tools:context=".ui.HomeFragment">
 
-    <!-- Dark scrim behind the app drawer sheet as it lifts. -->
+    <!-- Scrim behind the app drawer sheet as it lifts. -->
     <View
         android:id="@+id/sheetScrim"
         android:layout_width="match_parent"

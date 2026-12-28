@@ -5,7 +5,7 @@
     android:id="@+id/mainActivityLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/primaryShadeDarkColor"
+    android:background="?attr/panelColor"
     android:orientation="vertical">
 
     <!-- Sticky Google-style Settings search bar + jump-to-section strip -->
@@ -380,10 +380,85 @@
                     android:textColor="?attr/primaryColor" />
 
                 <FrameLayout
+                    android:id="@+id/rowTheme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <TextView
+                        style="@style/TextSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:paddingVertical="8dp"
+                        android:text="@string/theme"
+                        android:textColor="?attr/primaryColor" />
+
+                    <TextView
+                        android:id="@+id/themeValue"
+                        style="@style/TextSmallBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginEnd="4dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:paddingVertical="8dp"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="8dp" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/rowBackground"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp">
+
+                    <TextView
+                        style="@style/TextSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:paddingVertical="8dp"
+                        android:text="@string/background"
+                        android:textColor="?attr/primaryColor" />
+
+                    <TextView
+                        android:id="@+id/backgroundValue"
+                        style="@style/TextSmallBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end|bottom"
+                        android:layout_marginEnd="4dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:paddingVertical="8dp"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="8dp" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/chooseWallpaper"
+                    style="@style/TextSmall"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:paddingVertical="8dp"
+                    android:text="@string/choose_wallpaper"
+                    android:textColor="?attr/primaryColor"
+                    android:visibility="gone" />
+
+                <FrameLayout
                     android:id="@+id/rowTextSize"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="0dp"
                     android:layout_marginBottom="4dp"
                     android:animateLayoutChanges="true"
                     android:clipChildren="false"

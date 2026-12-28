@@ -201,12 +201,18 @@ class HomeFolderView @JvmOverloads constructor(
     private inner class FolderDrawable : Drawable() {
         private val path = Path()
         private var stale = true
-        private val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SHADE }
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (primary and 0x00FFFFFF) or (FILL_ALPHA shl 24) }
+        private val light = resources.getBoolean(R.bool.light_theme)
+        private val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply { 
+            color = (context.getColorFromAttr(R.attr.primaryInverseColor) and 0x00FFFFFF) or (SHADE_ALPHA shl 24)
+        }
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            // Grey dithers on e-ink, so the light folder is plain paper with a darker outline.
+            color = (primary and 0x00FFFFFF) or ((if (light) 0 else FILL_ALPHA) shl 24)
+        }
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = max(1f, density * 0.75f)
-            color = (primary and 0x00FFFFFF) or (LINE_ALPHA shl 24)
+            color = (primary and 0x00FFFFFF) or ((if (light) LIGHT_LINE_ALPHA else LINE_ALPHA) shl 24)
         }
 
         fun invalidatePath() {
@@ -284,7 +290,8 @@ class HomeFolderView @JvmOverloads constructor(
         const val FADED_ALPHA = 0xA6
         const val FILL_ALPHA = 0x14
         const val LINE_ALPHA = 0x33
+        const val LIGHT_LINE_ALPHA = 0xB3
         /** Nearly opaque: the folder lies over widgets and any wallpaper. */
-        const val SHADE = 0xF2000000.toInt()
+        const val SHADE_ALPHA = 0xF2
     }
 }

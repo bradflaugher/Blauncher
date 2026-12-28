@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -43,6 +44,7 @@ import app.olauncher.BuildConfig
 import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppTheme
 import app.olauncher.data.AppCategory
 import app.olauncher.data.Constants
 import app.olauncher.data.DockSpacing
@@ -54,6 +56,7 @@ import app.olauncher.data.ShortcutKind
 import app.olauncher.data.WebLink
 import app.olauncher.data.WidgetHeight
 import app.olauncher.databinding.FragmentSettingsBinding
+import app.olauncher.helper.applyAppTheme
 import app.olauncher.helper.CustomSvgIcons
 import app.olauncher.helper.DockIconLoader
 import app.olauncher.helper.HomeWidgetHost
@@ -159,6 +162,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         initDockRecycler()
         populateHomeDock()
         populateWidgets()
+        populateDisplay()
         populateTextSize()
         populateSearchEngine()
         populateAppStore()
@@ -199,6 +203,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.rateApp -> requireContext().rateApp()
             R.id.searchEngine -> showSearchEngineChooser()
             R.id.appStore -> showAppStoreChooser()
+            R.id.themeValue -> showThemeChooser()
+            R.id.backgroundValue -> toggleWallpaper()
+            R.id.chooseWallpaper -> openWallpaperPicker()
             R.id.textSizeValue -> binding.textSizesLayout.visibility = View.VISIBLE
             R.id.tvGestures -> {
                 swipeDownRevealed = true
@@ -246,6 +253,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.swipeDownAction.setOnClickListener(this)
         binding.search.setOnClickListener(this)
         binding.notifications.setOnClickListener(this)
+        binding.themeValue.setOnClickListener(this)
+        binding.backgroundValue.setOnClickListener(this)
+        binding.chooseWallpaper.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
         binding.github.setOnClickListener(this)
         binding.privacyPolicy.setOnClickListener(this)
@@ -337,6 +347,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val view: View,
         val keywords: () -> String,
         val normallyVisible: () -> Boolean = { true },
+        /** False keeps the row out of search results too. */
+        val available: () -> Boolean = { true },
     )
 
     private data class SearchableSection(
@@ -542,8 +554,21 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             ),
             SearchableSection(
                 card = binding.displayCard,
-                sectionKeywords = "display appearance text size font scale",
+                sectionKeywords = "display appearance",
                 rows = listOf(
+                    SearchableRow(
+                        view = binding.rowTheme,
+                        keywords = { "theme mode dark light follow system black white e-ink eink display appearance" },
+                    ),
+                    SearchableRow(
+                        view = binding.rowBackground,
+                        keywords = { "background wallpaper plain black white picture display appearance" },
+                    ),
+                    SearchableRow(
+                        view = binding.chooseWallpaper,
+                        keywords = { "choose change wallpaper background picture display appearance" },
+                        available = { prefs.showWallpaper },
+                    ),
                     SearchableRow(
                         view = binding.rowTextSize,
                         keywords = { "text size font scale larger smaller display appearance" },
@@ -582,7 +607,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             sections.forEach { section ->
                 section.card.isVisible = true
                 section.summary?.isVisible = true
-                section.rows.forEach { it.view.isVisible = it.normallyVisible() }
+                section.rows.forEach { it.view.isVisible = it.normallyVisible() && it.available() }
             }
             binding.smartOrderSettings.topGroups.isVisible = true
             binding.footerLinks.isVisible = true
@@ -596,7 +621,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             var sectionMatched = false
             section.rows.forEach { row ->
                 val haystack = "${section.sectionKeywords} ${row.keywords()}".lowercase()
-                val matches = terms.all { it in haystack }
+                val matches = row.available() && terms.all { it in haystack }
                 row.view.isVisible = matches
                 if (matches) sectionMatched = true
             }
@@ -1262,6 +1287,48 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         prefs.textSizeScale = pendingTextSizeScale
         pendingTextSizeScale = -1f
         requireActivity().recreate()
+    }
+
+    private fun populateDisplay() {
+        binding.themeValue.setText(prefs.theme.label)
+        binding.themeValue.describeAs(R.string.theme)
+        binding.backgroundValue.setText(
+            if (prefs.showWallpaper) R.string.background_wallpaper else R.string.background_plain
+        )
+        binding.backgroundValue.describeAs(R.string.background)
+        binding.chooseWallpaper.isVisible = prefs.showWallpaper
+    }
+
+    private fun showThemeChooser() {
+        val themes = AppTheme.entries
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.theme)
+            .setSingleChoiceItems(
+                themes.map { getString(it.label) }.toTypedArray(),
+                themes.indexOf(prefs.theme),
+            ) { dialog, which ->
+                dialog.dismiss()
+                prefs.theme = themes[which]
+                populateDisplay()
+                // The system recreates the activity if this changes how it looks.
+                requireContext().applyAppTheme(prefs.theme)
+            }
+            .show()
+    }
+
+    private fun toggleWallpaper() {
+        prefs.showWallpaper = !prefs.showWallpaper
+        // Whether a window shows the wallpaper is settled by the theme it is created with.
+        requireActivity().recreate()
+    }
+
+    /** The phone's own picker does the choosing, so Blauncher never handles a picture. */
+    private fun openWallpaperPicker() {
+        try {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), getString(R.string.choose_wallpaper)))
+        } catch (_: ActivityNotFoundException) {
+            requireContext().showToast(R.string.no_wallpaper_picker)
+        }
     }
 
     private fun populateTextSize() {

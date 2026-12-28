@@ -1,7 +1,7 @@
 # Blauncher User Guide
 
-Blauncher is a minimal, dark-only, gesture-driven Android launcher that stays
-calm by default: a black home screen with an optional built-in Date widget
+Blauncher is a minimal, monochrome, gesture-driven Android launcher that stays
+calm by default: a plain black home screen (or white, in the light theme) with an optional built-in Date widget
 (centered and bold), optional borderless standard Android widgets in the open
 middle, and 0 to 6 borderless icon-only dock buttons along the bottom (no text
 beneath them). The app teaches what you need on first run (see [First-run
@@ -146,7 +146,7 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   **Remove**, and **Blauncher settings**. **Settings → Widgets** has the same menu, with preset heights
   (`Compact`, `Medium`, `Tall`, `Extra tall`). **Monochrome widgets** (on by default) renders third-party
   widgets in calm grayscale without distracting frames so they blend into
-  Blauncher's dark home screen. Toggle **Date (built-in)** on or off here
+  Blauncher's monochrome home screen. Toggle **Date (built-in)** on or off here
   whenever you add your own clock or calendar widget.
 - **Combo search bar (in the lifted drawer)** — one search for apps and the
   web, and the only one:
@@ -347,7 +347,15 @@ Web & SSH links · Display · About**) to jump straight there.
   learning → Reset**.
 - **Web & SSH links** — add, edit, and remove websites and `ssh://` links listed
   with your apps; see [Web & SSH links](#web--ssh-links).
-- **Display** — **Text size** scale across the launcher.
+- **Display** — how the launcher looks:
+  - **Theme**: *Dark* (the default: white on black), *Light* (black on white,
+    made for e-ink screens) or *Follow system*.
+  - **Background**: *Plain* (the default: solid black, or white in the light
+    theme) or *Wallpaper*, which shows your phone's wallpaper behind a soft
+    veil of the theme's color so icons and text stay readable on any picture.
+    **Choose wallpaper…** then opens your phone's own wallpaper picker;
+    Blauncher never handles the picture itself.
+  - **Text size** scale across the launcher.
 - **Blauncher (About)** — set/change default launcher, app info, **Help and
   FAQ**, **Send feedback**, **Share Blauncher**, and **Rate Blauncher**.
 
