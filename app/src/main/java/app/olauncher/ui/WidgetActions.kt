@@ -14,7 +14,6 @@ import app.olauncher.data.Prefs
 import app.olauncher.data.WidgetHeight
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.isPackageInstalled
-import app.olauncher.helper.isProfileAvailable
 import app.olauncher.helper.showToast
 
 /** The menu for one Home widget, the same from Home (holding the widget) and from Settings. */
@@ -96,11 +95,8 @@ class WidgetActions(
         }
     }
 
-    private fun canOpenWidgetApp(info: AppWidgetProviderInfo): Boolean {
-        val packageName = info.provider.packageName
-        val user = info.profile.toString()
-        return isProfileAvailable(activity, user) && isPackageInstalled(activity, packageName, user)
-    }
+    private fun canOpenWidgetApp(info: AppWidgetProviderInfo): Boolean =
+        isPackageInstalled(activity, info.provider.packageName, info.profile.toString())
 
     private fun openWidgetApp(info: AppWidgetProviderInfo) {
         viewModel.selectedApp(
