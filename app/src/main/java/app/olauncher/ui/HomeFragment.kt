@@ -1018,7 +1018,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         if (signature == renderedWidgetSignature && container.isVisible == valid.isNotEmpty()) {
             return
         }
-        renderedWidgetSignature = signature
+        renderedWidgetSignature = ""
 
         val validIds = valid.mapTo(mutableSetOf()) { it.appWidgetId }
         widgetViews.keys.filter { it !in validIds }.forEach { widgetViews.remove(it) }
@@ -1026,6 +1026,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         container.removeAllViews()
         if (valid.isEmpty() || manager == null) {
             container.isVisible = false
+            if (valid.isEmpty()) renderedWidgetSignature = signature
             return
         }
 
@@ -1069,6 +1070,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             )
         }
         container.isVisible = container.childCount > 0
+        if (container.childCount == valid.size) renderedWidgetSignature = signature
     }
 
     /** The parts of a widget it has no action of its own for open its app. */
