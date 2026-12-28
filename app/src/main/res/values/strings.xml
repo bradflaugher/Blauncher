@@ -145,7 +145,7 @@
     <string name="guide_type">Type in the search bar: the apps below narrow to the matches, best first</string>
     <string name="guide_enter">Tap an app to open it; enter always searches the web</string>
     <string name="guide_app_menu">Long-press an app: uninstall, rename, group, info</string>
-    <string name="guide_categories">Tap a category to list its apps; tap another to switch. Long-press one to add it to Home as a folder, keep it on top, or rename it</string>
+    <string name="guide_categories">Tap a category to list its apps; tap another to switch. Long-press one to add it to Home as a folder, keep it on top, rename, or edit it</string>
     <string name="guide_close_drawer">Swipe down from the search bar or the top of the list, or go back, to close it</string>
     <!-- Questions people ask about a launcher with nothing on it; each is a bold line, then its answer. -->
     <string name="guide_faq_heading">Questions</string>
@@ -154,7 +154,7 @@
     <string name="faq_icons_q">Can I add icons or widgets to Home?</string>
     <string name="faq_icons_a">Yes, optionally. Pin 0 to 6 icon buttons along the bottom in Settings → Home dock (each one an app, a link or a folder of apps), and add optional widgets in Settings → Widgets — or leave both empty for a blank home screen.</string>
     <string name="faq_wrong_group_q">An app is in the wrong group</string>
-    <string name="faq_wrong_group_a">Long-press it, choose Group, and tick the groups you want.</string>
+    <string name="faq_wrong_group_a">Long-press it, choose Group, and tick the groups you want — or tap New category to make your own.</string>
     <string name="faq_order_q">Why did the order of the groups change?</string>
     <string name="faq_order_a">Smart ordering follows the time of day and the apps you open. Pin categories or reset learning in Settings → App drawer &amp; search.</string>
     <string name="faq_fewer_apps_q">Can I see fewer apps?</string>
@@ -343,6 +343,27 @@
     <string name="category_unpin_top">Unpin from top of drawer</string>
     <string name="category_name">Category name</string>
     <string name="category_rename">Rename category</string>
+
+    <!-- Custom categories created by the user. -->
+    <string name="custom_categories">Custom categories</string>
+    <string name="custom_categories_count">%1$d custom</string>
+    <string name="new_category">New category</string>
+    <string name="edit_category">Edit category</string>
+    <string name="delete_category">Delete category</string>
+    <string name="category_name_required">Enter a category name</string>
+    <string name="category_name_duplicate">A category with that name already exists</string>
+    <string name="category_apps_label">Apps</string>
+    <string name="category_apps_empty">Tap to choose apps</string>
+    <string name="category_apps_picker_summary">Tick apps to place them in this category. Unticking returns them to automatic placement if they have no other group.</string>
+    <string name="category_filter_selected">Selected (%1$d)</string>
+    <string name="category_no_selected_apps">No apps selected yet</string>
+    <string name="category_created">Created category %1$s</string>
+    <string name="category_deleted">Deleted category %1$s</string>
+    <string name="delete_category_confirm">Delete “%1$s”? Apps in it will return to their automatic category if they have no other group, and any Home dock folder for it will be removed.</string>
+    <plurals name="category_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
 
     <!-- Home widgets (optional Android AppWidgets in the middle canvas of Home). -->
     <string name="home_widgets">Widgets</string>

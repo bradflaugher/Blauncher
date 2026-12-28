@@ -56,9 +56,12 @@ data class HomeFolder(
         }
 
         /** Parses what [toJson] wrote; anything unreadable means no folder. */
-        fun fromJson(obj: JSONObject?): HomeFolder? {
+        fun fromJson(
+            obj: JSONObject?,
+            resolveCategory: (String) -> AppCategory? = AppCategory::builtInOrNull,
+        ): HomeFolder? {
             if (obj == null) return null
-            val category = AppCategory.entries.find { it.name == obj.optString("category") } ?: return null
+            val category = resolveCategory(obj.optString("category")) ?: return null
             val picks = obj.optJSONArray("picks") ?: JSONArray()
             return HomeFolder(
                 category = category,

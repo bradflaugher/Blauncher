@@ -258,7 +258,7 @@ class HomeFolderUiTest {
             settle()
             latestDialog().listView.performItemClick(null, target, target.toLong())
             settle()
-            category?.let { latestDialog().listView.performItemClick(null, it.ordinal, 0) }
+            category?.let { latestDialog().listView.performItemClick(null, AppCategory.entries.indexOf(it), 0) }
             settle()
             url?.let { dialog.findViewById<EditText>(R.id.dockUrlInput)!!.setText(it) }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()

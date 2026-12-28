@@ -109,7 +109,13 @@ class AppDrawerList(
             if (isActive()) {
                 beforeDialog()
                 val inMainList = header.sectionKey == GroupSections.key(0, header.group)
-                CategoryActions.show(context, prefs, header.group, canPinToHome = inMainList) {
+                CategoryActions.show(
+                    context = context,
+                    prefs = prefs,
+                    category = header.group,
+                    canPinToHome = inMainList,
+                    apps = { viewModel.appList.value.orEmpty() },
+                ) {
                     viewModel.getAppList()
                     viewModel.refreshHome()
                 }
@@ -248,7 +254,6 @@ class AppDrawerList(
         // A web link has no automatic group; its own sheet edits its groups with the rest.
         if (appModel is AppModel.Link) return editWebLink(appModel)
         beforeDialog()
-        val categories = AppCategory.entries
         val manual = prefs.getAppCategoryOverrides(appModel.appPackage)
         val automatic = currentGroupsOf(appModel)
         val checked = (manual ?: automatic).toMutableSet()
@@ -260,15 +265,31 @@ class AppDrawerList(
         sheet.groupsSummary.setText(
             if (manual == null) R.string.groups_automatic_summary else R.string.groups_manual_summary
         )
-        categories.forEach { category ->
-            val row = ItemGroupChoiceBinding.inflate(inflater, sheet.groupList, true).root
-            row.text = prefs.categoryName(category)
-            row.isChecked = category in checked
-            row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
-            TextViewCompat.setCompoundDrawableTintList(row, row.textColors)
-            row.setOnCheckedChangeListener { _, isChecked ->
-                if (isChecked) checked.add(category) else checked.remove(category)
+        fun populateGroupRows() {
+            sheet.groupList.removeAllViews()
+            prefs.allCategories().forEach { category ->
+                val row = ItemGroupChoiceBinding.inflate(inflater, sheet.groupList, true).root
+                row.text = prefs.categoryName(category)
+                row.isChecked = category in checked
+                row.setCompoundDrawablesRelativeWithIntrinsicBounds(category.iconRes, 0, 0, 0)
+                TextViewCompat.setCompoundDrawableTintList(row, row.textColors)
+                row.setOnCheckedChangeListener { _, isChecked ->
+                    if (isChecked) checked.add(category) else checked.remove(category)
+                }
             }
+        }
+        populateGroupRows()
+        sheet.addCustomCategoryButton.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_add, 0, 0, 0)
+        TextViewCompat.setCompoundDrawableTintList(
+            sheet.addCustomCategoryButton,
+            sheet.addCustomCategoryButton.textColors,
+        )
+        sheet.addCustomCategoryButton.setOnClickListener {
+            CustomCategoryEditor.showEditor(context, prefs, onSaved = { created ->
+                checked.add(created.toAppCategory())
+                populateGroupRows()
+                sheet.root.smoothScrollTo(0, 0)
+            })
         }
 
         sheet.hideFromBrowseCheck.isChecked = prefs.isHiddenFromBrowse(appModel.identityKey)

@@ -45,6 +45,7 @@ class HomeFolderView @JvmOverloads constructor(
     private data class Content(
         val shortcut: HomeShortcut,
         val name: String,
+        val iconRes: Int,
         val total: Int,
         val apps: List<AppModel>,
         val fit: HomeFolder.Fit,
@@ -90,7 +91,7 @@ class HomeFolderView @JvmOverloads constructor(
     ) {
         val slots = (maxHeightPx - tabHeight() - paddingBottom) / rowHeight
         val fit = HomeFolder.fit(apps.size, folder.maxApps, slots)
-        val updated = Content(shortcut, name, apps.size, apps.take(fit.apps), fit)
+        val updated = Content(shortcut, name, folder.category.iconRes, apps.size, apps.take(fit.apps), fit)
         if (updated == content) return
         content = updated
 

@@ -81,6 +81,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private var pendingVisibilityEditor = false
+    private var pendingCustomCategoriesManager = false
     private var dockAdapter: DockShortcutAdapter? = null
     private var dockTouchHelper: ItemTouchHelper? = null
     private var draggedDockRow: RecyclerView.ViewHolder? = null
@@ -305,6 +306,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             }
         }
         binding.smartOrderSettings.pinnedGroups.setOnClickListener { showPinnedGroupsChooser() }
+        binding.smartOrderSettings.customCategories.setOnClickListener { showCustomCategoriesManager() }
         binding.smartOrderSettings.hiddenFromBrowse.setOnClickListener { showVisibilityEditor() }
         binding.webLinkSettings.addWebLink.setOnClickListener { editWebLink(null, isSsh = false) }
         binding.webLinkSettings.addSshLink.setOnClickListener { editWebLink(null, isSsh = true) }
@@ -332,6 +334,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
         viewModel.appList.observe(viewLifecycleOwner) {
             maybeOpenPendingVisibilityEditor()
+            maybeOpenPendingCustomCategoriesManager()
         }
         viewModel.privateSpaceLocked.observe(viewLifecycleOwner) {
             maybeOpenPendingVisibilityEditor()
@@ -520,6 +523,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                     SearchableRow(
                         view = binding.smartOrderSettings.rowPinnedGroups,
                         keywords = { "pinned categories groups top agents ${binding.smartOrderSettings.pinnedGroups.text}" },
+                    ),
+                    SearchableRow(
+                        view = binding.smartOrderSettings.rowCustomCategories,
+                        keywords = {
+                            val names = prefs.customCategories.joinToString(" ") { it.name }
+                            "custom categories groups create add new own edit delete $names"
+                        },
                     ),
                     SearchableRow(
                         view = binding.smartOrderSettings.rowHiddenFromBrowse,
@@ -1394,6 +1404,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             else -> getString(R.string.pinned_count, pinned.size)
         }
         pinnedGroups.describeAs(R.string.pinned_groups)
+        val custom = prefs.customCategories
+        customCategories.text = when {
+            custom.isEmpty() -> getString(R.string.none)
+            custom.size == 1 -> custom.first().name
+            else -> getString(R.string.custom_categories_count, custom.size)
+        }
+        customCategories.describeAs(R.string.custom_categories)
         val hiddenCount = prefs.searchOnlyApps.size
         hiddenFromBrowse.text = if (hiddenCount == 0) getString(R.string.none)
         else getString(R.string.hidden_count, hiddenCount)
@@ -1407,8 +1424,33 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         topGroups.text = "${getString(R.string.up_next_label)} $nextUp"
     }
 
+    private fun showCustomCategoriesManager() {
+        pendingCustomCategoriesManager = true
+        if (viewModel.appList.value == null) viewModel.getAppList()
+        maybeOpenPendingCustomCategoriesManager()
+    }
+
+    private fun maybeOpenPendingCustomCategoriesManager() {
+        if (!pendingCustomCategoriesManager || _binding == null) return
+        val loadedApps = viewModel.appList.value ?: return
+        pendingCustomCategoriesManager = false
+        CustomCategoryEditor.showManager(
+            context = requireContext(),
+            prefs = prefs,
+            apps = { viewModel.appList.value ?: loadedApps },
+        ) {
+            if (_binding != null) {
+                populateHomeDock()
+                populateWebLinks()
+                populateSmartOrdering()
+            }
+            viewModel.getAppList()
+            viewModel.refreshHome()
+        }
+    }
+
     private fun showPinnedGroupsChooser() {
-        val categories = AppCategory.entries
+        val categories = prefs.allCategories()
         val pinned = prefs.pinnedCategories.toMutableList()
         val adapter = object : ArrayAdapter<AppCategory>(
             requireContext(),
@@ -1462,6 +1504,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val locked = viewModel.privateSpaceLocked.value ?: return
         val privateApps = if (!locked) viewModel.privateSpaceApps.value ?: return else emptyList()
         pendingVisibilityEditor = false
+        pendingCustomCategoriesManager = false
         VisibilityEditor.show(requireContext(), prefs, loadedApps + privateApps) {
             if (_binding != null) populateSmartOrdering()
             viewModel.getAppList()
@@ -1516,6 +1559,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     override fun onDestroyView() {
         super.onDestroyView()
         pendingVisibilityEditor = false
+        pendingCustomCategoriesManager = false
         dockTouchHelper?.attachToRecyclerView(null)
         dockTouchHelper = null
         dockAdapter = null

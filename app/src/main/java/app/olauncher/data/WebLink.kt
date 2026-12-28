@@ -183,7 +183,10 @@ data class WebLink(
         }.toString()
 
         /** Reads what [toJson] wrote; anything unreadable is dropped rather than crashing Home. */
-        fun fromJson(json: String?): List<WebLink> {
+        fun fromJson(
+            json: String?,
+            resolveCategory: (String) -> AppCategory? = AppCategory::builtInOrNull,
+        ): List<WebLink> {
             if (json.isNullOrBlank()) return emptyList()
             val array = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
             return (0 until array.length()).mapNotNull { index ->
@@ -192,7 +195,7 @@ data class WebLink(
                 if (normalizeDrawerLink(url, preferSsh = false) == null) return@mapNotNull null
                 val categories = item.optJSONArray("categories")?.let { names ->
                     (0 until names.length()).mapNotNull { i ->
-                        runCatching { AppCategory.valueOf(names.getString(i)) }.getOrNull()
+                        resolveCategory(names.optString(i))
                     }
                 }.orEmpty()
                 WebLink(

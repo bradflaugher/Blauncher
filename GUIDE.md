@@ -202,7 +202,15 @@ its name and how many apps it holds.
   category starts closed each time your apps come up.
 - **Long-press a category** to add it to the Home dock as a
   [folder](#the-home-screen) (or take it off), keep it at the top of the drawer,
-  or rename it. An empty name brings back the original one.
+  or rename it (for built-in categories, an empty name brings back the original;
+  for custom categories, choose **Edit category** or **Delete category**).
+- **Custom categories** — make your own categories with any name and monochrome
+  glyph. Tap **New category** right inside an app's **Group** sheet, a web/SSH
+  link editor, or the dock folder chooser, or manage them in **Settings → App
+  drawer & search → Custom categories** (where you can also pick apps in bulk).
+  Custom categories work everywhere built-in categories do: smart ordering,
+  pinning to the top, and Home dock folders. Deleting one removes its dock
+  folder and returns apps with no other group to automatic placement.
 - The categories are in **smart order** (below): pinned ones first, then
   the ones the launcher guesses you want right now.
 - A freshly installed app (marked ✦) shows its ✦ on its category too, until
@@ -218,7 +226,8 @@ its name and how many apps it holds.
   Info**. Saving an empty name in **Rename** brings back the original one.
   - **Group** opens a sheet named after the app that lists every category
     with its glyph and shows where the app is now — the automatic pick is
-    already ticked. Tick several to have the app appear under each, or tick
+    already ticked. Tick several to have the app appear under each, tap
+    **New category** to create one on the spot, or tick
     **Hide from categories (search-only)** to keep the app out of category
     browsing, then **Save**. **Automatic** clears your group picks and lets
     the launcher decide again.
@@ -311,6 +320,8 @@ In **Settings → App drawer & search**:
 - **App store** — which store **Add an app** opens.
 - **Pinned categories** — pin any number of categories to always stay on top,
   in the order you tap them (numbered as you pick). Agents is pinned by default.
+- **Custom categories** — create, edit (name, monochrome icon, and bulk app
+  selection), or delete your own categories.
 - **Hidden from browse** — bulk-hide distracting apps from category browsing
   while keeping them searchable.
 - **Right now** — a read-only peek at which groups the launcher would
@@ -343,7 +354,7 @@ Web & SSH links · Display · About**) to jump straight there.
 - **Gestures** — swipe-up, swipe-left, and swipe-right targets (any app or
   **Apps & search**; long-press any row to disable) and swipe-down action.
 - **App drawer & search** — **Search engine**, **App store**, **Pinned
-  categories**, **Hidden from browse**, **App groups → Refresh**, and **Usage
+  categories**, **Custom categories**, **Hidden from browse**, **App groups → Refresh**, and **Usage
   learning → Reset**.
 - **Web & SSH links** — add, edit, and remove websites and `ssh://` links listed
   with your apps; see [Web & SSH links](#web--ssh-links).

@@ -177,6 +177,8 @@ sealed class AppModel : Comparable<AppModel> {
         override val user: UserHandle = android.os.Process.myUserHandle(),
         /** What the user calls the category, see [Prefs.categoryName]. */
         val name: String = group.displayName,
+        /** The category's glyph resource, included so DiffUtil rebinds after custom icon edits. */
+        val iconRes: Int = group.iconRes,
     ) : AppModel() {
         override val appLabel: String = name
         override val key: CollationKey? = null

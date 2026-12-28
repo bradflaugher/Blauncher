@@ -28,7 +28,7 @@ object HomeFolderEditor {
         selected: AppCategory?,
         onChosen: (AppCategory) -> Unit,
     ) {
-        val categories = AppCategory.entries
+        val categories = prefs.allCategories()
         val builder = AlertDialog.Builder(context)
         val adapter = object : ArrayAdapter<AppCategory>(
             builder.context, android.R.layout.simple_list_item_1, categories,
@@ -55,6 +55,11 @@ object HomeFolderEditor {
         builder
             .setTitle(R.string.home_folder_choose)
             .setAdapter(adapter) { _, which -> onChosen(categories[which]) }
+            .setNeutralButton(R.string.new_category) { _, _ ->
+                CustomCategoryEditor.showEditor(context, prefs, onSaved = { created ->
+                    onChosen(created.toAppCategory())
+                })
+            }
             .setNegativeButton(R.string.close, null)
             .show()
     }

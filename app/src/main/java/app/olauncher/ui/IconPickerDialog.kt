@@ -44,10 +44,31 @@ object IconPickerDialog {
     private const val VIEW_ICON = 1
     private const val GRID_COLUMNS = 5
 
+    /** Monochrome built-in glyph picker (used for custom categories). */
+    fun showGlyphPicker(
+        context: Context,
+        selected: ShortcutGlyph,
+        onSelected: (ShortcutGlyph) -> Unit,
+    ) {
+        show(
+            context = context,
+            current = HomeShortcut(
+                kind = ShortcutKind.APP_DRAWER,
+                label = "",
+                glyph = selected,
+                iconSource = DockIconSource.GLYPH,
+            ),
+            onImportSvg = null,
+            includeCustomSvgs = false,
+            onSelected = { glyph, _, _ -> onSelected(glyph) },
+        )
+    }
+
     fun show(
         context: Context,
         current: HomeShortcut,
         onImportSvg: (((CustomSvgIcons.CustomIcon) -> Unit) -> Unit)? = null,
+        includeCustomSvgs: Boolean = true,
         onSelected: (ShortcutGlyph, DockIconSource, String) -> Unit,
     ) {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_icon_picker, null)
@@ -246,7 +267,7 @@ object IconPickerDialog {
             items.clear()
 
             // Show user-imported Custom SVG icons first whenever All is selected or searching.
-            if (trimmed.isNotEmpty() || selectedGroup == null) {
+            if (includeCustomSvgs && (trimmed.isNotEmpty() || selectedGroup == null)) {
                 val customMatches = CustomSvgIcons.list(context).filter {
                     q.isEmpty() || it.label.lowercase().contains(q) || "custom svg".contains(q)
                 }

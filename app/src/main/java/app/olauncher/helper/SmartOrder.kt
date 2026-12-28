@@ -39,6 +39,8 @@ object SmartOrder {
     private class Curve(val base: Double, val weekday: List<Peak>, val weekend: List<Peak> = weekday)
     private class Peak(val hour: Double, val width: Double, val height: Double)
 
+    private val CUSTOM_PRIOR = Curve(0.15, listOf())
+
     // Smooth priors: when a group is likely wanted, absent any learned signal.
     private val priors = mapOf(
         AppCategory.AI_AGENTS to Curve(0.35, listOf()),
@@ -229,17 +231,18 @@ object SmartOrder {
         now: Calendar = Calendar.getInstance(),
     ): List<AppCategory> = orderCategories(
         prefs.pinnedCategories,
-        parse(prefs.categoryUsageData),
+        parse(prefs.categoryUsageData, prefs::resolveCategory),
         minuteOfDay = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE),
         weekend = now.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY ||
             now.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY,
         nowMillis = now.timeInMillis,
+        allCategories = prefs.allCategories(),
     )
 
     /** Records one launch so the group bubbles up around this hour on this day type. */
     fun recordLaunch(prefs: Prefs, category: AppCategory?, now: Calendar = Calendar.getInstance()) {
         category ?: return
-        val stats = parse(prefs.categoryUsageData) ?: UsageStats(now.timeInMillis)
+        val stats = parse(prefs.categoryUsageData, prefs::resolveCategory) ?: UsageStats(now.timeInMillis)
         recordLaunch(
             stats,
             category,
@@ -278,8 +281,9 @@ object SmartOrder {
         minuteOfDay: Int,
         weekend: Boolean,
         nowMillis: Long = stats?.updatedAt ?: 0L,
+        allCategories: List<AppCategory> = AppCategory.entries,
     ): List<AppCategory> {
-        val remaining = AppCategory.entries.filterNot { it in pinned }
+        val remaining = allCategories.filterNot { it in pinned }
         val decay = stats?.let { decayFactor(it.updatedAt, nowMillis) } ?: 0.0
         val hour = minuteOfDay / 60.0
         val scored = remaining.sortedByDescending { category ->
@@ -290,7 +294,7 @@ object SmartOrder {
     }
 
     internal fun prior(category: AppCategory, hourOfDay: Double, weekend: Boolean): Double {
-        val curve = priors.getValue(category)
+        val curve = priors[category] ?: CUSTOM_PRIOR
         val peaks = if (weekend) curve.weekend else curve.weekday
         return curve.base + peaks.sumOf { peak ->
             val direct = kotlin.math.abs(hourOfDay - peak.hour)
@@ -334,14 +338,18 @@ object SmartOrder {
         return lines.joinToString("\n")
     }
 
-    internal fun parse(data: String?): UsageStats? {
+    internal fun parse(
+        data: String?,
+        resolveCategory: (String) -> AppCategory? = AppCategory::builtInOrNull,
+    ): UsageStats? {
         if (data.isNullOrBlank()) return null
         return runCatching {
             val lines = data.lines().filter { it.isNotBlank() }
             val stats = UsageStats(lines.first().substringAfter("updated=").toLong())
             lines.drop(1).forEach { line ->
                 val parts = line.split(';')
-                val category = AppCategory.valueOf(parts[0])
+                if (parts.size < 3) return@forEach
+                val category = resolveCategory(parts[0]) ?: return@forEach
                 fun buckets(part: String): DoubleArray {
                     val values = part.substringAfter('|').split(',').map { it.toDouble() }
                     return DoubleArray(HOURS) { values.getOrElse(it) { 0.0 } }

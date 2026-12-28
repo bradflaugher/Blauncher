@@ -55,6 +55,7 @@ class Prefs(context: Context) {
     private val HOME_SHORTCUTS = "HOME_SHORTCUTS"
     private val DOCK_ICON_SPACING = "DOCK_ICON_SPACING"
     private val CATEGORY_NAME_PREFIX = "CATEGORY_NAME_"
+    private val CUSTOM_CATEGORIES = "CUSTOM_CATEGORIES"
     private val HOME_WIDGETS = "HOME_WIDGETS"
     private val SHOW_DATE_WIDGET = "SHOW_DATE_WIDGET"
     private val WIDGETS_MONOCHROME = "WIDGETS_MONOCHROME"
@@ -240,12 +241,82 @@ class Prefs(context: Context) {
                 ?: return listOf(AppCategory.AI_AGENTS)
             return stored.split(',')
                 .filter { it.isNotBlank() }
-                .mapNotNull { runCatching { AppCategory.valueOf(it) }.getOrNull() }
+                .mapNotNull(::resolveCategory)
                 .distinct()
         }
         set(value) = prefs.edit {
             putString(PINNED_CATEGORIES, value.distinct().joinToString(",") { it.name })
         }
+
+    /** User-created custom categories, in creation order. */
+    var customCategories: List<CustomCategory>
+        get() = CustomCategory.fromJson(prefs.getString(CUSTOM_CATEGORIES, null))
+        set(value) = prefs.edit {
+            if (value.isEmpty()) remove(CUSTOM_CATEGORIES)
+            else putString(CUSTOM_CATEGORIES, CustomCategory.toJson(value))
+        }
+
+    fun customCategory(id: String): CustomCategory? = customCategories.find { it.id == id }
+
+    /** Adds [category], or updates the stored custom category with the same id. */
+    fun saveCustomCategory(category: CustomCategory) {
+        val current = customCategories
+        customCategories = if (current.any { it.id == category.id }) {
+            current.map { if (it.id == category.id) category else it }
+        } else {
+            current + category
+        }
+    }
+
+    /** Every category the user can choose: custom categories first, then built-in categories. */
+    fun allCategories(): List<AppCategory> =
+        customCategories.map { it.toAppCategory() } + AppCategory.entries
+
+    /** Resolves either a built-in category name or an existing custom category id. */
+    fun resolveCategory(name: String?): AppCategory? {
+        if (name.isNullOrBlank()) return null
+        return AppCategory.builtInOrNull(name)
+            ?: customCategories.find { it.id == name }?.toAppCategory()
+    }
+
+    /**
+     * Deletes a custom category and cleans up every reference to it: pins, dock folders,
+     * app category overrides (returning apps with no other manual category to automatic),
+     * and web/SSH link category tags.
+     */
+    fun deleteCustomCategory(id: String) {
+        if (!CustomCategory.isValidId(id)) return
+        val existingShortcuts = if (prefs.contains(HOME_SHORTCUTS)) homeShortcuts else null
+        val existingLinks = webLinks
+        customCategories = customCategories.filterNot { it.id == id }
+        if (prefs.contains(PINNED_CATEGORIES)) {
+            val rawPinned = prefs.getString(PINNED_CATEGORIES, "").orEmpty()
+                .split(',')
+                .filter { it.isNotBlank() && it != id }
+            prefs.edit { putString(PINNED_CATEGORIES, rawPinned.joinToString(",")) }
+        }
+        if (existingShortcuts != null) {
+            val cleaned = existingShortcuts.filterNot { it.folder?.category?.name == id }
+            if (cleaned.size != existingShortcuts.size) homeShortcuts = cleaned
+        }
+        val updatedLinks = existingLinks.map { link ->
+            val filtered = link.categories.filterNot { it.name == id }
+            if (filtered.size == link.categories.size) link else link.copy(categories = filtered)
+        }
+        if (updatedLinks != existingLinks) webLinks = updatedLinks
+        prefs.edit {
+            prefs.all.forEach { (key, value) ->
+                if (key.startsWith(APP_CATEGORY_OVERRIDE_PREFIX) && value is String) {
+                    val parts = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                    if (id in parts) {
+                        val remaining = parts.filterNot { it == id }
+                        if (remaining.isEmpty()) remove(key)
+                        else putString(key, remaining.joinToString(","))
+                    }
+                }
+            }
+        }
+    }
 
     /** Locally learned launch weights used by SmartOrder. Never leaves the device. */
     var categoryUsageData: String?
@@ -265,7 +336,7 @@ class Prefs(context: Context) {
 
     /** Websites the user added to the drawer, in the order they were added. */
     var webLinks: List<WebLink>
-        get() = WebLink.fromJson(prefs.getString(WEB_LINKS, null))
+        get() = WebLink.fromJson(prefs.getString(WEB_LINKS, null), ::resolveCategory)
         set(value) = prefs.edit {
             if (value.isEmpty()) remove(WEB_LINKS) else putString(WEB_LINKS, WebLink.toJson(value))
         }
@@ -416,7 +487,8 @@ class Prefs(context: Context) {
     var homeShortcuts: List<HomeShortcut>
         get() {
             if (!prefs.contains(HOME_SHORTCUTS)) return HomeShortcut.defaults()
-            return HomeShortcut.fromJson(prefs.getString(HOME_SHORTCUTS, null)) ?: HomeShortcut.defaults()
+            return HomeShortcut.fromJson(prefs.getString(HOME_SHORTCUTS, null), ::resolveCategory)
+                ?: HomeShortcut.defaults()
         }
         set(value) = prefs.edit {
             putString(HOME_SHORTCUTS, HomeShortcut.toJson(value.take(HomeShortcut.MAX_COUNT)))
@@ -467,15 +539,28 @@ class Prefs(context: Context) {
     }
 
     /** What [category] is called everywhere in the launcher: the user's name for it, or its own. */
-    fun categoryName(category: AppCategory): String =
-        prefs.getString(CATEGORY_NAME_PREFIX + category.name, null)?.takeIf { it.isNotBlank() }
+    fun categoryName(category: AppCategory): String {
+        if (category.isCustom) {
+            return customCategory(category.name)?.name ?: category.displayName
+        }
+        return prefs.getString(CATEGORY_NAME_PREFIX + category.name, null)?.takeIf { it.isNotBlank() }
             ?: category.displayName
+    }
 
-    /** A blank [name], or the category's own, drops the rename. */
-    fun setCategoryName(category: AppCategory, name: String) = prefs.edit {
-        val key = CATEGORY_NAME_PREFIX + category.name
-        val cleaned = name.trim()
-        if (cleaned.isEmpty() || cleaned == category.displayName) remove(key) else putString(key, cleaned)
+    /** A blank [name], or the category's own, drops the rename for built-ins; updates custom categories in place. */
+    fun setCategoryName(category: AppCategory, name: String) {
+        if (category.isCustom) {
+            val cleaned = CustomCategory.normalizeName(name)
+            if (cleaned.isNotEmpty()) {
+                customCategory(category.name)?.let { saveCustomCategory(it.copy(name = cleaned)) }
+            }
+            return
+        }
+        prefs.edit {
+            val key = CATEGORY_NAME_PREFIX + category.name
+            val cleaned = name.trim()
+            if (cleaned.isEmpty() || cleaned == category.displayName) remove(key) else putString(key, cleaned)
+        }
     }
 
     /** Optional Android AppWidgets placed in the open middle area of Home (0 to 3). */
@@ -596,7 +681,7 @@ class Prefs(context: Context) {
         val categories = raw.split(',')
             .map { it.trim() }
             .filter { it.isNotEmpty() }
-            .mapNotNull { runCatching { AppCategory.valueOf(it) }.getOrNull() }
+            .mapNotNull(::resolveCategory)
             .distinct()
         return categories.ifEmpty { null }
     }
