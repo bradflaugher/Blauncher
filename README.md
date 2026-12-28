@@ -38,7 +38,7 @@ for a rating).
   <img width="16%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
 </p>
 
-<p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; Dock folder &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
+<p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; Dock folder &nbsp;·&nbsp; Light &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
 
 ## What it does
 
