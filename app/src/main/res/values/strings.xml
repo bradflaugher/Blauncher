@@ -129,7 +129,7 @@
     <string name="guide_gesture_off">off</string>
     <string name="guide_date">Tap the date: calendar (long-press to change the app)</string>
     <string name="guide_key">Bottom buttons: 0 to 6 icon buttons (Apps &amp; search, apps, pinned shortcuts, web links or SSH). Long-press any button to edit it, or manage them in Settings → Home dock</string>
-    <string name="guide_widgets">Widgets: optional widgets in the middle of Home. Tap one to open its app, long-press it to resize, move or remove it. Add more in Settings → Widgets</string>
+    <string name="guide_widgets">Widgets: optional widgets in the middle of Home. Tap one to open its app, long-press it to resize, move, open its settings or remove it. Add more in Settings → Widgets</string>
     <string name="guide_search">Search bar: opens from the search button — type to find any app, or press Go to search the web</string>
     <string name="guide_drawer_heading">App drawer</string>
     <string name="guide_type">Type in the search bar: the apps below narrow to the matches, best first</string>
@@ -322,6 +322,7 @@
     <string name="widget_move_down">Move down</string>
     <string name="launcher_settings">Blauncher settings</string>
     <string name="widget_reconfigure">Widget settings</string>
+    <string name="widget_settings_unavailable">Unable to open widget settings</string>
     <string name="widget_removed">Widget removed</string>
     <string name="widget_added">Added %1$s</string>
     <string name="widget_max_reached">Up to 3 widgets can be added to Home</string>

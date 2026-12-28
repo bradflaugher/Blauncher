@@ -120,9 +120,10 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   buttons and lists work as usual, tapping any other part of it opens its app,
   and your swipe gestures still work across it (a list inside a widget scrolls
   instead). **Long-press a widget** for its menu: **Resize height** (drag the
-  handle, then tap the widget or go back to finish), **Move up** / **Move
-  down**, **Widget settings** when it has any, **Remove**, and **Blauncher
-  settings**. **Settings → Widgets** has the same menu, with preset heights
+  handle, then tap the widget or go back to finish), **Widget settings** (when
+  the widget exposes a configuration screen), **Move up** / **Move down**,
+  **Open \<App\>** (when the widget has no configuration screen of its own),
+  **Remove**, and **Blauncher settings**. **Settings → Widgets** has the same menu, with preset heights
   (`Compact`, `Medium`, `Tall`, `Extra tall`). **Monochrome widgets** (on by default) renders third-party
   widgets in calm grayscale without distracting frames so they blend into
   Blauncher's dark home screen. Toggle **Date (built-in)** on or off here

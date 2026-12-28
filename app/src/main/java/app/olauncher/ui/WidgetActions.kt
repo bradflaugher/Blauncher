@@ -2,14 +2,19 @@ package app.olauncher.ui
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import androidx.appcompat.app.AlertDialog
 import app.olauncher.MainActivity
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppModel
+import app.olauncher.data.Constants
 import app.olauncher.data.HomeWidget
 import app.olauncher.data.Prefs
 import app.olauncher.data.WidgetHeight
 import app.olauncher.helper.HomeWidgetHost
+import app.olauncher.helper.isPackageInstalled
+import app.olauncher.helper.isProfileAvailable
 import app.olauncher.helper.showToast
 
 /** The menu for one Home widget, the same from Home (holding the widget) and from Settings. */
@@ -35,19 +40,24 @@ class WidgetActions(
         val current = all[index]
         val info = AppWidgetManager.getInstance(activity)?.getAppWidgetInfo(widget.appWidgetId)
         val resize: () -> Unit = onResize ?: ({ showHeightPresets(current) })
-        val actions = buildList<Pair<Int, () -> Unit>> {
-            add(R.string.widget_resize to resize)
-            if (index > 0) add(R.string.widget_move_up to { moveWidget(widget, -1) })
-            if (index < all.lastIndex) add(R.string.widget_move_down to { moveWidget(widget, 1) })
-            if (info != null && HomeWidgetHost.isReconfigurable(info)) {
-                add(R.string.widget_reconfigure to { reconfigure(widget) })
+        val actions = buildList<Pair<String, () -> Unit>> {
+            add(activity.getString(R.string.widget_resize) to resize)
+            if (info != null && HomeWidgetHost.hasConfiguration(info)) {
+                add(activity.getString(R.string.widget_reconfigure) to { reconfigure(widget) })
             }
-            add(R.string.remove to { removeWidget(widget) })
-            if (onOpenSettings != null) add(R.string.launcher_settings to onOpenSettings)
+            if (index > 0) add(activity.getString(R.string.widget_move_up) to { moveWidget(widget, -1) })
+            if (index < all.lastIndex) add(activity.getString(R.string.widget_move_down) to { moveWidget(widget, 1) })
+            if (info != null && !HomeWidgetHost.hasConfiguration(info) && canOpenWidgetApp(info)) {
+                val appLabel = HomeWidgetHost.providerAppLabel(activity, info)
+                    .ifBlank { widget.label.ifBlank { activity.getString(R.string.app) } }
+                add(activity.getString(R.string.open_app_named, appLabel) to { openWidgetApp(info) })
+            }
+            add(activity.getString(R.string.remove) to { removeWidget(widget) })
+            if (onOpenSettings != null) add(activity.getString(R.string.launcher_settings) to onOpenSettings)
         }
         AlertDialog.Builder(activity)
             .setTitle(widget.label.ifBlank { activity.getString(R.string.home_widgets) })
-            .setItems(actions.map { activity.getString(it.first) }.toTypedArray()) { _, which ->
+            .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
                 actions[which].second()
             }
             .setNegativeButton(R.string.close, null)
@@ -82,8 +92,28 @@ class WidgetActions(
         )
         if (!opened) {
             viewModel.isWidgetBinding = false
-            activity.showToast(R.string.unable_to_open_app)
+            activity.showToast(R.string.widget_settings_unavailable)
         }
+    }
+
+    private fun canOpenWidgetApp(info: AppWidgetProviderInfo): Boolean {
+        val packageName = info.provider.packageName
+        val user = info.profile.toString()
+        return isProfileAvailable(activity, user) && isPackageInstalled(activity, packageName, user)
+    }
+
+    private fun openWidgetApp(info: AppWidgetProviderInfo) {
+        viewModel.selectedApp(
+            AppModel.App(
+                appLabel = HomeWidgetHost.providerAppLabel(activity, info),
+                key = null,
+                appPackage = info.provider.packageName,
+                activityClassName = null,
+                isNew = false,
+                user = info.profile,
+            ),
+            Constants.FLAG_LAUNCH_APP,
+        )
     }
 
     private fun removeWidget(widget: HomeWidget) {
