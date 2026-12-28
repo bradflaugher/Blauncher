@@ -119,6 +119,23 @@ class HomeFolderUiTest {
     }
 
     @Test
+    fun aListThatArrivesWhileACategoryOpensDoesNotLoseItsPlace() {
+        val activity = homeWith(agents(3) + makeApp("Signal", AppCategory.COMMUNICATION))
+        val adapter = activity.findViewById<RecyclerView>(R.id.appList).adapter as AppDrawerAdapter
+        val shown = mutableListOf<Int>()
+
+        adapter.openGroup(AppCategory.COMMUNICATION, shown::add)
+        // Overtakes the list above before it is committed.
+        adapter.setAppList((agents(4) + makeApp("Signal", AppCategory.COMMUNICATION)).toMutableList())
+        settle()
+
+        val header = adapter.currentList.indexOfFirst {
+            it is AppModel.GroupHeader && it.category == AppCategory.COMMUNICATION
+        }
+        assertEquals(listOf(header), shown)
+    }
+
+    @Test
     fun aHugeCategoryEndsInAMoreRowThatOpensItInTheDrawer() {
         prefs.homeShortcuts = listOf(AGENTS.copy(folder = HomeFolder(AppCategory.AI_AGENTS, maxApps = 3)))
         val activity = homeWith(agents(100))

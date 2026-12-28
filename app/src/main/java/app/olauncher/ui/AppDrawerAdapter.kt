@@ -143,6 +143,9 @@ class AppDrawerAdapter(
      * drawer calls [collapseGroups] whenever it is put away, so each visit starts closed.
      */
     private var expandedGroup: String? = null
+
+    /** The group [openGroup] still owes a position for; it survives lists that replace each other. */
+    private var pendingReveal: Pair<String, (Int) -> Unit>? = null
     private val myUserHandle = android.os.Process.myUserHandle()
 
     /** Spoken name of each other profile ("Work profile" / "Private space"), looked up once. */
@@ -325,10 +328,21 @@ class AppDrawerAdapter(
     fun openGroup(group: AppCategory, onShown: (Int) -> Unit) {
         val key = GroupSections.key(0, group)
         expandedGroup = key
-        refresh {
-            val position = currentList.indexOfFirst { it is AppModel.GroupHeader && it.sectionKey == key }
-            if (position >= 0) onShown(position)
+        pendingReveal = key to onShown
+        refresh()
+    }
+
+    /** Runs on every committed list: one that a newer list overtakes never commits. */
+    private fun revealPendingGroup() {
+        val (key, onShown) = pendingReveal ?: return
+        if (key != expandedGroup || query.isNotEmpty()) {
+            pendingReveal = null
+            return
         }
+        val position = currentList.indexOfFirst { it is AppModel.GroupHeader && it.sectionKey == key }
+        if (position < 0) return
+        pendingReveal = null
+        onShown(position)
     }
 
     private fun togglePeekHidden() {
@@ -337,7 +351,7 @@ class AppDrawerAdapter(
         refresh()
     }
 
-    private fun refresh(onShown: () -> Unit = {}) {
+    private fun refresh() {
         val wasPeeking = peekingHidden
         appFilteredList = if (query.isEmpty()) {
             displayRows()
@@ -360,7 +374,7 @@ class AppDrawerAdapter(
         val rebindNow = needsHiddenRebind && showingSearchResults == searching && (hiddenStateDirty || peekChanged)
         if (rebindNow) hiddenStateDirty = false
         submitList(appFilteredList) {
-            onShown()
+            revealPendingGroup()
             val modeChanged = showingSearchResults != searching
             showingSearchResults = searching
             val rebindHidden = needsHiddenRebind && (hiddenStateDirty || peekChanged)
