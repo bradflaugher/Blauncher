@@ -95,9 +95,9 @@ class CustomCategoryTest {
 
         prefs.pinnedCategories = listOf(cat, AppCategory.AI_AGENTS)
         prefs.setAppCategoryOverrides("com.example.onlycustom", listOf(cat))
-        prefs.setAppCategoryOverrides("com.example.both", listOf(cat, AppCategory.MAIL))
+        prefs.setAppCategoryOverrides("com.example.both", listOf(cat, AppCategory.COMMUNICATION))
         prefs.saveWebLink(WebLink(id = "w1", label = "Only", url = "https://only.example.com", categories = listOf(cat)))
-        prefs.saveWebLink(WebLink(id = "w2", label = "Both", url = "https://both.example.com", categories = listOf(cat, AppCategory.MAIL)))
+        prefs.saveWebLink(WebLink(id = "w2", label = "Both", url = "https://both.example.com", categories = listOf(cat, AppCategory.COMMUNICATION)))
         prefs.homeShortcuts = listOf(HomeShortcut.appDrawer(), HomeShortcut.folder(cat), HomeShortcut.folder(AppCategory.NEWS))
 
         // Record SmartOrder usage for both a built-in and the custom category.
@@ -111,10 +111,10 @@ class CustomCategoryTest {
         assertNull(prefs.resolveCategory(comms.id))
         assertEquals(listOf(AppCategory.AI_AGENTS), prefs.pinnedCategories)
         assertNull(prefs.getAppCategoryOverrides("com.example.onlycustom"))
-        assertEquals(listOf(AppCategory.MAIL), prefs.getAppCategoryOverrides("com.example.both"))
+        assertEquals(listOf(AppCategory.COMMUNICATION), prefs.getAppCategoryOverrides("com.example.both"))
         assertEquals(emptyList<AppCategory>(), prefs.webLink("w1")?.categories)
-        assertEquals(listOf(AppCategory.OTHER), prefs.webLink("w1")?.groups)
-        assertEquals(listOf(AppCategory.MAIL), prefs.webLink("w2")?.categories)
+        assertTrue(prefs.webLink("w1")!!.groups.single() in AppCategory.entries)
+        assertEquals(listOf(AppCategory.COMMUNICATION), prefs.webLink("w2")?.categories)
         assertEquals(2, prefs.homeShortcuts.size)
         assertFalse(prefs.homeShortcuts.any { it.folder?.category == cat })
 

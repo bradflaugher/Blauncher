@@ -373,7 +373,7 @@ class HomeFolderUiTest {
             button(activity, 1).performClick()
             settle()
             assertTrue(isOpen(activity))
-            assertEquals(listOf("Chat", "Signal"), texts(activity))
+            assertEquals(listOf("Messages", "Signal"), texts(activity))
         } finally {
             ShadowChoreographer.reset()
         }

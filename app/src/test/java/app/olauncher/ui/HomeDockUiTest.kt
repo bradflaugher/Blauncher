@@ -373,7 +373,7 @@ class HomeDockUiTest {
                 activityClassName = null,
                 isNew = false,
                 user = Process.myUserHandle(),
-                category = AppCategory.PRODUCTIVITY,
+                category = AppCategory.TOOLS,
             ),
             Constants.FLAG_SET_DOCK_SHORTCUT,
         )
@@ -395,7 +395,7 @@ class HomeDockUiTest {
                 activityClassName = null,
                 isNew = false,
                 user = Process.myUserHandle(),
-                category = AppCategory.PRODUCTIVITY,
+                category = AppCategory.TOOLS,
             ),
             Constants.FLAG_SET_DOCK_SHORTCUT,
         )

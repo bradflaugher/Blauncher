@@ -8,7 +8,7 @@ import java.util.UUID
 
 /**
  * A category shown in the app drawer and Home dock folders: either one of the built-in
- * categories (such as [AI_AGENTS], [COMMUNICATION], [MAIL]) or a user-created custom category
+ * categories (such as [AI_AGENTS], [COMMUNICATION], [TOOLS]) or a user-created custom category
  * whose [name] begins with [CUSTOM_PREFIX].
  *
  * Equality and hash code are keyed on [name] (the stable persisted identifier), so renaming a
@@ -29,11 +29,8 @@ class AppCategory(
         const val CUSTOM_PREFIX = "CUSTOM_"
 
         val AI_AGENTS = AppCategory("AI_AGENTS", "Agents", R.drawable.ic_category_ai)
-        val COMMUNICATION = AppCategory("COMMUNICATION", "Chat", R.drawable.ic_category_people)
-        val MAIL = AppCategory("MAIL", "Mail", R.drawable.ic_category_mail)
-        val SOCIAL = AppCategory("SOCIAL", "Social", R.drawable.ic_category_social)
+        val COMMUNICATION = AppCategory("COMMUNICATION", "Messages", R.drawable.ic_category_people)
         val FAMILY = AppCategory("FAMILY", "Family", R.drawable.ic_category_family)
-        val PRODUCTIVITY = AppCategory("PRODUCTIVITY", "Focus", R.drawable.ic_category_focus)
         val NEWS = AppCategory("NEWS", "News", R.drawable.ic_category_news)
         val MEDIA = AppCategory("MEDIA", "Video", R.drawable.ic_category_media)
         val AUDIO = AppCategory("AUDIO", "Audio", R.drawable.ic_category_audio)
@@ -45,18 +42,13 @@ class AppCategory(
         val DINING = AppCategory("DINING", "Dining", R.drawable.ic_category_dining)
         val EVENTS = AppCategory("EVENTS", "Events", R.drawable.ic_category_events)
         val HEALTH = AppCategory("HEALTH", "Health", R.drawable.ic_category_health)
-        val SLEEP = AppCategory("SLEEP", "Sleep", R.drawable.ic_category_sleep)
         val TOOLS = AppCategory("TOOLS", "Tools", R.drawable.ic_category_tools)
-        val OTHER = AppCategory("OTHER", "Other", R.drawable.ic_category_other)
 
         /** All built-in categories in their canonical order. */
         val entries: List<AppCategory> = listOf(
             AI_AGENTS,
             COMMUNICATION,
-            MAIL,
-            SOCIAL,
             FAMILY,
-            PRODUCTIVITY,
             NEWS,
             MEDIA,
             AUDIO,
@@ -68,9 +60,7 @@ class AppCategory(
             DINING,
             EVENTS,
             HEALTH,
-            SLEEP,
             TOOLS,
-            OTHER,
         )
 
         private val builtInByName: Map<String, AppCategory> = entries.associateBy { it.name }

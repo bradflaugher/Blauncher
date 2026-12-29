@@ -44,7 +44,9 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
   groups, at which hours, and a decaying launch count per app to order apps
   inside their groups) and stores its data — along with any apps or web links
   hidden from category browsing — in local app preferences; the system
-  usage-stats API is never used.
+  usage-stats API is never used. Automatic app categorization runs entirely
+  on-device using local rules and a small bundled static embedding table, with
+  no network calls.
 - The home-screen search bar keeps unsent text as a draft in the same local
   preferences (excluded from backups) until it is sent or cleared. Matching
   the text against app names happens in memory, against the app list shown

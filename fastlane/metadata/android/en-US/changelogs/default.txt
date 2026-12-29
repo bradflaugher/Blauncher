@@ -1,4 +1,3 @@
-- New: create your own custom categories with any name and monochrome icon across Smart ordering, pinning, and Home dock folders.
-- Tap New category in an app's Group sheet, link editor, or dock folder chooser, or manage them in Settings > App drawer & search > Custom categories.
-- Fixed an intermittent ghost flash when opening Home dock folders.
-- Restored center-zoom app launch animations in Plain background mode across swipes, dock, drawer, search, and calendar.
+- Streamlined built-in categories: removed Sleep, Mail, Social, Focus, and Other, and renamed Chat to Messages.
+- Added a compact on-device semantic embedding model so every app (and untagged link) is automatically matched to the closest available category with no catch-all Other bucket.
+- Mail, social, and team chat apps now group under Messages; sleep and meditation under Health; and productivity apps under Tools.
