@@ -98,23 +98,43 @@ object DockIconLoader {
         return AppCompatResources.getDrawable(context, glyphRes(shortcut))?.mutate()?.apply { setTint(color) }
     }
 
+    /** Token that changes whenever [shortcut]'s rendered icon may differ (category glyph, SVG presence, or app APK). */
+    fun iconSignature(context: Context, shortcut: HomeShortcut): String = when (shortcut.iconSource) {
+        DockIconSource.CATEGORY -> "cat:${glyphRes(shortcut)}"
+        DockIconSource.GLYPH -> "glyph:${shortcut.glyph.name}"
+        DockIconSource.CUSTOM_SVG -> {
+            val present = shortcut.customIconId.isNotBlank() &&
+                CustomSvgIcons.labelFor(context, shortcut.customIconId) != null
+            "svg:${shortcut.customIconId}:$present:${glyphRes(shortcut)}"
+        }
+
+        DockIconSource.APP_ICON_MONO, DockIconSource.APP_ICON_COLOR -> {
+            val info = resolveActivity(context, shortcut)?.applicationInfo
+            val stamp = info?.let { "${it.sourceDir}:${it.icon}" } ?: "none"
+            "${shortcut.iconSource.name}:${shortcut.packageName}:${shortcut.activityClassName}:$stamp:${glyphRes(shortcut)}"
+        }
+    }
+
     @DrawableRes
     private fun glyphRes(shortcut: HomeShortcut): Int =
         shortcut.folder?.category?.iconRes?.takeIf { shortcut.iconSource == DockIconSource.CATEGORY }
             ?: shortcut.glyph.icon
 
-    private fun loadAppIcon(context: Context, shortcut: HomeShortcut): Drawable? {
-        return try {
-            val launcher = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-            val user = getUserHandleFromString(context, shortcut.user)
-            val activities = launcher.getActivityList(shortcut.packageName, user)
-            val match = activities.firstOrNull {
-                !shortcut.activityClassName.isNullOrBlank() &&
-                    it.componentName.className == shortcut.activityClassName
-            } ?: activities.firstOrNull()
-            match?.getBadgedIcon(context.resources.displayMetrics.densityDpi)
-        } catch (_: Exception) {
-            null
-        }
+    private fun resolveActivity(context: Context, shortcut: HomeShortcut) = try {
+        val launcher = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val user = getUserHandleFromString(context, shortcut.user)
+        val activities = launcher.getActivityList(shortcut.packageName, user)
+        activities.firstOrNull {
+            !shortcut.activityClassName.isNullOrBlank() &&
+                it.componentName.className == shortcut.activityClassName
+        } ?: activities.firstOrNull()
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun loadAppIcon(context: Context, shortcut: HomeShortcut): Drawable? = try {
+        resolveActivity(context, shortcut)?.getBadgedIcon(context.resources.displayMetrics.densityDpi)
+    } catch (_: Exception) {
+        null
     }
 }

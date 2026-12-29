@@ -1,4 +1,4 @@
-- New: create your own custom categories with any name and monochrome icon.
-- Tap New category right inside an app's Group sheet, web/SSH link editor, or dock folder chooser — or manage them and assign apps in bulk in Settings > App drawer & search > Custom categories.
-- Custom categories work everywhere: smart ordering, pinning to the top, and Home dock folders.
-- Long-press any custom category in the drawer to edit or delete it.
+- New: create your own custom categories with any name and monochrome icon across Smart ordering, pinning, and Home dock folders.
+- Tap New category in an app's Group sheet, link editor, or dock folder chooser, or manage them in Settings > App drawer & search > Custom categories.
+- Fixed an intermittent ghost flash when opening Home dock folders.
+- Restored center-zoom app launch animations in Plain background mode across swipes, dock, drawer, search, and calendar.

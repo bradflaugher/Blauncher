@@ -29,6 +29,9 @@ class HomeFolderPopup(
     var openId: String? = null
         private set
 
+    private var isOpening = false
+    private var pendingShow: (() -> Unit)? = null
+
     init {
         layer.setOnClickListener { close() }
         // A tap between two names is not a tap beside the folder.
@@ -42,6 +45,8 @@ class HomeFolderPopup(
             return false
         }
         openId = id
+        isOpening = false
+        pendingShow = null
         // Whatever was open or still closing goes at once; [show] brings the new one in.
         view.animate().cancel()
         layer.isVisible = false
@@ -61,7 +66,24 @@ class HomeFolderPopup(
     ) {
         val home = dock.parent as View
         if (home.height == 0) return
+        // Rebuilt dock buttons report left == width == 0 until laid out; positioning from them
+        // would snap a right-side folder to the far left for one frame. Home's layout listener
+        // calls back once the dock has its real coordinates.
+        if (!dock.isLaidOut || dock.isLayoutRequested) return
         val button = dock.children.find { it.tag == shortcut.id } ?: return
+        if (button.width == 0) return
+
+        // Defer async list updates (such as onResume's getAppList()) until the opening animation
+        // finishes so rows and height do not jump mid-scale.
+        if (layer.isVisible && isOpening) {
+            pendingShow = {
+                if (openId == shortcut.id) {
+                    show(shortcut, folder, name, apps, onOpenApp, onOpenAll, onEdit)
+                }
+            }
+            return
+        }
+
         val aboveDock = home.height - dock.top
         if ((layer.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin != aboveDock) {
             layer.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = aboveDock }
@@ -90,12 +112,19 @@ class HomeFolderPopup(
         if (layer.isVisible) return
         ViewCompat.setAccessibilityPaneTitle(view, name)
         layer.isVisible = true
+        isOpening = true
         view.alpha = 0f
         view.scaleX = CLOSED_SCALE
         view.scaleY = CLOSED_SCALE
         view.animate().alpha(1f).scaleX(1f).scaleY(1f)
-            .setDuration(OPEN_MS).setInterpolator(DecelerateInterpolator(2f)).withEndAction(null)
+            .setDuration(OPEN_MS).setInterpolator(DecelerateInterpolator(1.5f)).withEndAction {
+                isOpening = false
+                val deferred = pendingShow
+                pendingShow = null
+                deferred?.invoke()
+            }
         behind.forEach {
+            it.animate().cancel()
             it.animate().alpha(BEHIND_ALPHA).setDuration(OPEN_MS)
             it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
@@ -104,6 +133,8 @@ class HomeFolderPopup(
     fun close(animate: Boolean = true) {
         if (openId == null) return
         openId = null
+        isOpening = false
+        pendingShow = null
         behind.forEach {
             it.animate().cancel()
             if (animate) it.animate().alpha(1f).setDuration(CLOSE_MS) else it.alpha = 1f

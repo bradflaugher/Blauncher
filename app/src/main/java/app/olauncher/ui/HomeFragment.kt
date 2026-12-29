@@ -116,6 +116,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     /** Cached host views per appWidgetId so resume does not needlessly re-inflate live widgets. */
     private val widgetViews = mutableMapOf<Int, BlauncherWidgetHostView>()
     private var renderedWidgetSignature: String = ""
+    private var renderedDockSignature: String = ""
     private var lastDockWidthPx: Int = 0
     private var pendingSvgImportCallback: ((CustomSvgIcons.CustomIcon) -> Unit)? = null
 
@@ -826,18 +827,45 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         if (changed) prefs.homeShortcuts = resolved
 
         val dock = binding.homeDock
-        dock.removeAllViews()
         if (resolved.isEmpty()) {
+            dock.removeAllViews()
             dock.isVisible = false
+            renderedDockSignature = ""
             return
         }
-        dock.isVisible = true
 
         val count = resolved.size
         val density = resources.displayMetrics.density
         val horizontalMarginPx = resources.getDimensionPixelSize(R.dimen.home_margin_horizontal)
         val availableWidthPx = (dock.width.takeIf { it > 0 }
             ?: (resources.displayMetrics.widthPixels - horizontalMarginPx * 2)).coerceAtLeast(1)
+        val spacing = prefs.dockIconSpacing
+        val signature = buildString {
+            append(availableWidthPx).append(':').append(spacing.name)
+            resolved.forEach { s ->
+                append('|')
+                    .append(s.id).append(':')
+                    .append(s.kind.name).append(':')
+                    .append(s.label).append(':')
+                    .append(prefs.shortcutName(s)).append(':')
+                    .append(DockIconLoader.iconSignature(context, s)).append(':')
+                    .append(s.packageName).append(':')
+                    .append(s.activityClassName).append(':')
+                    .append(s.shortcutId).append(':')
+                    .append(s.user).append(':')
+                    .append(s.url).append(':')
+                    .append(s.folder).append(':')
+                    .append(s.folder?.category?.iconRes)
+            }
+        }
+        if (signature == renderedDockSignature && dock.isVisible && dock.childCount == count) {
+            markFolderButtons()
+            return
+        }
+
+        dock.removeAllViews()
+        dock.isVisible = true
+
         val targetButtonDp = when {
             count >= 6 -> 48
             count == 5 -> 52
@@ -848,7 +876,6 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val slotPx = (availableWidthPx / count).coerceAtLeast(1)
         val buttonSize = minOf(targetButtonPx, (slotPx - minGapPx).coerceAtLeast(1))
 
-        val spacing = prefs.dockIconSpacing
         val interiorGapPx: Int
         val outerMarginPx: Int
         when {
@@ -925,6 +952,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             bindTapAndHold(button, onHold = { editDockShortcut(shortcut) }) { activateDockShortcut(shortcut) }
             dock.addView(button)
         }
+        renderedDockSignature = signature
         markFolderButtons()
     }
 
@@ -1091,6 +1119,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             onImportSvg = { onImported -> launchSvgImport(onImported) },
             onSaved = {
                 prefs.learnTip(Tip.HOME_SHORTCUTS)
+                renderedDockSignature = ""
                 populateHomeDock()
                 populateCoachCard()
             },
@@ -1465,6 +1494,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         stopCoachAnimation()
         widgetViews.clear()
         renderedWidgetSignature = ""
+        renderedDockSignature = ""
         // Already saved with the draft in onPause; the next view restores it from there.
         parkedDraft = ""
         folderPopup?.close(animate = false)

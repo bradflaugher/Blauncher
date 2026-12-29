@@ -77,7 +77,8 @@ fun Context.resetLauncherViaFakeActivity() {
 
 fun Context.openSearch(query: String? = null) {
     val intent = Intent(Intent.ACTION_WEB_SEARCH)
-    intent.putExtra(SearchManager.QUERY, query ?: "")
+        .putExtra(SearchManager.QUERY, query ?: "")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {

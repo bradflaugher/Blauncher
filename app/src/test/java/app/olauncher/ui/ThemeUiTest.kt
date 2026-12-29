@@ -55,7 +55,9 @@ class ThemeUiTest {
         assertEquals(UiModeManager.MODE_NIGHT_YES, nightMode())
         assertEquals(Color.BLACK, (activity.window.decorView.background as ColorDrawable).color)
         assertEquals(Color.WHITE, activity.getColorFromAttr(R.attr.primaryColor))
-        assertFalse(activity.showsWallpaper())
+        assertEquals(Color.TRANSPARENT, activity.getColorFromAttr(R.attr.homeVeilColor))
+        // Keep FLAG_SHOW_WALLPAPER even on Plain so Android uses the launcher center-zoom transition.
+        assertTrue(activity.showsWallpaper())
     }
 
     @Test
@@ -98,6 +100,7 @@ class ThemeUiTest {
 
         val activity = openSettings()
         assertTrue(activity.showsWallpaper())
+        assertEquals(Color.TRANSPARENT, (activity.window.decorView.background as ColorDrawable).color)
         val choose = activity.findViewById<View>(R.id.chooseWallpaper)
         assertEquals(View.VISIBLE, choose.visibility)
         shadowOf(app).clearNextStartedActivities()
