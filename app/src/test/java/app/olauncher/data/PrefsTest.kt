@@ -99,6 +99,81 @@ class PrefsTest {
     }
 
     @Test
+    fun removedCategoryReferencesMigrateCleanlyAcrossAllPrefs() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val raw = context.getSharedPreferences("app.olauncher", 0)
+        val zeros = (0 until 24).joinToString(",") { "0.0000" }
+        val hourTen = (0 until 24).joinToString(",") { if (it == 10) "2.0000" else "0.0000" }
+        raw.edit(commit = true) {
+            putString("PINNED_CATEGORIES", "MAIL,SOCIAL,PRODUCTIVITY,SLEEP,OTHER,AI_AGENTS")
+            putString("APP_CATEGORY_OVERRIDE_com.example.mail", "MAIL")
+            putString("APP_CATEGORY_OVERRIDE_com.example.focus", "PRODUCTIVITY,NEWS")
+            putString("APP_CATEGORY_OVERRIDE_com.example.sleep", "SLEEP")
+            putString("APP_CATEGORY_OVERRIDE_com.example.other", "OTHER")
+            putString("CATEGORY_NAME_MAIL", "Inbox")
+            putString("CATEGORY_NAME_OTHER", "Misc")
+            putString(
+                "WEB_LINKS",
+                """[
+                    {"id":"l1","label":"Mail","url":"https://mail.example.com","categories":["MAIL","SOCIAL"]},
+                    {"id":"l2","label":"Focus","url":"https://docs.example.com","categories":["PRODUCTIVITY"]},
+                    {"id":"l3","label":"Misc","url":"https://example.com","categories":["OTHER"]}
+                ]""".trimIndent(),
+            )
+            putString(
+                "HOME_SHORTCUTS",
+                """[
+                    {"id":"s1","kind":"APP_DRAWER","label":"Apps","glyph":"SEARCH"},
+                    {"id":"s2","kind":"FOLDER","label":"","glyph":"PEOPLE","folder":{"category":"COMMUNICATION","maxApps":6,"picks":["com.whatsapp|0"]}},
+                    {"id":"s3","kind":"FOLDER","label":"Inbox","glyph":"MAIL","folder":{"category":"MAIL","maxApps":8,"picks":["com.google.android.gm|0"]}},
+                    {"id":"s4","kind":"FOLDER","label":"","glyph":"FOCUS","folder":{"category":"PRODUCTIVITY","maxApps":5,"picks":["notion.id|0"]}},
+                    {"id":"s5","kind":"FOLDER","label":"","glyph":"SLEEP","folder":{"category":"SLEEP","maxApps":4,"picks":["com.calm.android|0"]}},
+                    {"id":"s6","kind":"FOLDER","label":"","glyph":"TOOLS","folder":{"category":"OTHER","maxApps":7,"picks":["com.example.misc|0"]}}
+                ]""".trimIndent(),
+            )
+            putString(
+                "CATEGORY_USAGE_DATA",
+                "updated=1000\nPRODUCTIVITY;wd|$hourTen;we|$zeros\nSLEEP;wd|$hourTen;we|$zeros\nOTHER;wd|$hourTen;we|$zeros",
+            )
+        }
+
+        val upgraded = Prefs(context)
+
+        // Pins migrate and deduplicate; OTHER is dropped.
+        assertEquals(
+            listOf(AppCategory.COMMUNICATION, AppCategory.TOOLS, AppCategory.HEALTH, AppCategory.AI_AGENTS),
+            upgraded.pinnedCategories,
+        )
+        // Overrides migrate; OTHER-only override is cleared to automatic.
+        assertEquals(listOf(AppCategory.COMMUNICATION), upgraded.getAppCategoryOverrides("com.example.mail"))
+        assertEquals(listOf(AppCategory.TOOLS, AppCategory.NEWS), upgraded.getAppCategoryOverrides("com.example.focus"))
+        assertEquals(listOf(AppCategory.HEALTH), upgraded.getAppCategoryOverrides("com.example.sleep"))
+        assertNull(upgraded.getAppCategoryOverrides("com.example.other"))
+        // Obsolete custom category renames are removed.
+        assertFalse(raw.contains("CATEGORY_NAME_MAIL"))
+        assertFalse(raw.contains("CATEGORY_NAME_OTHER"))
+        // Web links migrate cleanly.
+        assertEquals(listOf(AppCategory.COMMUNICATION), upgraded.webLink("l1")?.categories)
+        assertEquals(listOf(AppCategory.TOOLS), upgraded.webLink("l2")?.categories)
+        assertEquals(emptyList<AppCategory>(), upgraded.webLink("l3")?.categories)
+        // Home dock folders migrate and deduplicate per category while merging picks.
+        val folders = upgraded.homeShortcuts.mapNotNull { it.folder }
+        assertEquals(
+            listOf(AppCategory.COMMUNICATION, AppCategory.TOOLS, AppCategory.HEALTH),
+            folders.map { it.category },
+        )
+        assertEquals(listOf("com.whatsapp|0", "com.google.android.gm|0"), folders[0].picks)
+        assertEquals(6, folders[0].maxApps)
+        assertEquals(listOf("notion.id|0", "com.example.misc|0"), folders[1].picks)
+        assertEquals(5, folders[1].maxApps)
+        assertEquals(listOf("com.calm.android|0"), folders[2].picks)
+        // SmartOrder usage migrates into TOOLS and HEALTH.
+        val usage = SmartOrder.parse(upgraded.categoryUsageData, upgraded::resolveCategory)!!
+        assertEquals(2.0, usage.weekday[AppCategory.TOOLS]!![10], 0.001)
+        assertEquals(2.0, usage.weekday[AppCategory.HEALTH]!![10], 0.001)
+    }
+
+    @Test
     fun skippingTheTipsSkipsEveryHomeTip() {
         prefs.resetTips()
         prefs.learnAllTips()

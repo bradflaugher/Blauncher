@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.olauncher.helper.Onboarding
+import app.olauncher.helper.SmartOrder
 import app.olauncher.helper.Tip
+import org.json.JSONArray
 
 class Prefs(context: Context) {
     private val PREFS_FILENAME = "app.olauncher"
@@ -128,6 +130,12 @@ class Prefs(context: Context) {
             "HOME_ALIGNMENT",
             "APP_LABEL_ALIGNMENT",
             "DATE_BOLD",
+            // Custom names for removed built-in categories.
+            "CATEGORY_NAME_MAIL",
+            "CATEGORY_NAME_SOCIAL",
+            "CATEGORY_NAME_PRODUCTIVITY",
+            "CATEGORY_NAME_SLEEP",
+            "CATEGORY_NAME_OTHER",
         )
         if (obsoleteKeys.any(prefs::contains)) {
             prefs.edit { obsoleteKeys.forEach(::remove) }
@@ -136,6 +144,7 @@ class Prefs(context: Context) {
         migrateFirstSettingsOpen()
         migrateTipsRevision()
         migrateHomeShortcuts()
+        migrateRemovedCategories()
     }
 
     // Carries over the legacy single shortcut button beside the search bar into the new 0-4
@@ -186,12 +195,163 @@ class Prefs(context: Context) {
             val stored = prefs.getString(PINNED_CATEGORY, null)
             val migrated = when {
                 stored == null || stored == "NONE" -> ""
-                else -> runCatching { AppCategory.valueOf(stored).name }
-                    .getOrDefault(AppCategory.AI_AGENTS.name)
+                else -> migrateRemovedCategoryName(stored)
+                    ?.let { AppCategory.builtInOrNull(it)?.name }
+                    ?: AppCategory.AI_AGENTS.name
             }
             prefs.edit { putString(PINNED_CATEGORIES, migrated) }
         }
         prefs.edit { remove(PINNED_CATEGORY) }
+    }
+
+    /**
+     * Migrates persisted references to removed built-in categories (MAIL, SOCIAL, PRODUCTIVITY,
+     * SLEEP, OTHER) onto their replacements so upgrading users keep their dock folders, pins,
+     * manual app overrides, link tags, and SmartOrder usage history instead of losing them.
+     */
+    private fun migrateRemovedCategories() {
+        // 1. Pinned categories
+        prefs.getString(PINNED_CATEGORIES, null)?.let { raw ->
+            val parts = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            if (parts.any { it in REMOVED_CATEGORY_NAMES }) {
+                val migrated = parts.mapNotNull { migrateRemovedCategoryName(it) }.distinct()
+                prefs.edit { putString(PINNED_CATEGORIES, migrated.joinToString(",")) }
+            }
+        }
+
+        // 2. Per-app manual category overrides
+        val overrideUpdates = mutableListOf<Pair<String, String?>>()
+        prefs.all.forEach { (key, value) ->
+            if (key.startsWith(APP_CATEGORY_OVERRIDE_PREFIX) && value is String) {
+                val parts = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                if (parts.any { it in REMOVED_CATEGORY_NAMES }) {
+                    val migrated = parts.mapNotNull { migrateRemovedCategoryName(it) }.distinct()
+                    overrideUpdates.add(key to migrated.joinToString(",").ifEmpty { null })
+                }
+            }
+        }
+        if (overrideUpdates.isNotEmpty()) {
+            prefs.edit {
+                overrideUpdates.forEach { (key, updated) ->
+                    if (updated == null) remove(key) else putString(key, updated)
+                }
+            }
+        }
+
+        // 3. Web & SSH link category tags
+        prefs.getString(WEB_LINKS, null)?.let { rawJson ->
+            if (REMOVED_CATEGORY_NAMES.any { rawJson.contains("\"$it\"") }) {
+                runCatching {
+                    val array = JSONArray(rawJson)
+                    var changed = false
+                    for (i in 0 until array.length()) {
+                        val obj = array.optJSONObject(i) ?: continue
+                        val cats = obj.optJSONArray("categories") ?: continue
+                        val rawList = (0 until cats.length()).map { cats.optString(it) }
+                        if (rawList.any { it in REMOVED_CATEGORY_NAMES }) {
+                            val migrated = rawList.mapNotNull { migrateRemovedCategoryName(it) }.distinct()
+                            obj.put("categories", JSONArray(migrated))
+                            changed = true
+                        }
+                    }
+                    if (changed) prefs.edit { putString(WEB_LINKS, array.toString()) }
+                }
+            }
+        }
+
+        // 4. Home dock folder shortcuts (merge picks & deduplicate if two folders map to the same category)
+        prefs.getString(HOME_SHORTCUTS, null)?.let { rawJson ->
+            if (REMOVED_CATEGORY_NAMES.any { rawJson.contains("\"$it\"") }) {
+                runCatching {
+                    val array = JSONArray(rawJson)
+                    val migratedArray = JSONArray()
+                    val folderIndexByCategory = mutableMapOf<String, Int>()
+                    var changed = false
+                    for (i in 0 until array.length()) {
+                        val obj = array.optJSONObject(i) ?: continue
+                        val folder = obj.optJSONObject("folder")
+                        if (folder == null) {
+                            migratedArray.put(obj)
+                            continue
+                        }
+                        val oldCategory = folder.optString("category")
+                        val newCategory = migrateRemovedCategoryName(oldCategory, folderFallback = true) ?: oldCategory
+                        if (newCategory != oldCategory) {
+                            folder.put("category", newCategory)
+                            changed = true
+                        }
+                        val existingIdx = folderIndexByCategory[newCategory]
+                        if (existingIdx != null) {
+                            // Merge any unique picks from the duplicate folder into the kept one.
+                            val existingFolder = migratedArray.getJSONObject(existingIdx).getJSONObject("folder")
+                            val mergedPicks = mutableListOf<String>()
+                            val existingPicks = existingFolder.optJSONArray("picks")
+                            if (existingPicks != null) {
+                                for (p in 0 until existingPicks.length()) {
+                                    existingPicks.optString(p).takeIf { it.isNotBlank() }?.let(mergedPicks::add)
+                                }
+                            }
+                            val extraPicks = folder.optJSONArray("picks")
+                            if (extraPicks != null) {
+                                for (p in 0 until extraPicks.length()) {
+                                    val pick = extraPicks.optString(p)
+                                    if (pick.isNotBlank() && pick !in mergedPicks) mergedPicks.add(pick)
+                                }
+                            }
+                            existingFolder.put("picks", JSONArray(mergedPicks))
+                            changed = true
+                        } else {
+                            folderIndexByCategory[newCategory] = migratedArray.length()
+                            migratedArray.put(obj)
+                        }
+                    }
+                    if (changed) prefs.edit { putString(HOME_SHORTCUTS, migratedArray.toString()) }
+                }
+            }
+        }
+
+        // 5. SmartOrder category usage stats
+        prefs.getString(CATEGORY_USAGE_DATA, null)?.let { rawData ->
+            val lines = rawData.lines().filter { it.isNotBlank() }
+            if (lines.size > 1 && lines.drop(1).any { it.substringBefore(';') in REMOVED_CATEGORY_NAMES }) {
+                runCatching {
+                    val updatedAt = lines.first().substringAfter("updated=").toLong()
+                    val stats = SmartOrder.UsageStats(updatedAt)
+                    lines.drop(1).forEach { line ->
+                        val parts = line.split(';')
+                        if (parts.size < 3) return@forEach
+                        val mappedName = migrateRemovedCategoryName(parts[0]) ?: return@forEach
+                        val category = resolveCategory(mappedName) ?: return@forEach
+                        fun parseBuckets(part: String): DoubleArray {
+                            val values = part.substringAfter('|').split(',').map { it.toDouble() }
+                            return DoubleArray(24) { values.getOrElse(it) { 0.0 } }
+                        }
+                        val wd = parseBuckets(parts[1])
+                        val we = parseBuckets(parts[2])
+                        val existingWd = stats.weekday.getOrPut(category) { DoubleArray(24) }
+                        val existingWe = stats.weekend.getOrPut(category) { DoubleArray(24) }
+                        for (h in 0 until 24) {
+                            existingWd[h] += wd[h]
+                            existingWe[h] += we[h]
+                        }
+                    }
+                    prefs.edit { putString(CATEGORY_USAGE_DATA, SmartOrder.serialize(stats)) }
+                }
+            }
+        }
+    }
+
+    private fun migrateRemovedCategoryName(name: String, folderFallback: Boolean = false): String? =
+        when (name) {
+            "MAIL", "SOCIAL" -> AppCategory.COMMUNICATION.name
+            "PRODUCTIVITY" -> AppCategory.TOOLS.name
+            "SLEEP" -> AppCategory.HEALTH.name
+            "OTHER" -> if (folderFallback) AppCategory.TOOLS.name else null
+            else -> name
+        }
+
+    companion object {
+        private val REMOVED_CATEGORY_NAMES = setOf("MAIL", "SOCIAL", "PRODUCTIVITY", "SLEEP", "OTHER")
     }
 
     var firstOpen: Boolean
