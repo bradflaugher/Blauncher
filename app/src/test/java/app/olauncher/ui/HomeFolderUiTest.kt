@@ -6,6 +6,7 @@ import android.os.Process
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
@@ -18,10 +19,13 @@ import app.olauncher.MainViewModel
 import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
+import app.olauncher.data.CustomCategory
 import app.olauncher.data.DockIconSource
+import app.olauncher.data.DockSpacing
 import app.olauncher.data.HomeFolder
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.Prefs
+import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.ShortcutKind
 import app.olauncher.helper.SmartOrder
 import org.junit.Assert.assertEquals
@@ -34,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowDialog
 import java.time.Duration
 
@@ -273,6 +278,125 @@ class HomeFolderUiTest {
         assertEquals(null, link.folder)
         assertEquals(DockIconSource.GLYPH, link.iconSource)
         assertEquals(AGENTS, prefs.homeShortcuts[0])
+    }
+
+    @Test
+    fun refreshingHomeWhileRightFolderIsOpenDoesNotFlashLeft() {
+        val rightFolder = HomeShortcut.folder(AppCategory.COMMUNICATION)
+        prefs.homeShortcuts = listOf(HomeShortcut.appDrawer(), AGENTS, rightFolder)
+        val activity = homeWith(agents(2) + makeApp("Signal", AppCategory.COMMUNICATION))
+        val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+
+        val initialButton = button(activity, 2)
+        initialButton.performClick()
+        settle()
+
+        val folderView = folder(activity)
+        val openTranslationX = folderView.translationX
+        val openPivotX = folderView.pivotX
+        assertTrue("Expected right folder shifted right, was $openTranslationX", openTranslationX > 0f)
+        assertTrue("Expected right folder pivot right of center, was $openPivotX", openPivotX > folderView.width / 2f)
+
+        // Unchanged dock refresh should keep the exact button views and folder position.
+        viewModel.refreshHome()
+        assertTrue(button(activity, 2) === initialButton)
+        assertEquals(openTranslationX, folderView.translationX)
+        assertEquals(openPivotX, folderView.pivotX)
+
+        // Even when the dock actually rebuilds, unlaid-out buttons (left == 0) must not flip
+        // the open folder to the left side for a frame before the next layout pass.
+        prefs.dockIconSpacing = DockSpacing.SPREAD
+        viewModel.refreshHome()
+        assertTrue(
+            "Folder must not flash to the left before dock lays out, was ${folderView.translationX}",
+            folderView.translationX > 0f,
+        )
+        assertTrue(
+            "Folder pivot must not snap to 0 before dock lays out, was ${folderView.pivotX}",
+            folderView.pivotX > folderView.width / 2f,
+        )
+
+        settle()
+        assertTrue(isOpen(activity))
+        assertTrue(folderView.translationX > 0f)
+        assertTrue(folderView.pivotX > folderView.width / 2f)
+    }
+
+    @Test
+    fun appListArrivingMidOpenDoesNotRebuildFolderUntilAnimationEnds() {
+        prefs.homeShortcuts = listOf(AGENTS)
+        val activity = homeWith(agents(2))
+        val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        try {
+            button(activity, 0).performClick()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            assertTrue(isOpen(activity))
+            assertEquals(listOf("Agents", "Agent 1", "Agent 2"), texts(activity))
+
+            // An async app list refresh arriving mid-open is deferred until the open animation lands.
+            viewModel.appList.value = agents(5)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            assertEquals(listOf("Agents", "Agent 1", "Agent 2"), texts(activity))
+
+            settle()
+            assertEquals(listOf("Agents", "Agent 1", "Agent 2", "Agent 3", "Agent 4", "Agent 5"), texts(activity))
+        } finally {
+            ShadowChoreographer.reset()
+        }
+    }
+
+    @Test
+    fun closingOrSwitchingFolderMidOpenDropsDeferredAppListUpdate() {
+        val chat = HomeShortcut.folder(AppCategory.COMMUNICATION)
+        prefs.homeShortcuts = listOf(AGENTS, chat)
+        val activity = homeWith(agents(2) + makeApp("Signal", AppCategory.COMMUNICATION))
+        val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        try {
+            // Close mid-open with a deferred update queued: closing drops it.
+            button(activity, 0).performClick()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            viewModel.appList.value = agents(4) + makeApp("Signal", AppCategory.COMMUNICATION)
+            activity.onBackPressedDispatcher.onBackPressed()
+            settle()
+            assertFalse(isOpen(activity))
+
+            // Switch to another folder mid-open with a deferred update queued: the second folder wins.
+            button(activity, 0).performClick()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            viewModel.appList.value = agents(5) + makeApp("Signal", AppCategory.COMMUNICATION)
+            button(activity, 1).performClick()
+            settle()
+            assertTrue(isOpen(activity))
+            assertEquals(listOf("Chat", "Signal"), texts(activity))
+        } finally {
+            ShadowChoreographer.reset()
+        }
+    }
+
+    @Test
+    fun editingCustomCategoryIconRefreshesDockFolderButton() {
+        val custom = CustomCategory(id = "CUSTOM_work", name = "Work", glyph = ShortcutGlyph.BRIEFCASE)
+        prefs.customCategories = listOf(custom)
+        prefs.homeShortcuts = listOf(HomeShortcut.folder(custom.toAppCategory()))
+        val activity = homeWith(agents(1))
+        val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+
+        val beforeButton = button(activity, 0) as ImageView
+        assertEquals(ShortcutGlyph.BRIEFCASE.icon, shadowOf(beforeButton.drawable).createdFromResId)
+
+        // Icon-only edit keeps the same category id and name, so the dock signature must include iconRes.
+        prefs.customCategories = listOf(custom.copy(glyph = ShortcutGlyph.ROCKET))
+        viewModel.refreshHome()
+        settle()
+
+        val afterButton = button(activity, 0) as ImageView
+        assertEquals(ShortcutGlyph.ROCKET.icon, shadowOf(afterButton.drawable).createdFromResId)
     }
 
     private fun homeWith(apps: List<AppModel>): MainActivity {

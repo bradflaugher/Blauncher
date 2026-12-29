@@ -1,6 +1,9 @@
 package app.olauncher.ui
 
+import android.app.SearchManager
+import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
@@ -21,6 +24,7 @@ import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
+import app.olauncher.data.SearchEngine
 import app.olauncher.helper.Typefaces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -136,7 +140,65 @@ class HomeSearchTest {
         val started = shadowOf(activity).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, started.action)
         assertTrue(started.dataString!!.endsWith("?q=weather"))
+        assertTrue((started.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
         assertEquals("", activity.findViewById<EditText>(R.id.searchInput).text.toString())
+    }
+
+    @Test
+    fun tappingDateOpensCalendarInNewTask() {
+        val activity = homeWithApps("Maps")
+        shadowOf(activity).clearNextStartedActivities()
+
+        activity.findViewById<View>(R.id.date).performClick()
+        idle()
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertTrue((started.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+    }
+
+    @Test
+    fun browserSearchEngineUsesNewTaskAndDistinctQueryIdentifier() {
+        Prefs(app).searchEngine = SearchEngine.BROWSER
+        val activity = homeWithApps("Maps")
+
+        // Fallback (no default browser resolved): ACTION_WEB_SEARCH gets NEW_TASK + identifier.
+        type(activity, "first query")
+        activity.findViewById<EditText>(R.id.searchInput).onEditorAction(EditorInfo.IME_ACTION_GO)
+        idle()
+        val fallback = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_WEB_SEARCH, fallback.action)
+        assertEquals("first query", fallback.getStringExtra(SearchManager.QUERY))
+        assertEquals("first query", fallback.identifier)
+        assertTrue((fallback.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+
+        // Targeted default browser: also carries NEW_TASK and distinct query identifier.
+        val browser = ComponentName("test.browser", "test.browser.Main")
+        val pm = shadowOf(app.packageManager)
+        pm.addActivityIfNotPresent(browser)
+        pm.addIntentFilterForActivity(
+            browser,
+            IntentFilter(Intent.ACTION_VIEW).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                addDataScheme("https")
+            },
+        )
+        pm.addIntentFilterForActivity(
+            browser,
+            IntentFilter(Intent.ACTION_WEB_SEARCH).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+            },
+        )
+        type(activity, "second query")
+        activity.findViewById<EditText>(R.id.searchInput).onEditorAction(EditorInfo.IME_ACTION_GO)
+        idle()
+        val targeted = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_WEB_SEARCH, targeted.action)
+        assertEquals("test.browser", targeted.`package`)
+        assertEquals("second query", targeted.getStringExtra(SearchManager.QUERY))
+        assertEquals("second query", targeted.identifier)
+        assertTrue((targeted.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
     }
 
     // Real text measurement: the default stand-in never wraps, which hid this bug once.

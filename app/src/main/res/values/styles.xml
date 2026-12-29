@@ -6,6 +6,11 @@
 
         <item name="android:colorEdgeEffect">@android:color/transparent</item>
 
+        <!-- Restored for Plain mode: Home must carry FLAG_SHOW_WALLPAPER so Android uses the
+             launcher center-zoom transition when opening apps instead of sliding them in from the
+             right (public ActivityOptions are ignored for task launches on Android 16+). The
+             opaque @color/paper background keeps Plain mode solid. -->
+        <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:windowFullscreen">false</item>
         <item name="android:windowLightStatusBar">@bool/light_theme</item>

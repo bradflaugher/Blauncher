@@ -2,6 +2,10 @@ package app.olauncher.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
 import android.graphics.Rect
 import android.os.Looper
 import android.os.Process
@@ -489,6 +493,66 @@ class HomeDockUiTest {
         assertEquals(ShortcutKind.SSH_LINK, saved.kind)
         assertEquals("ssh://brad@omarchy/#antigravity", saved.url)
         assertEquals(ShortcutGlyph.ANTIGRAVITY, saved.glyph)
+    }
+
+    @Test
+    fun updatingAppIconReloadsDockButtonOnRefreshHome() {
+        val pkg = "com.example.updatingapp"
+        val user = Process.myUserHandle()
+        val launcher = app.getSystemService(LauncherApps::class.java)
+        val shadowLauncher = shadowOf(launcher)
+        val activityInfo = ActivityInfo().apply {
+            packageName = pkg
+            name = "$pkg.Main"
+            applicationInfo = ApplicationInfo().apply {
+                packageName = pkg
+                sourceDir = "/data/app/v1/base.apk"
+                icon = 1
+            }
+        }
+        val internalClass = Class.forName("android.content.pm.LauncherActivityInfoInternal")
+        val internalCtor = internalClass.declaredConstructors.first { ActivityInfo::class.java in it.parameterTypes }
+        internalCtor.isAccessible = true
+        val internal = internalCtor.newInstance(*internalCtor.parameterTypes.map { type ->
+            when (type) {
+                ActivityInfo::class.java -> activityInfo
+                android.os.UserHandle::class.java -> user
+                Boolean::class.javaPrimitiveType -> false
+                Int::class.javaPrimitiveType -> 0
+                else -> null
+            }
+        }.toTypedArray())
+        val launcherActivityInfo = org.robolectric.util.ReflectionHelpers.callConstructor(
+            LauncherActivityInfo::class.java,
+            org.robolectric.util.ReflectionHelpers.ClassParameter.from(android.content.Context::class.java, app),
+            org.robolectric.util.ReflectionHelpers.ClassParameter.from(internalClass, internal),
+        )
+        shadowLauncher.addEnabledPackage(user, pkg)
+        shadowLauncher.addActivity(user, launcherActivityInfo)
+        Prefs(app).homeShortcuts = listOf(
+            HomeShortcut(
+                id = "app-slot",
+                kind = ShortcutKind.APP,
+                label = "Updating App",
+                glyph = ShortcutGlyph.GLOBE,
+                iconSource = DockIconSource.APP_ICON_COLOR,
+                packageName = pkg,
+                activityClassName = "$pkg.Main",
+                user = user.toString(),
+            ),
+        )
+        val activity = activityRule.buildMainActivity()
+        idle()
+        val dock = activity.findViewById<LinearLayout>(R.id.homeDock)
+        val beforeButton = dock.getChildAt(0)
+
+        // Simulate an app update changing its APK sourceDir and icon resource.
+        activityInfo.applicationInfo.sourceDir = "/data/app/v2/base.apk"
+        activityInfo.applicationInfo.icon = 2
+        ViewModelProvider(activity)[MainViewModel::class.java].refreshHome()
+        idle()
+
+        assertTrue("Expected dock button to rebuild after app update", dock.getChildAt(0) !== beforeButton)
     }
 
     @Test

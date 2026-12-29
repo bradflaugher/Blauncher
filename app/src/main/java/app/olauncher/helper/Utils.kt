@@ -365,7 +365,8 @@ fun openAppInfo(context: Context, userHandle: UserHandle, packageName: String) {
 
 fun openSearch(context: Context) {
     val intent = Intent(Intent.ACTION_WEB_SEARCH)
-    intent.putExtra(SearchManager.QUERY, "")
+        .putExtra(SearchManager.QUERY, "")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
@@ -402,7 +403,10 @@ fun sendSearch(context: Context, engine: SearchEngine, query: String): Boolean {
     val url = engine.searchUrl(trimmed)
     if (url != null) return openSearchUrl(context, url)
 
-    val webSearch = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, trimmed)
+    val webSearch = Intent(Intent.ACTION_WEB_SEARCH)
+        .setIdentifier(trimmed)
+        .putExtra(SearchManager.QUERY, trimmed)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val browser = defaultBrowserPackage(context)
     if (browser != null) {
         val targeted = Intent(webSearch).setPackage(browser)
@@ -426,7 +430,7 @@ fun sendSearch(context: Context, engine: SearchEngine, query: String): Boolean {
 }
 
 private fun openSearchUrl(context: Context, url: String): Boolean = try {
-    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     true
 } catch (e: Exception) {
     e.printStackTrace()
@@ -474,11 +478,12 @@ fun openCalendar(context: Context) {
             .buildUpon()
             .appendPath("time")
             .build()
-        context.startActivity(Intent(Intent.ACTION_VIEW, calendarUri))
+        context.startActivity(Intent(Intent.ACTION_VIEW, calendarUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {
         try {
             val intent = Intent(Intent.ACTION_MAIN)
-            intent.addCategory(Intent.CATEGORY_APP_CALENDAR)
+                .addCategory(Intent.CATEGORY_APP_CALENDAR)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         } catch (e: Exception) {
             e.printStackTrace()
@@ -503,7 +508,7 @@ fun Context.copyToClipboard(text: String) {
 fun Context.openUrl(url: String) {
     if (url.isEmpty()) return
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
         showToast(R.string.no_app_for_link)
     }
@@ -515,7 +520,7 @@ fun Context.openUrl(url: String) {
  */
 fun Context.rateApp() {
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, Constants.URL_PLAY_STORE_APP.toUri()))
+        startActivity(Intent(Intent.ACTION_VIEW, Constants.URL_PLAY_STORE_APP.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
         openUrl(Constants.URL_PLAY_STORE)
     }
@@ -693,7 +698,8 @@ fun Context.isSystemApp(packageName: String, user: UserHandle? = null): Boolean 
 
 fun Context.uninstall(packageName: String) {
     val intent = Intent(Intent.ACTION_DELETE)
-    intent.data = Uri.parse("package:$packageName")
+        .setData(Uri.parse("package:$packageName"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {
