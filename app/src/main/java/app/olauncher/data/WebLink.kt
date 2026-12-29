@@ -1,6 +1,7 @@
 package app.olauncher.data
 
 import android.net.Uri
+import app.olauncher.helper.AppCategorizer
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -9,7 +10,7 @@ import java.util.UUID
  * A web or SSH link the user added to the drawer. It is listed, searched, grouped and ordered like
  * an app; a tap opens an http(s) [url] in the browser or hands an `ssh://` [url] to an installed
  * SSH client (such as ConnectBot). [label] may be blank, in which case the row shows [defaultLabel].
- * With no [categories] it sits under Other.
+ * With no [categories] it is categorized automatically.
  */
 data class WebLink(
     val id: String = UUID.randomUUID().toString(),
@@ -24,7 +25,8 @@ data class WebLink(
     val displayLabel: String get() = label.trim().ifBlank { defaultLabel(url) }
 
     /** The groups the link is listed under; never empty. */
-    val groups: List<AppCategory> get() = categories.distinct().ifEmpty { listOf(AppCategory.OTHER) }
+    val groups: List<AppCategory>
+        get() = categories.distinct().ifEmpty { listOf(AppCategorizer.categorizeLink(displayLabel, url)) }
 
     companion object {
         /** Whether [url] uses the `ssh://` scheme. */

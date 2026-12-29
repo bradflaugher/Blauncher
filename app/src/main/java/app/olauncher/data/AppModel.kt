@@ -42,7 +42,7 @@ sealed class AppModel : Comparable<AppModel> {
         val activityClassName: String?,
         override val isNew: Boolean = false,
         override val user: UserHandle,
-        override val category: AppCategory = AppCategory.OTHER,
+        override val category: AppCategory = AppCategory.TOOLS,
     ) : AppModel()
 
     data class PinnedShortcut(
@@ -52,7 +52,7 @@ sealed class AppModel : Comparable<AppModel> {
         val shortcutId: String,
         override val isNew: Boolean = false,
         override val user: UserHandle,
-        override val category: AppCategory = AppCategory.OTHER,
+        override val category: AppCategory = AppCategory.TOOLS,
     ) : AppModel()
 
     /**
@@ -66,7 +66,7 @@ sealed class AppModel : Comparable<AppModel> {
         override val key: CollationKey?,
         val linkId: String,
         val url: String,
-        override val category: AppCategory = AppCategory.OTHER,
+        override val category: AppCategory = AppCategory.TOOLS,
         override val user: UserHandle = android.os.Process.myUserHandle(),
     ) : AppModel() {
         override val appPackage: String = packageFor(linkId)

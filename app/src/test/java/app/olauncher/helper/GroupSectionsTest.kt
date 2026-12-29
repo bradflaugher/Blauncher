@@ -49,12 +49,12 @@ class GroupSectionsTest {
     fun privateSpaceKeepsItsPlaceAndGroupsItsOwnApps() {
         val withPrivate = rows + Row("Private space", null, section = true) + Row("Signal", AppCategory.COMMUNICATION)
         assertEquals(
-            listOf("[Agents 2]", "[Video 2 ✦]", "[Travel 1]", "Private space", "[Chat 1 open]", "Signal"),
+            listOf("[Agents 2]", "[Video 2 ✦]", "[Travel 1]", "Private space", "[Messages 1 open]", "Signal"),
             build(withPrivate, expanded = GroupSections.key(1, AppCategory.COMMUNICATION)),
         )
         // The same key in the main section opens nothing in Private Space.
         assertEquals(
-            listOf("[Agents 2]", "[Video 2 ✦]", "[Travel 1]", "Private space", "[Chat 1]"),
+            listOf("[Agents 2]", "[Video 2 ✦]", "[Travel 1]", "Private space", "[Messages 1]"),
             build(withPrivate, expanded = GroupSections.key(0, AppCategory.COMMUNICATION)),
         )
     }

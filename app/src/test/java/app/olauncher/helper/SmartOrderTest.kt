@@ -14,7 +14,7 @@ class SmartOrderTest {
 
     @Test
     fun pinnedGroupsLeadInTheirOwnOrder() {
-        val pinned = listOf(AppCategory.PRODUCTIVITY, AppCategory.AI_AGENTS)
+        val pinned = listOf(AppCategory.TOOLS, AppCategory.AI_AGENTS)
         val order = SmartOrder.orderCategories(pinned, null, minuteOfDay = 20 * 60, weekend = false)
         assertEquals(pinned, order.take(2))
         assertEquals(AppCategory.entries.toSet(), order.toSet())
@@ -36,22 +36,18 @@ class SmartOrderTest {
     fun priorsFollowTheDayWithoutAnyLearning() {
         val earlyMorning = SmartOrder.orderCategories(emptyList(), null, 6 * 60, weekend = false)
         assertTrue(rank(earlyMorning, AppCategory.NEWS) < rank(earlyMorning, AppCategory.MEDIA))
-        assertTrue(rank(earlyMorning, AppCategory.NEWS) < rank(earlyMorning, AppCategory.PRODUCTIVITY))
+        assertTrue(rank(earlyMorning, AppCategory.NEWS) < rank(earlyMorning, AppCategory.TOOLS))
 
         val workMorning = SmartOrder.orderCategories(emptyList(), null, 10 * 60, weekend = false)
-        assertEquals(AppCategory.PRODUCTIVITY, workMorning.first())
+        assertEquals(AppCategory.TOOLS, workMorning.first())
 
         val evening = SmartOrder.orderCategories(emptyList(), null, 20 * 60 + 30, weekend = false)
         assertEquals(AppCategory.MEDIA, evening.first())
-        assertTrue(rank(evening, AppCategory.SLEEP) <= 2)
-
-        val bedtime = SmartOrder.orderCategories(emptyList(), null, 22 * 60, weekend = false)
-        assertEquals(AppCategory.SLEEP, bedtime.first())
-        assertTrue(rank(earlyMorning, AppCategory.SLEEP) > rank(earlyMorning, AppCategory.NEWS))
+        assertTrue(rank(evening, AppCategory.BOOKS) <= 2)
 
         val weekendMorning = SmartOrder.orderCategories(emptyList(), null, 9 * 60, weekend = true)
-        assertTrue(rank(weekendMorning, AppCategory.HEALTH) < rank(weekendMorning, AppCategory.PRODUCTIVITY))
-        assertTrue(rank(weekendMorning, AppCategory.NEWS) < rank(weekendMorning, AppCategory.PRODUCTIVITY))
+        assertTrue(rank(weekendMorning, AppCategory.HEALTH) < rank(weekendMorning, AppCategory.TOOLS))
+        assertTrue(rank(weekendMorning, AppCategory.NEWS) < rank(weekendMorning, AppCategory.TOOLS))
     }
 
     @Test
@@ -105,7 +101,7 @@ class SmartOrderTest {
             nowMillis = dayMillis + 90 * dayMillis,
         )
         // After three quiet months the priors take over again.
-        assertEquals(AppCategory.PRODUCTIVITY, monthLater.first())
+        assertEquals(AppCategory.TOOLS, monthLater.first())
     }
 
     @Test

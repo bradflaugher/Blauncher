@@ -45,28 +45,14 @@ object SmartOrder {
     private val priors = mapOf(
         AppCategory.AI_AGENTS to Curve(0.35, listOf()),
         AppCategory.COMMUNICATION to Curve(
-            0.22,
-            listOf(Peak(8.0, 3.0, 0.35), Peak(18.0, 4.0, 0.45)),
-        ),
-        AppCategory.MAIL to Curve(
-            0.15,
-            weekday = listOf(Peak(8.5, 2.5, 0.5), Peak(14.0, 3.0, 0.35)),
-            weekend = listOf(Peak(10.0, 3.0, 0.25)),
-        ),
-        AppCategory.SOCIAL to Curve(
-            0.08,
-            weekday = listOf(Peak(12.5, 2.0, 0.3), Peak(20.0, 2.5, 0.4)),
-            weekend = listOf(Peak(10.5, 3.0, 0.35), Peak(19.5, 3.0, 0.4)),
+            0.24,
+            weekday = listOf(Peak(8.5, 2.5, 0.45), Peak(13.5, 3.0, 0.30), Peak(18.5, 3.5, 0.45)),
+            weekend = listOf(Peak(10.0, 3.0, 0.35), Peak(19.0, 3.5, 0.45)),
         ),
         AppCategory.FAMILY to Curve(
             0.08,
             weekday = listOf(Peak(7.5, 1.5, 0.45), Peak(15.5, 2.0, 0.45)),
             weekend = listOf(Peak(10.0, 3.0, 0.35)),
-        ),
-        AppCategory.PRODUCTIVITY to Curve(
-            0.05,
-            weekday = listOf(Peak(10.0, 2.5, 0.8), Peak(14.5, 3.0, 0.75)),
-            weekend = listOf(Peak(11.0, 3.0, 0.2)),
         ),
         AppCategory.NEWS to Curve(
             0.1,
@@ -120,13 +106,14 @@ object SmartOrder {
         ),
         AppCategory.HEALTH to Curve(
             0.08,
-            weekday = listOf(Peak(6.5, 1.5, 0.65), Peak(12.0, 1.5, 0.45)),
-            weekend = listOf(Peak(9.0, 3.0, 0.75)),
+            weekday = listOf(Peak(6.5, 1.5, 0.65), Peak(12.0, 1.5, 0.45), Peak(22.0, 2.0, 0.35)),
+            weekend = listOf(Peak(9.0, 3.0, 0.75), Peak(22.0, 2.0, 0.35)),
         ),
-        // Wind-down: climbs into the top few from about 8:30 pm and leads late at night.
-        AppCategory.SLEEP to Curve(0.02, listOf(Peak(22.0, 2.0, 1.0))),
-        AppCategory.TOOLS to Curve(0.08, listOf()),
-        AppCategory.OTHER to Curve(0.0, listOf()),
+        AppCategory.TOOLS to Curve(
+            0.10,
+            weekday = listOf(Peak(10.0, 2.5, 0.75), Peak(14.5, 3.0, 0.70)),
+            weekend = listOf(Peak(11.0, 3.0, 0.2)),
+        ),
     )
 
     /**

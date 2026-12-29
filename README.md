@@ -99,9 +99,11 @@ for a rating).
   apps (or **Apps & search**) of your choice (the first swipe each way asks
   which).
 - **Search, or pick a category.** With nothing typed, your apps come up as a
-  short list of categories sorted on-device (Agents, Chat, Mail, Social,
-  Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, Tools,
-  and more), each with a small monochrome glyph and its app count.
+  short list of categories sorted on-device (Agents, Messages, Family, News,
+  Video, Audio, Books, Games, Money, Shopping, Travel, Dining, Events, Health,
+  and Tools), each with a small monochrome glyph and its app count. A compact
+  on-device semantic embedding model places unfamiliar apps into the closest
+  available category automatically, so there is no catch-all "Other" bucket.
   Tap one to list its apps; opening another closes it, so the list always
   fits above the keyboard. Long-press an app to change its categories,
   including several at once, or tap **New category** right there (or in
@@ -129,8 +131,7 @@ for a rating).
   links in your browser and `ssh://` links in your installed SSH client (such as
   ConnectBot).
 - **An order that follows your day.** Groups shift with the time of day, news
-  in the morning, focus during work, video and books in the evening, sleep and
-  meditation from about 8:30 pm, then sharpen from
+  in the morning, tools during work, video and books in the evening, then sharpen from
   the apps you actually open. Inside each group, the apps you open most come
   first. Pin any groups to the top; Agents is pinned by
   default. Reset the learning any time in Settings.
@@ -284,4 +285,6 @@ GPL-3.0. See [`LICENSE`](LICENSE). Blauncher began as a fork of
 [Olauncher](https://github.com/tanujnotes/Olauncher) by Tanuj Notes and is
 released under the same terms. Built-in monochrome dock icons include assets
 from [Lucide](https://lucide.dev/) (ISC), [Simple Icons](https://simpleicons.org/)
-(CC0-1.0), and [LobeHub Icons](https://lobehub.com/icons) (MIT).
+(CC0-1.0), and [LobeHub Icons](https://lobehub.com/icons) (MIT). On-device
+category embeddings are distilled offline from
+[minishlab/potion-base-8M](https://huggingface.co/minishlab/potion-base-8M) (MIT).

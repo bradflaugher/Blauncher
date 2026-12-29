@@ -3,6 +3,8 @@ package app.olauncher.helper
 import android.content.pm.ApplicationInfo
 import app.olauncher.data.AppCategory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppCategorizerTest {
@@ -36,12 +38,12 @@ class AppCategorizerTest {
             "com.economist.lamarr The Economist" to AppCategory.NEWS,
             "com.bbc.news BBC News" to AppCategory.NEWS,
             "flipboard.app Flipboard" to AppCategory.NEWS,
-            "com.google.android.gm Gmail" to AppCategory.MAIL,
-            "com.microsoft.office.outlook Outlook" to AppCategory.MAIL,
-            "ch.protonmail.android Proton Mail" to AppCategory.MAIL,
-            "com.Slack Slack" to AppCategory.PRODUCTIVITY,
-            "com.microsoft.teams Teams" to AppCategory.PRODUCTIVITY,
-            "notion.id Notion" to AppCategory.PRODUCTIVITY,
+            "com.google.android.gm Gmail" to AppCategory.COMMUNICATION,
+            "com.microsoft.office.outlook Outlook" to AppCategory.COMMUNICATION,
+            "ch.protonmail.android Proton Mail" to AppCategory.COMMUNICATION,
+            "com.Slack Slack" to AppCategory.COMMUNICATION,
+            "com.microsoft.teams Teams" to AppCategory.COMMUNICATION,
+            "notion.id Notion" to AppCategory.TOOLS,
             "com.strava Strava" to AppCategory.HEALTH,
             "com.whatsapp WhatsApp" to AppCategory.COMMUNICATION,
             "com.google.android.apps.dynamite Google Chat" to AppCategory.COMMUNICATION,
@@ -54,10 +56,10 @@ class AppCategorizerTest {
             "com.anthropic.claude Claude" to AppCategory.AI_AGENTS,
             "com.google.android.apps.bard Gemini" to AppCategory.AI_AGENTS,
             "ai.perplexity.app.android Perplexity" to AppCategory.AI_AGENTS,
-            "com.getsomeheadspace.android Headspace" to AppCategory.SLEEP,
-            "com.calm.android Calm" to AppCategory.SLEEP,
-            "com.example.zen Daily Meditation" to AppCategory.SLEEP,
-            "com.example.tracker Sleep Tracker" to AppCategory.SLEEP,
+            "com.getsomeheadspace.android Headspace" to AppCategory.HEALTH,
+            "com.calm.android Calm" to AppCategory.HEALTH,
+            "com.example.zen Daily Meditation" to AppCategory.HEALTH,
+            "com.example.tracker Sleep Tracker" to AppCategory.HEALTH,
         )
 
         examples.forEach { (app, expected) ->
@@ -152,17 +154,17 @@ class AppCategorizerTest {
     }
 
     @Test
-    fun chatMailSocialFamilyAndWorkAreSeparate() {
+    fun messagesFamilyAndToolsAreSeparate() {
         assertEquals(
             AppCategory.COMMUNICATION,
             AppCategorizer.categoryFromText("com.example.chat Personal Chat"),
         )
         assertEquals(
-            AppCategory.MAIL,
+            AppCategory.COMMUNICATION,
             AppCategorizer.categoryFromText("com.example.inbox Fast Email"),
         )
         assertEquals(
-            AppCategory.SOCIAL,
+            AppCategory.COMMUNICATION,
             AppCategorizer.resolveCategory(
                 null,
                 "com.example.feed",
@@ -175,8 +177,12 @@ class AppCategorizerTest {
             AppCategorizer.categoryFromText("com.example.kids School Parent Portal"),
         )
         assertEquals(
-            AppCategory.PRODUCTIVITY,
+            AppCategory.COMMUNICATION,
             AppCategorizer.categoryFromText("com.example.work Team Meeting"),
+        )
+        assertEquals(
+            AppCategory.TOOLS,
+            AppCategorizer.categoryFromText("com.example.notes Markdown Notes"),
         )
     }
 
@@ -187,13 +193,19 @@ class AppCategorizerTest {
                 "example.camera",
                 "Family Camera",
                 ApplicationInfo.CATEGORY_IMAGE,
+                AppCategory.FAMILY,
+            ),
+            CategoryExample(
+                "example.camera",
+                "Portrait Camera",
+                ApplicationInfo.CATEGORY_IMAGE,
                 AppCategory.COMMUNICATION,
             ),
             CategoryExample(
                 "example.teams",
                 "Teams",
                 ApplicationInfo.CATEGORY_PRODUCTIVITY,
-                AppCategory.PRODUCTIVITY,
+                AppCategory.COMMUNICATION,
             ),
             CategoryExample(
                 "example.wallet",
@@ -324,7 +336,7 @@ class AppCategorizerTest {
             "com.android.settings Settings" to AppCategory.TOOLS,
             "com.google.android.apps.chromecast.app Google Home" to AppCategory.TOOLS,
             "com.google.android.apps.messaging Messages" to AppCategory.COMMUNICATION,
-            "com.instagram.android Instagram" to AppCategory.SOCIAL,
+            "com.instagram.android Instagram" to AppCategory.COMMUNICATION,
             "com.venmo Venmo" to AppCategory.FINANCE,
             "com.chase.sig.android Chase" to AppCategory.FINANCE,
             "com.amazon.mShop.android.shopping Amazon Shopping" to AppCategory.SHOPPING,
@@ -332,7 +344,7 @@ class AppCategorizerTest {
             "com.ubercab.eats Uber Eats" to AppCategory.SHOPPING,
             "com.zhiliaoapp.musically TikTok" to AppCategory.MEDIA,
             "com.nytimes.crossword NYT Games" to AppCategory.GAMES,
-            "com.x8bit.bitwarden Bitwarden" to AppCategory.PRODUCTIVITY,
+            "com.x8bit.bitwarden Bitwarden" to AppCategory.TOOLS,
             "com.fitbit.FitbitMobile Fitbit" to AppCategory.HEALTH,
             "com.king.candycrushsaga Candy Crush Saga" to AppCategory.GAMES,
             "com.youneedabudget.evergreen.app YNAB" to AppCategory.FINANCE,
@@ -346,18 +358,18 @@ class AppCategorizerTest {
     fun aKnownPackageMatchesItselfAndWhatIsUnderItOnly() {
         // "com.chess" covers its own app, not an unrelated package that merely starts alike.
         assertEquals(AppCategory.GAMES, AppCategorizer.categoryFromText("com.chess.puzzles Puzzles"))
-        assertEquals(AppCategory.OTHER, AppCategorizer.categoryFromText("com.chessclub.app Chessclub"))
+        assertEquals(AppCategory.TOOLS, AppCategorizer.categoryFromText("com.chessclub.app Utility"))
     }
 
     @Test
     fun wordsThatMisledBeforeNoLongerDo() {
-        assertEquals(AppCategory.OTHER, AppCategorizer.categoryFromText("com.example.homes Home Finder"))
+        assertEquals(AppCategory.TOOLS, AppCategorizer.categoryFromText("com.example.homes Home Finder"))
         assertEquals(AppCategory.SHOPPING, AppCategorizer.categoryFromText("com.rfi.sams.android Sam's Club"))
     }
 
     @Test
     fun theDeclaredCategoryOutweighsAStrayWordInThePackage() {
-        // "call" in the package alone used to send this game to People.
+        // "call" in the package alone used to send this game to Messages.
         assertEquals(
             AppCategory.GAMES,
             AppCategorizer.resolveCategory(null, "com.example.call.duty", "Warzone", ApplicationInfo.CATEGORY_GAME),
@@ -369,11 +381,70 @@ class AppCategorizerTest {
         )
     }
 
+    @Test
+    fun embeddingModelCategorizesUnfamiliarAppsIntoAvailableCategories() {
+        assertNotNull("Bundled embedding model should load", CategoryEmbeddingModel.embed("savings"))
+
+        val unseenExamples = mapOf(
+            "com.example.pelican Savings Vault" to AppCategory.FINANCE,
+            "com.example.invest Dividend Portfolio" to AppCategory.FINANCE,
+            "com.example.bake Sourdough Recipe Keeper" to AppCategory.DINING,
+            "com.example.wine Sommelier Cellar" to AppCategory.DINING,
+            "com.example.hike Mountain Trail Navigator" to AppCategory.TRAVEL,
+            "com.example.cruise Caribbean Cruise Planner" to AppCategory.TRAVEL,
+            "com.example.bp Blood Pressure Monitor" to AppCategory.HEALTH,
+            "com.example.migraine Migraine Symptom Diary" to AppCategory.HEALTH,
+            "com.example.dentist Smile Dental Clinic" to AppCategory.HEALTH,
+            "com.example.symphony Philharmonic Concert Hall" to AppCategory.EVENTS,
+            "com.example.comedy Standup Comedy Club" to AppCategory.EVENTS,
+            "com.example.dungeon Dungeon Crawler Quest" to AppCategory.GAMES,
+            "com.example.mahjong Classic Mahjong" to AppCategory.GAMES,
+            "com.example.vinyl Vinyl Record Discography" to AppCategory.AUDIO,
+            "com.example.guitar Acoustic Guitar Chords" to AppCategory.AUDIO,
+            "com.example.films Indie Short Films" to AppCategory.MEDIA,
+            "com.example.gazette Morning Gazette" to AppCategory.NEWS,
+            "com.example.dict Oxford Dictionary" to AppCategory.BOOKS,
+            "com.example.poem Classic Poetry Anthology" to AppCategory.BOOKS,
+            "com.example.parcel Shipment Parcel Tracker" to AppCategory.SHOPPING,
+            "com.example.thrift Vintage Thrift Boutique" to AppCategory.SHOPPING,
+            "com.example.pager Walkie Talkie Intercom" to AppCategory.COMMUNICATION,
+            "com.example.prompt LLM Prompt Playground" to AppCategory.AI_AGENTS,
+            "com.example.chores Kids Allowance Chores" to AppCategory.FAMILY,
+        )
+        unseenExamples.forEach { (app, expected) ->
+            assertEquals(app, expected, AppCategorizer.categoryFromText(app))
+        }
+
+        // Completely opaque names still land cleanly in an available category (never "Other").
+        val opaque = AppCategorizer.categoryFromText("com.a1.b2 12345")
+        assertTrue(opaque in AppCategory.entries)
+        assertEquals(AppCategory.TOOLS, opaque)
+    }
+
+    @Test
+    fun untaggedLinksAreCategorizedIntoAvailableCategories() {
+        assertEquals(
+            AppCategory.NEWS,
+            AppCategorizer.categorizeLink("HN", "https://news.ycombinator.com"),
+        )
+        assertEquals(
+            AppCategory.COMMUNICATION,
+            AppCategorizer.categorizeLink("Fastmail", "https://fastmail.com"),
+        )
+        assertEquals(
+            AppCategory.TOOLS,
+            AppCategorizer.categorizeLink("omarchy", "ssh://brad@omarchy/#shell"),
+        )
+        assertEquals(
+            AppCategory.TOOLS,
+            AppCategorizer.categorizeLink("example.com", "https://example.com"),
+        )
+    }
+
     private data class CategoryExample(
         val packageName: String,
         val label: String,
         val declaredCategory: Int,
         val expected: AppCategory,
     )
-
 }

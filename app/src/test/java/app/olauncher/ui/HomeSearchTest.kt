@@ -564,7 +564,7 @@ class HomeSearchTest {
     private fun fakeApp(
         label: String,
         user: UserHandle = Process.myUserHandle(),
-        category: AppCategory = AppCategory.OTHER,
+        category: AppCategory = AppCategory.TOOLS,
     ) = AppModel.App(
         appLabel = label,
         key = null,
@@ -575,7 +575,7 @@ class HomeSearchTest {
     )
 
     private fun homeWithApps(vararg labels: String): MainActivity =
-        homeWithApps(*labels.map { it to AppCategory.OTHER }.toTypedArray())
+        homeWithApps(*labels.map { it to AppCategory.TOOLS }.toTypedArray())
 
     private fun homeWithApps(vararg apps: Pair<String, AppCategory>): MainActivity {
         val activity = activityRule.buildMainActivity()
@@ -586,7 +586,7 @@ class HomeSearchTest {
 
     /** Opening the sheet reloads the real (empty) app list, so the fakes go in afterwards. */
     private fun openSheetWithApps(vararg labels: String): MainActivity =
-        openSheetWithApps(*labels.map { it to AppCategory.OTHER }.toTypedArray())
+        openSheetWithApps(*labels.map { it to AppCategory.TOOLS }.toTypedArray())
 
     private fun openSheetWithApps(vararg apps: Pair<String, AppCategory>): MainActivity {
         val activity = activityRule.buildMainActivity()

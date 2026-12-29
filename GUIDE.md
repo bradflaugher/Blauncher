@@ -191,9 +191,11 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
 ## Your apps
 
 Tap the search bar on the home screen. With the keyboard up there is room
-for a short list, so your apps come up as **categories** (Agents, Chat, Mail,
-Social, Family, Focus, News, Video, Audio, Books, Travel, Dining, Events, and so on): one row each, with its small monochrome glyph,
-its name and how many apps it holds.
+for a short list, so your apps come up as **categories** (Agents, Messages,
+Family, News, Video, Audio, Books, Games, Money, Shopping, Travel, Dining,
+Events, Health, and Tools): one row each, with its small monochrome glyph,
+its name and how many apps it holds. A compact on-device embedding model places
+every app into the best available category automatically, without an "Other" bucket.
 
 - **Tap a category** to list its apps under it, the ones you open most on
   top (apps you have not opened from here follow, alphabetically); its name
@@ -284,7 +286,7 @@ are four ways to add one:
 In the sheet that opens, type its address (a bare `example.com` gets `https://`;
 in the SSH sheet a bare `user@host/#session` gets `ssh://`), give it a name if
 you like (otherwise it shows the site's host or SSH session/host), and tick the
-categories it belongs in (with none ticked it goes under Other). You can also
+categories it belongs in (with none ticked it is placed automatically). You can also
 tick **Hide from categories (search-only)** to keep a link out of category
 browsing while still finding it by name or address in search. Only `http`,
 `https`, and `ssh` addresses are accepted.
@@ -306,8 +308,7 @@ browsing while still finding it by name or address in search. Only `http`,
 ## Smart ordering
 
 The order of the groups is not fixed — it follows the time of day (news
-surfaces in the morning, focus apps during work hours, video and books in the evening,
-sleep and meditation apps such as Headspace or Calm from about 8:30 pm)
+surfaces in the morning, tools during work hours, video and books in the evening)
 and quietly learns from what you actually open. Learning happens entirely on
 this device, is never sent anywhere, and fades after a couple of weeks.
 Inside each category the apps you open most come first, learned the same

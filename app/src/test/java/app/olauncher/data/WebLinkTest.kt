@@ -47,10 +47,13 @@ class WebLinkTest {
     }
 
     @Test
-    fun anUnnamedLinkShowsItsAddressAndSitsUnderOther() {
+    fun anUnnamedLinkShowsItsAddressAndIsCategorizedAutomatically() {
         val link = WebLink(label = " ", url = "https://www.Example.com/path")
         assertEquals("example.com", link.displayLabel)
-        assertEquals(listOf(AppCategory.OTHER), link.groups)
+        assertEquals(listOf(AppCategory.TOOLS), link.groups)
+
+        val newsLink = WebLink(label = " ", url = "https://news.ycombinator.com")
+        assertEquals(listOf(AppCategory.NEWS), newsLink.groups)
     }
 
     @Test

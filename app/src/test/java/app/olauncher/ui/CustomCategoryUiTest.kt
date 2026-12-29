@@ -61,14 +61,14 @@ class CustomCategoryUiTest {
     @Test
     fun settingsCreatesCustomCategoryWithBulkAppsAndValidatesDuplicates() {
         prefs.saveWebLink(WebLink(id = "l1", label = "Fastmail", url = "https://fastmail.com"))
-        val gmail = makeApp("Gmail", "com.google.android.gm", AppCategory.MAIL)
+        val gmail = makeApp("Gmail", "com.google.android.gm", AppCategory.COMMUNICATION)
         val signal = makeApp("Signal", "org.thoughtcrime.securesms", AppCategory.COMMUNICATION)
         val fastmail = AppModel.Link(
             appLabel = "Fastmail",
             key = null,
             linkId = "l1",
             url = "https://fastmail.com",
-            category = AppCategory.OTHER,
+            category = AppCategory.COMMUNICATION,
         )
         val activity = openSettingsWith(listOf(gmail, signal, fastmail))
 
@@ -86,7 +86,7 @@ class CustomCategoryUiTest {
         assertTrue(editor.isShowing)
         assertNotNull(nameInput.error)
 
-        nameInput.setText("mail")
+        nameInput.setText("messages")
         editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         settle()
         assertTrue(editor.isShowing)
@@ -129,9 +129,9 @@ class CustomCategoryUiTest {
 
     @Test
     fun appGroupDialogCreatesCustomCategoryInlineAndChecksIt() {
-        val slack = makeApp("Slack", "com.slack", AppCategory.PRODUCTIVITY)
+        val slack = makeApp("Slack", "com.slack", AppCategory.COMMUNICATION)
         val activity = homeWith(listOf(slack))
-        // Open drawer and expand Focus category.
+        // Open drawer and expand Messages category.
         activity.findViewById<ViewGroup>(R.id.homeDock).getChildAt(0).performClick()
         settle()
         setApps(activity, listOf(slack))

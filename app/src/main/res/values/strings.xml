@@ -213,7 +213,7 @@
     <string name="edit_ssh_link_named">Edit SSH link, %1$s</string>
     <string name="web_link_address_hint">Address, like example.com</string>
     <string name="web_link_name_hint">Name (optional)</string>
-    <string name="web_link_groups_summary">Tick the groups it belongs in. With none ticked it goes under Other.</string>
+    <string name="web_link_groups_summary">Tick the groups it belongs in. With none ticked it is placed automatically.</string>
     <string name="web_link_invalid">Enter a web address, like example.com</string>
     <string name="share_no_web_link">No web or SSH link found in shared text</string>
     <string name="web_link_added">Added %1$s</string>

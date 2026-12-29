@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import app.olauncher.data.AppCategory
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.data.WebLink
 
 object AppCategorizer {
     /**
@@ -24,6 +25,7 @@ object AppCategorizer {
         )
         put(
             AppCategory.COMMUNICATION,
+            // Messaging, calling, and contacts
             "com.google.android.apps.messaging", "com.google.android.dialer",
             "com.google.android.contacts", "com.samsung.android.messaging",
             "com.samsung.android.dialer", "com.samsung.android.app.contacts",
@@ -31,16 +33,14 @@ object AppCategorizer {
             "com.facebook.orca", "com.discord", "com.google.android.apps.dynamite",
             "com.google.android.apps.tachyon", "com.google.android.apps.photos",
             "com.viber.voip", "jp.naver.line.android", "com.skype.raider", "com.groupme.android",
-        )
-        put(
-            AppCategory.MAIL,
+            // Team chat & meetings
+            "com.slack", "com.microsoft.teams", "us.zoom.videomeetings", "com.cisco.wx2.android",
+            // Email
             "com.google.android.gm", "com.microsoft.office.outlook", "ch.protonmail.android",
             "com.fastmail.app", "net.thunderbird.android", "com.fsck.k9", "com.readdle.spark",
             "com.yahoo.mobile.client.android.mail", "com.basecamp.hey", "com.superhuman.mail",
             "com.easilydo.mail", "me.bluemail.mail", "de.tutao.tutanota", "com.zoho.mail",
-        )
-        put(
-            AppCategory.SOCIAL,
+            // Social networks
             "com.facebook.katana", "com.instagram.android", "com.instagram.barcelona",
             "com.snapchat.android", "com.twitter.android", "xyz.blueskyweb.app",
             "org.joinmastodon.android", "com.linkedin.android", "com.nextdoor",
@@ -55,19 +55,6 @@ object AppCategorizer {
             "org.talkingpts.parents", "com.teamsnap.teamsnap", "io.gc.android",
             "com.life360.android.safetymapd", "com.google.android.apps.kids.familylink",
             "com.sportsengine.se",
-        )
-        put(
-            AppCategory.PRODUCTIVITY,
-            "com.google.android.calendar", "com.samsung.android.calendar",
-            "com.google.android.keep", "com.google.android.apps.docs",
-            "com.google.android.apps.tasks", "com.microsoft.office.word",
-            "com.microsoft.office.excel", "com.microsoft.office.powerpoint",
-            "com.microsoft.office.onenote", "com.microsoft.todos", "com.microsoft.office.officehubrow",
-            "com.slack", "com.microsoft.teams", "us.zoom.videomeetings", "com.cisco.wx2.android",
-            "com.todoist", "com.ticktick.task", "md.obsidian", "com.evernote", "notion.id",
-            "com.dropbox.android", "com.github.android", "com.atlassian.android.jira.core",
-            "com.trello", "com.asana.app", "com.linear.app", "com.adobe.reader",
-            *Constants.KNOWN_PASSWORD_MANAGERS.toTypedArray(),
         )
         put(
             AppCategory.NEWS,
@@ -170,9 +157,6 @@ object AppCategorizer {
             "com.nike.plusgps", "com.onepeloton.callisto", "com.sec.android.app.shealth",
             "com.ouraring.oura", "com.whoop.android", "com.garmin.android.apps.connectmobile",
             "epic.mychart.android", "com.strava",
-        )
-        put(
-            AppCategory.SLEEP,
             "com.getsomeheadspace.android", "com.calm.android", "com.spotlightsix.zentimerlite2",
             "com.urbandroid.sleep",
         )
@@ -187,6 +171,16 @@ object AppCategorizer {
             "com.google.android.apps.chromecast.app", "com.google.android.apps.weather",
             "com.sec.android.app.clockpackage", "com.sec.android.app.popupcalculator",
             "com.sec.android.app.myfiles", "com.google.android.apps.recorder",
+            // Former Focus/Productivity apps moved into Tools
+            "com.google.android.calendar", "com.samsung.android.calendar",
+            "com.google.android.keep", "com.google.android.apps.docs",
+            "com.google.android.apps.tasks", "com.microsoft.office.word",
+            "com.microsoft.office.excel", "com.microsoft.office.powerpoint",
+            "com.microsoft.office.onenote", "com.microsoft.todos", "com.microsoft.office.officehubrow",
+            "com.todoist", "com.ticktick.task", "md.obsidian", "com.evernote", "notion.id",
+            "com.dropbox.android", "com.github.android", "com.atlassian.android.jira.core",
+            "com.trello", "com.asana.app", "com.linear.app", "com.adobe.reader",
+            *Constants.KNOWN_PASSWORD_MANAGERS.toTypedArray(),
         )
     }
 
@@ -196,31 +190,18 @@ object AppCategorizer {
             "grok", "mistral", "perplexity", "poe"
         ),
         AppCategory.COMMUNICATION to setOf(
-            "call", "camera", "chat", "contact", "dialer", "discord", "groupme", "message",
-            "messenger", "phone", "photo", "portrait", "signal", "sms", "telegram", "viber",
-            "whatsapp"
-        ),
-        AppCategory.MAIL to setOf(
-            "email", "fastmail", "gmail", "inbox", "mail", "outlook", "proton mail", "protonmail",
-            "spark mail", "thunderbird", "webmail"
-        ),
-        AppCategory.SOCIAL to setOf(
-            "bluesky", "community", "facebook", "instagram", "linkedin", "mastodon", "nextdoor",
-            "pinterest", "snapchat", "social", "threads", "tumblr", "twitter"
+            "bluesky", "call", "camera", "chat", "community", "contact", "dialer", "discord",
+            "email", "facebook", "fastmail", "gmail", "groupme", "inbox", "instagram", "linkedin",
+            "mail", "mastodon", "meet", "meeting", "message", "messenger", "nextdoor", "outlook",
+            "phone", "photo", "pinterest", "portrait", "proton mail", "protonmail", "signal",
+            "slack", "sms", "snapchat", "social", "spark mail", "teams", "telegram", "threads",
+            "thunderbird", "tumblr", "twitter", "viber", "webex", "webmail", "whatsapp", "zoom"
         ),
         AppCategory.FAMILY to setOf(
             "bloomz", "brightwheel", "childcare", "class", "classdojo", "classroom", "daycare",
             "family", "infinite campus", "kids", "life360", "parent", "parentsquare",
             "powerschool", "preschool", "pta", "remind", "school", "schoology", "seesaw",
             "student", "teacher", "teamsnap"
-        ),
-        AppCategory.PRODUCTIVITY to setOf(
-            "1password", "bitwarden", "calendar", "credential", "docs", "drive", "dropbox",
-            "evernote", "excel", "github", "journal", "keep", "keepass", "meet", "meeting",
-            "notes", "notion", "obsidian", "office", "onenote", "password", "pdf", "planner",
-            "powerpoint", "print", "recorder", "scan", "sheets", "slack", "slides", "task",
-            "teams", "terminal", "todo", "todoist", "trello", "vpn", "webex", "work", "writer",
-            "zoom"
         ),
         AppCategory.FINANCE to setOf(
             "account", "bank", "banking", "budget", "card", "cash", "coinbase", "credit",
@@ -229,13 +210,11 @@ object AppCategorizer {
             "zelle"
         ),
         AppCategory.HEALTH to setOf(
-            "calorie", "doctor", "exercise", "fit", "fitbit", "fitness", "gym", "health",
-            "medical", "mychart", "nutrition", "peloton", "pharmacy", "pilates", "run", "steps",
-            "strava", "tennis", "workout", "wellness", "yoga"
-        ),
-        AppCategory.SLEEP to setOf(
-            "bedtime", "breathe", "calm", "headspace", "insight timer", "meditate", "meditation",
-            "mindful", "mindfulness", "sleep", "white noise"
+            "bedtime", "breathe", "calm", "calorie", "doctor", "exercise", "fit", "fitbit",
+            "fitness", "gym", "headspace", "health", "insight timer", "medical", "meditate",
+            "meditation", "mindful", "mindfulness", "mychart", "nutrition", "peloton", "pharmacy",
+            "pilates", "run", "sleep", "steps", "strava", "tennis", "wellness", "white noise",
+            "workout", "yoga"
         ),
         AppCategory.TRAVEL to setOf(
             "airbnb", "airline", "airport", "bicycle", "bike", "booking", "car", "chargepoint",
@@ -289,10 +268,14 @@ object AppCategorizer {
             "tiktok", "tv", "twitch", "video", "vimeo", "vlc", "youtube"
         ),
         AppCategory.TOOLS to setOf(
-            "authenticator", "backup", "battery", "bluetooth", "browser", "calculator", "chrome",
-            "clock", "compass", "file", "firefox", "flashlight", "keyboard", "launcher",
-            "magnifier", "play store", "qr", "remote", "settings", "smart home", "torch",
-            "translate", "utility", "weather", "wifi"
+            "1password", "authenticator", "backup", "battery", "bitwarden", "bluetooth", "browser",
+            "calculator", "calendar", "chrome", "clock", "compass", "credential", "docs", "drive",
+            "dropbox", "evernote", "excel", "file", "firefox", "flashlight", "github", "journal",
+            "keep", "keepass", "keyboard", "launcher", "magnifier", "notes", "notion", "obsidian",
+            "office", "onenote", "password", "pdf", "play store", "powerpoint", "print",
+            "qr", "recorder", "remote", "scan", "settings", "sheets", "slides", "smart home",
+            "task", "terminal", "todo", "todoist", "torch", "translate", "trello", "utility",
+            "vpn", "weather", "wifi", "work", "writer"
         ),
     )
 
@@ -325,6 +308,31 @@ object AppCategorizer {
         )
     }
 
+    /**
+     * Picks the best built-in category for an untagged web or SSH link from its visible [label]
+     * and [url], using the same keyword + on-device embedding scorer as apps.
+     */
+    fun categorizeLink(label: String, url: String): AppCategory {
+        if (WebLink.isSshUrl(url)) {
+            val hint = "${WebLink.shortAddress(url)} ssh terminal"
+            return categoryFromEvidence(hint, label, ApplicationInfo.CATEGORY_UNDEFINED)
+        }
+        val host = extractHost(url)
+            .replace(Regex("\\.(com|org|net|io|co|app|dev|edu|gov|uk|de|fr|jp|ca|au)$"), "")
+        return categoryFromEvidence(host, label, ApplicationInfo.CATEGORY_UNDEFINED)
+    }
+
+    private fun extractHost(url: String): String = url
+        .trim()
+        .substringAfter("://", url.trim())
+        .substringBefore('/')
+        .substringBefore('?')
+        .substringBefore('#')
+        .substringAfterLast('@')
+        .substringBefore(':')
+        .lowercase()
+        .removePrefix("www.")
+
     internal fun resolveCategories(
         overrides: List<AppCategory>?,
         packageName: String,
@@ -351,7 +359,7 @@ object AppCategorizer {
         label: String,
         declaredCategory: Int,
     ): AppCategory {
-        val scores = mutableMapOf<AppCategory, Int>()
+        val scores = mutableMapOf<AppCategory, Double>()
         val normalizedPackage = normalizeText(packageName)
         val normalizedLabel = normalizeText(label)
         semanticTerms.forEach { (category, terms) ->
@@ -362,17 +370,44 @@ object AppCategorizer {
                     if (containsTerm(normalizedPackage, term)) PACKAGE_WEIGHT + phraseBonus else 0,
                 )
             }
-            if (semanticScore > 0) scores[category] = scores.getOrDefault(category, 0) + semanticScore
+            if (semanticScore > 0) scores[category] = scores.getOrDefault(category, 0.0) + semanticScore
         }
         // The category the developer declared beats a stray word in the package name, while a
         // clear word in the app's visible name can still outvote it.
-        androidCategory(declaredCategory)?.let { scores[it] = scores.getOrDefault(it, 0) + DECLARED_WEIGHT }
-        return scores.maxByOrNull { it.value }?.key ?: AppCategory.OTHER
+        val hasTermEvidence = scores.isNotEmpty()
+        androidCategory(declaredCategory)?.let {
+            scores[it] = scores.getOrDefault(it, 0.0) + DECLARED_WEIGHT
+        }
+
+        // Small on-device semantic embedding model: classifies unfamiliar apps with no keyword
+        // match, rescues apps with only a generic Android category, and breaks keyword ties so
+        // every app lands in the closest available category with no catch-all "Other" bucket.
+        val embeddingScores = CategoryEmbeddingModel.scores(packageName, label)
+        if (scores.isEmpty()) {
+            val best = embeddingScores.maxByOrNull { it.value }
+            return if (best != null && best.value >= MIN_EMBEDDING_CONFIDENCE) best.key else AppCategory.TOOLS
+        }
+        if (!hasTermEvidence) {
+            embeddingScores.forEach { (category, similarity) ->
+                if (similarity > EMBEDDING_FLOOR) {
+                    val bonus = (similarity - EMBEDDING_FLOOR) * EMBEDDING_RESCUE_WEIGHT
+                    scores[category] = scores.getOrDefault(category, 0.0) + bonus
+                }
+            }
+            return scores.maxByOrNull { it.value }?.key ?: AppCategory.TOOLS
+        }
+        val topScore = scores.values.max()
+        val tied = scores.filterValues { it == topScore }.keys
+        if (tied.size == 1) return tied.first()
+        return tied.maxByOrNull { embeddingScores[it] ?: Float.NEGATIVE_INFINITY } ?: tied.first()
     }
 
     private const val LABEL_WEIGHT = 4
     private const val DECLARED_WEIGHT = 3
     private const val PACKAGE_WEIGHT = 2
+    private const val EMBEDDING_FLOOR = 0.20f
+    private const val MIN_EMBEDDING_CONFIDENCE = 0.15f
+    private const val EMBEDDING_RESCUE_WEIGHT = 7.5
 
     private fun androidCategory(declaredCategory: Int): AppCategory? =
         when (declaredCategory) {
@@ -381,9 +416,9 @@ object AppCategorizer {
             ApplicationInfo.CATEGORY_VIDEO,
             ApplicationInfo.CATEGORY_IMAGE -> AppCategory.MEDIA
             ApplicationInfo.CATEGORY_NEWS -> AppCategory.NEWS
-            ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.SOCIAL
+            ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.COMMUNICATION
             ApplicationInfo.CATEGORY_MAPS -> AppCategory.TRAVEL
-            ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppCategory.PRODUCTIVITY
+            ApplicationInfo.CATEGORY_PRODUCTIVITY,
             ApplicationInfo.CATEGORY_ACCESSIBILITY -> AppCategory.TOOLS
             else -> null
         }
