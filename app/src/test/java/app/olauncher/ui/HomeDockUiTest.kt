@@ -212,9 +212,9 @@ class HomeDockUiTest {
         activity.findViewById<View>(R.id.mainLayout).performContextClick()
         idle()
 
-        // Jump-to-section strip shows all 7 section chips in order.
+        // Jump-to-section strip shows all 8 section chips in order.
         val jumpChips = activity.findViewById<LinearLayout>(R.id.settingsJumpChips)
-        assertEquals(7, jumpChips.childCount)
+        assertEquals(8, jumpChips.childCount)
         assertEquals(
             listOf(
                 activity.getString(R.string.home_dock),
@@ -223,6 +223,7 @@ class HomeDockUiTest {
                 activity.getString(R.string.drawer_and_search_short),
                 activity.getString(R.string.web_links),
                 activity.getString(R.string.display),
+                activity.getString(R.string.parent_lock),
                 activity.getString(R.string.settings_about_chip),
             ),
             (0 until jumpChips.childCount).map { (jumpChips.getChildAt(it) as TextView).text.toString() },
@@ -248,6 +249,12 @@ class HomeDockUiTest {
         assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.displayCard).visibility)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.homeDockSettings).visibility)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.widgetSettings).visibility)
+
+        // Searching "kids" finds the parent lock.
+        searchInput.setText("kids")
+        idle()
+        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.parentLockSettings).visibility)
+        assertEquals(View.GONE, activity.findViewById<View>(R.id.homeDockSettings).visibility)
 
         // Unmatched query shows empty state.
         searchInput.setText("zzzznotasetting")

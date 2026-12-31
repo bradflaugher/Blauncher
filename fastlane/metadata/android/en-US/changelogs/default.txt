@@ -1,3 +1,4 @@
-- Streamlined built-in categories: removed Sleep, Mail, Social, Focus, and Other, and renamed Chat to Messages.
-- Added a compact on-device semantic embedding model so every app (and untagged link) is automatically matched to the closest available category with no catch-all Other bucket.
-- Mail, social, and team chat apps now group under Messages; sleep and meditation under Health; and productivity apps under Tools.
+- New Parent lock: a math question guards Blauncher's settings and, if you like, the app drawer. Turn it on in Settings > Parent lock.
+- New Large icon size for the Home dock, made for tablets: Settings > Home dock > Icon size.
+- New built-in 3D printer icon.
+- Fixed a shadowy double image in the app drawer on some devices when the wallpaper is on.

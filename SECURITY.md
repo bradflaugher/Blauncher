@@ -81,6 +81,11 @@ gh attestation verify Blauncher.apk --repo bradflaugher/Blauncher
   party Android widgets render via Android's `AppWidgetHost` sandbox with
   explicit system bind confirmation; Blauncher itself still holds no
   `INTERNET` permission and never reads widget network data.
+- The parent lock (a math question before Blauncher's settings and app drawer
+  open) keeps young children from changing or opening things by accident. It is
+  not an authentication or security boundary: anyone who can multiply passes,
+  and it doesn't cover other apps or Android's settings. Its setting is a local
+  preference like the rest, and no answers are kept.
 - Custom SVG dock icons imported via Android's system document picker
   (`ACTION_OPEN_DOCUMENT`) are parsed locally with XML DTD/external-entity
   resolution disabled, bounded in file size (256 KB) and shape count, and

@@ -1,22 +1,25 @@
 A plain screen, calm essentials, and almost nothing else.
 
-Blauncher is a minimalist, monochrome, gesture-driven home screen launcher for Android: free, open source, private, and distraction-free. Keep your home screen completely blank, or add 0 to 6 borderless monochrome icons along the bottom, any of them a folder of apps, and up to 3 optional Android widgets in the middle. Tap Search for your apps and the web. Long-press empty space for settings.
+Blauncher is a minimalist, monochrome, gesture-driven home screen launcher for Android: free, open source, private, and distraction-free. Keep Home blank, or add up to 6 borderless monochrome icons along the bottom, any of them a folder of apps, and up to 3 Android widgets in the middle. Tap Search for your apps and the web. Long-press empty space for settings.
 
 FOLDERS IN YOUR DOCK
 • Give a category one icon. Tap Agents and your AI apps pop up as a clean, text-only list, most used first; tap again to close it.
 • Up to 6 folders, one per category, in any position. Choose the name, the icon, and how many apps are listed; a big category ends in a "+ more" row that opens the rest.
 
 DARK, LIGHT OR WALLPAPER
-• Plain black by default, a black-on-white light theme for e-ink screens, or follow the system. Or show your own wallpaper, softly veiled so everything stays readable.
+• Plain black by default, a black-on-white light theme for e-ink screens, or follow the system. Or your own wallpaper, softly veiled.
+
+PARENT LOCK
+• Sharing a tablet with your kids? Turn on Settings > Parent lock and a math question guards Blauncher's settings and, if you like, its app drawer. No code to remember. Covers Blauncher only, not other apps or Android's own settings.
 
 HOME DOCK & ICONS
-• 0 to 6 borderless icon-only buttons along the bottom with no text beneath them. Defaults to Apps & search and your installed password manager; pick Balanced, Spread, or Compact Icon spacing, or clear them all for a pure gesture screen.
+• 0 to 6 borderless icon-only buttons along the bottom. Defaults to Apps & search and your installed password manager; pick the Icon spacing and a Standard or Large Icon size, or clear them all for a pure gesture screen.
 • Pin Apps & search, any Android app, pinned app shortcuts (like ConnectBot hosts), web links, or ssh:// links. Reorder in Settings > Home dock, or long-press any button to edit or move it.
-• 340+ open-source monochrome icons — ChatGPT, Gemini, Claude, Grok, Codex, Cursor, Ollama, plus 100+ app brands and line glyphs — import your own SVGs, or use Android 15 monochrome or original app icons.
+• 340+ open-source monochrome icons — ChatGPT, Gemini, Claude, Grok, Codex, Cursor, Ollama, plus 100+ app brands and line glyphs — import your own SVGs, or use the app's own icon.
 
 OPTIONAL STANDARD ANDROID WIDGETS
-• Leave the middle of Home blank for gestures, or host up to 3 borderless standard Android widgets via Settings > Widgets. Tap a widget to open its app; long-press it for its menu.
-• Monochrome widgets (on by default) keep widgets quiet.
+• Host up to 3 borderless standard Android widgets via Settings > Widgets. Tap a widget to open its app; long-press it for its menu.
+• Monochrome widgets (on by default) stay quiet.
 • Built-in centered, bold Date widget (opens your calendar) can be toggled on or off in Settings > Widgets.
 
 YOUR APPS & COMBO SEARCH
@@ -26,15 +29,15 @@ YOUR APPS & COMBO SEARCH
 • Add websites and ssh:// links beside your apps via Share, search, the drawer, or Settings. A Private Space sits at the bottom behind a tap to unlock.
 
 THROUGH THE DAY
-• Categories shift with the time of day and sharpen from what you actually open — entirely on-device, never using Android's usage-stats API, fading after a couple of weeks. Pin any categories to the top (Agents is pinned by default) or reset learning anytime.
+• Categories shift with the time of day and sharpen from what you actually open — entirely on-device, fading after a couple of weeks. Pin any categories to the top (Agents is pinned by default) or reset learning anytime.
 
 EASY TO LEARN, ANYWHERE
 • Searchable Settings with jump-to-section chips.
-• First-run tips teach each gesture one at a time. Swipe up, left, and right open any app or Apps & search; swipe down opens notifications or search.
+• First-run tips teach each gesture. Swipe up, left, and right open any app or Apps & search; swipe down opens notifications or search.
 • Phones stay in portrait; tablets, foldables, and Chromebooks rotate freely and keep your place. Full keyboard, mouse, predictive back, and TalkBack support.
 
 PRIVATE BY CONSTRUCTION
-• No internet permission. Nothing leaves your device. No usage-stats access, no accounts, no sync, no analytics, no ads, no tracking, no accessibility service, and no launcher-managed wallpaper.
+• No internet permission. Nothing leaves your device. No usage-stats access, no accounts, no sync, no analytics, no ads, no tracking, no accessibility service.
 • Everything Blauncher saves stays in local preferences excluded from device backups. Requires Android 15 or newer.
 
 Blauncher began as a fork of the open-source Olauncher by Tanuj Notes and is released under GPL-3.0.
