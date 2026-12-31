@@ -47,9 +47,11 @@ import app.olauncher.R
 import app.olauncher.data.AppTheme
 import app.olauncher.data.AppCategory
 import app.olauncher.data.Constants
+import app.olauncher.data.DockSize
 import app.olauncher.data.DockSpacing
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.HomeWidget
+import app.olauncher.data.ParentLock
 import app.olauncher.data.Prefs
 import app.olauncher.data.SearchEngine
 import app.olauncher.data.ShortcutKind
@@ -164,6 +166,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         populateHomeDock()
         populateWidgets()
         populateDisplay()
+        populateParentLock()
         populateTextSize()
         populateSearchEngine()
         populateAppStore()
@@ -207,6 +210,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.themeValue -> showThemeChooser()
             R.id.backgroundValue -> toggleWallpaper()
             R.id.chooseWallpaper -> openWallpaperPicker()
+            R.id.parentLockValue -> showParentLockChooser()
             R.id.textSizeValue -> binding.textSizesLayout.visibility = View.VISIBLE
             R.id.tvGestures -> {
                 swipeDownRevealed = true
@@ -258,6 +262,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.backgroundValue.setOnClickListener(this)
         binding.chooseWallpaper.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
+        binding.parentLockSettings.parentLockValue.setOnClickListener(this)
         binding.github.setOnClickListener(this)
         binding.privacyPolicy.setOnClickListener(this)
 
@@ -270,6 +275,11 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
         binding.homeDockSettings.dockIconSpacing.setOnClickListener {
             prefs.dockIconSpacing = prefs.dockIconSpacing.next()
+            populateHomeDock()
+            viewModel.refreshHome()
+        }
+        binding.homeDockSettings.dockIconSize.setOnClickListener {
+            prefs.dockIconSize = prefs.dockIconSize.next()
             populateHomeDock()
             viewModel.refreshHome()
         }
@@ -371,6 +381,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             getString(R.string.drawer_and_search_short) to binding.smartOrderSettings.root,
             getString(R.string.web_links) to binding.webLinkSettings.root,
             getString(R.string.display) to binding.displayCard,
+            getString(R.string.parent_lock) to binding.parentLockSettings.root,
             getString(R.string.settings_about_chip) to binding.aboutCard,
         )
 
@@ -459,6 +470,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                     SearchableRow(
                         view = binding.homeDockSettings.rowDockSpacing,
                         keywords = { "icon spacing gap spread balanced compact wide dock layout" },
+                    ),
+                    SearchableRow(
+                        view = binding.homeDockSettings.rowDockSize,
+                        keywords = { "icon size large big bigger standard dock tablet" },
                     ),
                 ),
             ),
@@ -582,6 +597,17 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                     SearchableRow(
                         view = binding.rowTextSize,
                         keywords = { "text size font scale larger smaller display appearance" },
+                    ),
+                ),
+            ),
+            SearchableSection(
+                card = binding.parentLockSettings.root,
+                summary = binding.parentLockSettings.parentLockSummary,
+                sectionKeywords = "parent lock parental controls child kids math question",
+                rows = listOf(
+                    SearchableRow(
+                        view = binding.parentLockSettings.rowParentLock,
+                        keywords = { "lock settings app drawer apps" },
                     ),
                 ),
             ),
@@ -730,6 +756,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             }
         )
         dockIconSpacing.describeAs(R.string.dock_icon_spacing)
+        dockIconSize.setText(
+            when (prefs.dockIconSize) {
+                DockSize.STANDARD -> R.string.dock_size_standard
+                DockSize.LARGE -> R.string.dock_size_large
+            }
+        )
+        dockIconSize.describeAs(R.string.dock_icon_size)
 
         dockAdapter?.submit(shortcuts)
     }
@@ -1177,6 +1210,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         question(R.string.faq_wrong_group_q, R.string.faq_wrong_group_a)
         question(R.string.faq_order_q, R.string.faq_order_a)
         question(R.string.faq_fewer_apps_q, R.string.faq_fewer_apps_a)
+        question(R.string.faq_child_q, R.string.faq_child_a)
         question(R.string.faq_web_links_q, R.string.faq_web_links_a)
         question(R.string.faq_online_q, R.string.faq_online_a)
         question(R.string.faq_feedback_q, R.string.faq_feedback_a)
@@ -1323,6 +1357,27 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 // The system recreates the activity if this changes how it looks.
                 requireContext().applyAppTheme(prefs.theme)
             }
+            .show()
+    }
+
+    private fun populateParentLock() {
+        binding.parentLockSettings.parentLockValue.setText(prefs.parentLock.label)
+        binding.parentLockSettings.parentLockValue.describeAs(R.string.parent_lock_for)
+    }
+
+    private fun showParentLockChooser() {
+        val locks = ParentLock.entries
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.parent_lock_for)
+            .setSingleChoiceItems(
+                locks.map { getString(it.label) }.toTypedArray(),
+                locks.indexOf(prefs.parentLock),
+            ) { dialog, which ->
+                dialog.dismiss()
+                prefs.parentLock = locks[which]
+                populateParentLock()
+            }
+            .setNegativeButton(R.string.close, null)
             .show()
     }
 

@@ -23,6 +23,7 @@ import androidx.navigation.findNavController
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.HomeWidgetHost
+import app.olauncher.helper.WallpaperBackground
 import app.olauncher.helper.applyAppTheme
 import app.olauncher.helper.hasBeenHours
 import app.olauncher.helper.isDefaultLauncher
@@ -76,6 +77,7 @@ class MainActivity : AppCompatActivity() {
         applyAppTheme(prefs.theme)
         if (prefs.showWallpaper) setTheme(R.style.AppTheme_Wallpaper)
         super.onCreate(savedInstanceState)
+        if (prefs.showWallpaper) window.setBackgroundDrawable(WallpaperBackground())
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

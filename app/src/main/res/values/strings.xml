@@ -159,6 +159,8 @@
     <string name="faq_order_a">Smart ordering follows the time of day and the apps you open. Pin categories or reset learning in Settings → App drawer &amp; search.</string>
     <string name="faq_fewer_apps_q">Can I see fewer apps?</string>
     <string name="faq_fewer_apps_a">Your apps open as a short list of categories. To hide distracting apps from categories while keeping them in search, go to Settings → App drawer &amp; search → Hidden from browse. Tap Show hidden apps at the bottom of the drawer whenever you want a temporary peek at the full list.</string>
+    <string name="faq_child_q">Can I set this up for a child?</string>
+    <string name="faq_child_a">Yes. Pin their apps to Home, set Settings → Home dock → Icon size to Large, then turn on Settings → Parent lock. Settings, and the app drawer if you like, then ask a math question before they open. The lock covers Blauncher only: use the device\'s own parental controls for apps, purchases and screen time.</string>
     <string name="faq_online_q">Does Blauncher go online?</string>
     <string name="faq_online_a">No. It has no internet permission. A search opens in your browser, which does the searching.</string>
     <string name="faq_feedback_q">Found a bug, or have an idea?</string>
@@ -259,6 +261,23 @@
     <string name="selected">Selected</string>
     <string name="not_selected">Not selected</string>
 
+    <!-- Parent lock: a math question before settings (and the app drawer) open. -->
+    <string name="parent_lock">Parent lock</string>
+    <string name="parent_lock_summary">Asks a math question, for about age 10 and up, before the parts you lock can open. The buttons on Home keep working. It doesn\'t lock other apps or Android\'s own settings.</string>
+    <string name="parent_lock_for">Lock</string>
+    <string name="parent_lock_settings">Settings</string>
+    <string name="parent_lock_settings_and_apps">Settings and app drawer</string>
+    <string name="parent_gate_title">Ask a grown-up</string>
+    <string name="parent_gate_hint">Solve this to continue.</string>
+    <string name="parent_gate_question">%1$d × %2$d = ?</string>
+    <string name="parent_gate_answer">Answer</string>
+    <string name="parent_gate_unlock">Unlock</string>
+    <string name="parent_gate_wrong">Not quite. Try this one.</string>
+    <plurals name="parent_gate_pause">
+        <item quantity="one">Too many tries. Wait %1$d second.</item>
+        <item quantity="other">Too many tries. Wait %1$d seconds.</item>
+    </plurals>
+
     <!-- Home dock (0-6 optional round icon buttons along the bottom of Home). -->
     <string name="home_dock">Home dock</string>
     <string name="home_dock_summary">0 to 6 icon buttons along the bottom of Home. Drag or tap arrows to reorder; tap any button to edit. A button can also be a folder: one app category, opened as a list of names.</string>
@@ -269,6 +288,9 @@
     <string name="dock_spacing_balanced">Balanced</string>
     <string name="dock_spacing_spread">Spread</string>
     <string name="dock_spacing_compact">Compact</string>
+    <string name="dock_icon_size">Icon size</string>
+    <string name="dock_size_standard">Standard</string>
+    <string name="dock_size_large">Large</string>
     <string name="dock_drag_to_reorder">Drag to reorder</string>
     <string name="dock_position_status">Position %1$d of %2$d</string>
     <string name="dock_target_apps_drawer">Apps &amp; search</string>

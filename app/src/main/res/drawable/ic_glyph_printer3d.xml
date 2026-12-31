@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Frame and bed, nozzle, and a cube printed on the bed. -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 3 21 V 5 a 2 2 0 0 1 2 -2 h 14 a 2 2 0 0 1 2 2 v 16 M 2 21 h 20 M 9.5 3 v 2.2 L 12 7.4 l 2.5 -2.2 V 3 M 12 10.6 l 4 2.1 v 4.3 l -4 2.1 l -4 -2.1 v -4.3 z M 8 12.7 l 4 2.1 l 4 -2.1 M 12 14.8 v 4.3" />
+</vector>

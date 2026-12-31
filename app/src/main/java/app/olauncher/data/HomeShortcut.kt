@@ -73,6 +73,18 @@ enum class DockSpacing {
     }
 }
 
+/** How big the bottom Home dock's buttons are. [LARGE] suits tablets, and small or unsteady hands. */
+enum class DockSize {
+    STANDARD,
+    LARGE;
+
+    fun next(): DockSize = if (this == STANDARD) LARGE else STANDARD
+
+    companion object {
+        fun fromName(name: String?): DockSize = entries.firstOrNull { it.name == name } ?: STANDARD
+    }
+}
+
 /**
  * One optional round button along the bottom of Home (0 to [MAX_COUNT] buttons, icons only).
  */

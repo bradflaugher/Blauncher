@@ -35,7 +35,7 @@ for a rating).
   <img width="16%" src="docs/screenshots/folder.png" alt="An open dock folder: the Agents icon is lit and its folder, drawn in outline above the dock, lists ChatGPT, Claude, Gemini, Perplexity and Copilot by name">
   <img width="16%" src="docs/screenshots/light.png" alt="The light theme: the same home screen and open Agents folder in black on white">
   <img width="16%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count">
-  <img width="16%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
+  <img width="16%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons, Icon spacing and Icon size">
 </p>
 
 <p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; Dock folder &nbsp;·&nbsp; Light &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
@@ -48,8 +48,9 @@ for a rating).
   a soft veil keeps everything readable.
 - **A calm home screen with a 0–6 icon-only dock.** Along the bottom
   sit 0 to 6 crisp, borderless monochrome icon buttons with no text beneath them
-  (choose **Icon spacing** between *Balanced*, *Spread*, and *Compact*, or clear
-  all buttons for a pure gesture screen). Pin **Apps & search**, any installed
+  (choose **Icon spacing** between *Balanced*, *Spread*, and *Compact*, set
+  **Icon size** to *Large* on a tablet, or clear all buttons for a pure gesture
+  screen). Pin **Apps & search**, any installed
   Android app, Android pinned shortcuts (such as ConnectBot hosts), web links,
   or direct `ssh://` links. On first run you get **Apps & search** (`🔍`) plus
   your installed password manager (Bitwarden, 1Password, Proton Pass, KeePassDX,
@@ -71,6 +72,11 @@ for a rating).
   Spotify, Obsidian, GitHub, Tailscale, etc.), and general line-art glyphs —
   import your own **custom `.svg` icons** from your device, or use Android
   15's automatic monochrome app icon or the original app icon.
+- **Parent lock.** Handing the tablet to a child? **Settings → Parent lock**
+  puts a math question, for about age 10 and up, in front of Blauncher's
+  settings, and the app drawer too if you like. There is no code to remember,
+  and the buttons pinned to Home keep working. It covers Blauncher only, not
+  other apps or Android's own settings.
 - **Optional standard Android widgets + built-in Date widget.** Keep the
   middle of Home blank for gestures, or place up to 3 clean, borderless standard
   Android widgets via **Settings → Widgets** (searchable widget picker, system
@@ -82,7 +88,8 @@ for a rating).
   calendar widget.
 - **Searchable Settings with Jump-to-Section.** Settings opens with a sticky
   **Search settings** bar and quick jump chips (**Home dock**, **Widgets**,
-  **Gestures**, **Drawer & search**, **Web & SSH links**, **Display**, **About**) so
+  **Gestures**, **Drawer & search**, **Web & SSH links**, **Display**, **Parent
+  lock**, **About**) so
   any option is a tap or a couple of letters away.
 - **Home and the drawer are one surface.** Tap the **Apps & search** dock
   button (or bind **Apps & search** to swipe up, left, or right) and the

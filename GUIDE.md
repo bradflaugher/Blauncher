@@ -110,7 +110,9 @@ your choice. Change or turn off any of them in **Settings → Gestures**.
   **Original** icon. Drag the grip handle or tap `←` / `→` in
   **Settings → Home dock** to reorder effortlessly, or long-press any button
   on Home to slide it left/right in place. Set **Icon spacing** to **Balanced**
-  (default), **Spread** (edge-to-edge), or **Compact**.
+  (default), **Spread** (edge-to-edge), or **Compact**, and **Icon size** to
+  **Standard** or **Large** (made for tablets; on a phone, icons grow as far as
+  the row has room for).
   An app in a paused work profile or a locked Private Space stays bound until
   it is actually uninstalled.
 - **Folders in the dock** — any dock button can be a folder: one app category,
@@ -265,6 +267,32 @@ every app into the best available category automatically, without an "Other" buc
 - Swipe down from the search bar or the top of the list, or go back, to put
   your apps away. Pressing the home button or opening an app does too.
 
+## Parent lock
+
+For a tablet you share with a child. **Settings → Parent lock → Lock** has three
+choices:
+
+- **Off** (default).
+- **Settings**: Settings, and everything on Home that changes it, ask first:
+  long-pressing empty space, a dock button, a folder, a widget or the date.
+- **Settings and app drawer**: so do your apps and the search bar, however you
+  open them (a dock button, a swipe, a folder's **+ more** row, the keyboard).
+
+The question is a multiplication just past the times tables, such as 17 × 8:
+something a grown-up can work out and most children under 10 can't. There is no
+code to set or forget. A wrong answer brings a different question, and three in a
+row a 30-second pause. It asks every time, so nothing stays unlocked when you
+hand the tablet back.
+
+What is pinned to Home keeps working without a question, dock folders included, so
+that is where a child's apps go. **Settings → Home dock → Icon size → Large**
+makes them easier to hit. A swipe with no app chosen does nothing while the
+lock is on.
+
+The lock covers Blauncher only. The notification shade, other apps and
+Android's own settings stay open; use the device's parental controls for apps,
+purchases and screen time.
+
 ## Web & SSH links
 
 Websites and `ssh://` sessions can sit in the list right beside your apps. There
@@ -339,13 +367,14 @@ left, long-press a widget and choose **Blauncher settings**, or tap
 **Blauncher settings** at the end of your app categories. Use the sticky **Search
 settings** bar at the top to filter any setting live, or tap a
 **Jump-to-section** chip (**Home dock · Widgets · Gestures · Drawer & search ·
-Web & SSH links · Display · About**) to jump straight there.
+Web & SSH links · Display · Parent lock · About**) to jump straight there.
 
 - **Home dock** — manage your 0 to 6 borderless icon-only bottom buttons (drag
   handle or `←` / `→` arrows to reorder; add Apps & search, apps, pinned
   shortcuts, web links, or `ssh://` links; pick from 340+ open-source
   monochrome icons, custom SVGs, Android 15 auto-monochrome, or original icons)
-  and set **Icon spacing** (*Balanced*, *Spread*, or *Compact*).
+  and set **Icon spacing** (*Balanced*, *Spread*, or *Compact*) and **Icon size**
+  (*Standard* or *Large*).
   A button's target can also be a **folder**: one app category, opened as a list
   of names.
 - **Widgets** — toggle the built-in centered, bold **Date** widget on or off
@@ -368,6 +397,8 @@ Web & SSH links · Display · About**) to jump straight there.
     **Choose wallpaper…** then opens your phone's own wallpaper picker;
     Blauncher never handles the picture itself.
   - **Text size** scale across the launcher.
+- **Parent lock** — a math question before Settings, or Settings and the app
+  drawer, open; see [Parent lock](#parent-lock).
 - **Blauncher (About)** — set/change default launcher, app info, **Help and
   FAQ**, **Send feedback**, **Share Blauncher**, and **Rate Blauncher**.
 
@@ -394,6 +425,10 @@ The same answers are in **Settings → Help and FAQ**.
   **Settings → App drawer & search → Hidden from browse**. Tap **Show hidden apps**
   at the bottom of the drawer whenever you want a temporary peek at the full
   list.
+- **Can I set this up for a child?** Yes. Pin their apps to Home, set
+  **Settings → Home dock → Icon size** to **Large**, then turn on **Settings →
+  Parent lock**. It covers Blauncher only: use the device's own parental
+  controls for apps, purchases and screen time.
 - **Can I add websites or SSH links?** Yes: share a link to Blauncher from any
   browser or app, type a web or `ssh://` address in the search bar and tap the
   **Add …** row, or tap **Add a web link** / **Add an SSH link** at the end of

@@ -540,6 +540,14 @@
                 </FrameLayout>
             </LinearLayout>
 
+            <include
+                android:id="@+id/parentLockSettings"
+                layout="@layout/settings_parent_lock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="12dp" />
+
             <LinearLayout
                 android:id="@+id/aboutCard"
                 android:layout_width="match_parent"

@@ -48,6 +48,7 @@ import app.olauncher.R
 import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.DockSize
 import app.olauncher.data.DockSpacing
 import app.olauncher.data.HomeShortcut
 import app.olauncher.data.HomeWidget
@@ -103,6 +104,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         const val LAUNCH_DEBOUNCE_MS = 600L
         /** What is left of the other dock buttons while a folder is open. */
         const val FOLDER_OPEN_FADE = 0.4f
+        const val LARGE_DOCK_BUTTON_DP = 96
     }
 
     private lateinit var prefs: Prefs
@@ -144,6 +146,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     private var sheetTarget = 0f
     private var lastLaunchAt = 0L
     private var folderPopup: HomeFolderPopup? = null
+    private lateinit var parentGate: ParentGate
     private var parkedDraft = ""
 
     /** Back puts the sheet away; while it is down, the activity's own callback swallows back. */
@@ -173,6 +176,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         viewModel = activity?.run {
             ViewModelProvider(this)[MainViewModel::class.java]
         } ?: throw Exception("Invalid Activity")
+
+        parentGate = ParentGate(requireContext(), viewModel.parentGateLimiter)
 
         initObservers()
         initSwipeTouchListener()
@@ -230,6 +235,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         saveSearchDraft()
         finishWidgetResize()
         folderPopup?.close(animate = false)
+        parentGate.dismiss()
         _binding?.searchInput?.hideKeyboard()
         stopCoachAnimation()
     }
@@ -269,11 +275,13 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     override fun onLongClick(view: View): Boolean {
         when (view.id) {
-            R.id.date -> if (openPicker(Constants.FLAG_SET_CALENDAR_APP)) {
-                prefs.learnTip(Tip.HOME_SHORTCUTS)
-                prefs.calendarAppPackage = ""
-                prefs.calendarAppClassName = ""
-                prefs.calendarAppUser = ""
+            R.id.date -> unlockSettings {
+                if (openPicker(Constants.FLAG_SET_CALENDAR_APP)) {
+                    prefs.learnTip(Tip.HOME_SHORTCUTS)
+                    prefs.calendarAppPackage = ""
+                    prefs.calendarAppClassName = ""
+                    prefs.calendarAppUser = ""
+                }
             }
 
             // Holding the card is holding the empty screen it floats on.
@@ -284,7 +292,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 binding.setDefaultLauncher.visibility = View.GONE
                 if (viewModel.isOlauncherDefault.value != true) {
                     requireContext().showToast(R.string.set_as_default_launcher)
-                    navigateFromHome(R.id.action_mainFragment_to_settingsFragment)
+                    unlockSettings { navigateFromHome(R.id.action_mainFragment_to_settingsFragment) }
                 }
             }
         }
@@ -328,7 +336,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 event.getAxisValue(MotionEvent.AXIS_VSCROLL) != 0f &&
                 sheetProgress == 0f
             ) {
-                openSheet()
+                unlockApps { openSheet() }
                 true
             } else false
         }
@@ -345,10 +353,13 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             if (!opensSheet || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed)
                 return@setOnKeyListener false
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                if (letter) {
-                    event.unicodeChar.takeIf { it != 0 }?.let { binding.searchInput.append(it.toChar().toString()) }
-                    focusSearch()
-                } else openSheet()
+                val typed = event.unicodeChar.takeIf { letter && it != 0 }?.toChar()?.toString().orEmpty()
+                unlockApps {
+                    if (letter) {
+                        binding.searchInput.append(typed)
+                        showSearch()
+                    } else openSheet()
+                }
             }
             true
         }
@@ -632,7 +643,20 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         _binding?.drawerTip?.isVisible = false
     }
 
-    private fun openSettings() {
+    /** Runs [action], which leads to settings or changes Home, once a parent lock lets it through. */
+    private fun unlockSettings(action: () -> Unit) {
+        if (prefs.parentLock.coversSettings) parentGate.ask(action) else action()
+    }
+
+    /** Runs [action], which brings up the app drawer, once a parent lock lets it through. */
+    private fun unlockApps(action: () -> Unit) {
+        // Whoever has the drawer open already got past the lock.
+        if (prefs.parentLock.coversApps && sheetProgress == 0f) parentGate.ask(action) else action()
+    }
+
+    private fun openSettings() = unlockSettings { showSettings() }
+
+    private fun showSettings() {
         if (!navigateFromHome(R.id.action_mainFragment_to_settingsFragment)) return
         prefs.learnTip(Tip.OPEN_SETTINGS)
         viewModel.firstOpen(false)
@@ -688,7 +712,9 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     }
 
     /** Opens the app drawer sheet, focuses the search composer, and raises the keyboard. */
-    private fun focusSearch() {
+    private fun focusSearch() = unlockApps { showSearch() }
+
+    private fun showSearch() {
         openSheet()
         val input = binding.searchInput
         if (!input.hasFocus() && !input.requestFocus()) return
@@ -840,8 +866,9 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val availableWidthPx = (dock.width.takeIf { it > 0 }
             ?: (resources.displayMetrics.widthPixels - horizontalMarginPx * 2)).coerceAtLeast(1)
         val spacing = prefs.dockIconSpacing
+        val large = prefs.dockIconSize == DockSize.LARGE
         val signature = buildString {
-            append(availableWidthPx).append(':').append(spacing.name)
+            append(availableWidthPx).append(':').append(spacing.name).append(':').append(large)
             resolved.forEach { s ->
                 append('|')
                     .append(s.id).append(':')
@@ -867,6 +894,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         dock.isVisible = true
 
         val targetButtonDp = when {
+            // As big on a tablet as its dock has room for; a phone's slots cap it below.
+            large -> LARGE_DOCK_BUTTON_DP
             count >= 6 -> 48
             count == 5 -> 52
             else -> 56
@@ -876,6 +905,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val slotPx = (availableWidthPx / count).coerceAtLeast(1)
         val buttonSize = minOf(targetButtonPx, (slotPx - minGapPx).coerceAtLeast(1))
 
+        // The spacing presets below are set for standard buttons and grow along with large ones.
+        val spread = if (large) LARGE_DOCK_BUTTON_DP / 56f else 1f
         val interiorGapPx: Int
         val outerMarginPx: Int
         when {
@@ -885,14 +916,14 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             }
 
             spacing == DockSpacing.SPREAD -> {
-                val maxSpanPx = minOf(availableWidthPx, (520 * density).toInt())
+                val maxSpanPx = minOf(availableWidthPx, (520 * density * spread).toInt())
                 val leftoverPx = (maxSpanPx - buttonSize * count).coerceAtLeast(0)
                 interiorGapPx = leftoverPx / (count - 1)
                 outerMarginPx = 0
             }
 
             spacing == DockSpacing.BALANCED -> {
-                val maxSlotPx = (96 * density).toInt()
+                val maxSlotPx = (96 * density * spread).toInt()
                 val effectiveSlotPx = minOf(slotPx, maxSlotPx)
                 val sidePx = ((effectiveSlotPx - buttonSize) / 2).coerceAtLeast(0)
                 interiorGapPx = sidePx * 2
@@ -907,15 +938,16 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                     else -> 14
                 }
                 val sidePx = minOf(
-                    (compactMarginDp * density).toInt(),
+                    (compactMarginDp * density * spread).toInt(),
                     ((slotPx - buttonSize) / 2).coerceAtLeast(0),
                 )
                 interiorGapPx = sidePx * 2
                 outerMarginPx = sidePx
             }
         }
-        val glyphPad = (buttonSize * 0.21f).toInt()
-        val appIconPad = (buttonSize * 0.12f).toInt()
+        // Less padding too, so large icons are larger even where the buttons have no room to grow.
+        val glyphPad = (buttonSize * if (large) 0.16f else 0.21f).toInt()
+        val appIconPad = (buttonSize * if (large) 0.08f else 0.12f).toInt()
 
         resolved.forEachIndexed { index, shortcut ->
             val button = ImageView(context).apply {
@@ -949,7 +981,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                 getString(R.string.dock_edit_action),
                 null,
             )
-            bindTapAndHold(button, onHold = { editDockShortcut(shortcut) }) { activateDockShortcut(shortcut) }
+            bindTapAndHold(button, onHold = { unlockSettings { editDockShortcut(shortcut) } }) { activateDockShortcut(shortcut) }
             dock.addView(button)
         }
         renderedDockSignature = signature
@@ -1008,10 +1040,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             name = prefs.shortcutName(shortcut),
             apps = folder.arrange(apps, prefs.searchOnlyApps),
             onOpenApp = ::launchFromFolder,
-            onOpenAll = { openCategory(folder.category) },
+            onOpenAll = { unlockApps { openCategory(folder.category) } },
             onEdit = {
-                popup.close()
-                editDockShortcut(shortcut)
+                unlockSettings {
+                    popup.close()
+                    editDockShortcut(shortcut)
+                }
             },
         )
     }
@@ -1067,8 +1101,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             ShortcutKind.APP -> {
                 prefs.learnTip(Tip.HOME_SHORTCUTS)
                 if (shortcut.packageName.isBlank()) {
-                    requireContext().showToast(R.string.choose_password_manager)
-                    pickAppForDockShortcut(shortcut, customIcon = false)
+                    unlockSettings {
+                        requireContext().showToast(R.string.choose_password_manager)
+                        pickAppForDockShortcut(shortcut, customIcon = false)
+                    }
                     return
                 }
                 launchApp(
@@ -1197,7 +1233,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             hostView.setOnLightBackground(resources.getBoolean(R.bool.light_theme))
             hostView.setOnClickListener { openWidgetApp(widget.appWidgetId, info) }
             hostView.setOnLongClickListener {
-                showWidgetActions(widget, info, frame)
+                unlockSettings { showWidgetActions(widget, info, frame) }
                 true
             }
             hostView.onSwipe = ::onWidgetSwipe
@@ -1252,7 +1288,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         actions.show(
             widget,
             onResize = if (touchExploration) null else ({ startWidgetResize(widget, info, frame) }),
-            onOpenSettings = ::openSettings,
+            onOpenSettings = ::showSettings,
         )
     }
 
@@ -1335,6 +1371,8 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     private fun pickSwipeAppIfUnset(packageName: String, flag: Int, @StringRes prompt: Int): Boolean {
         if (packageName.isNotBlank()) return false
+        // Behind a parent lock an unset swipe does nothing: a child would only meet the question.
+        if (prefs.parentLock.coversSettings) return true
         if (openPicker(flag)) requireContext().showToast(prompt)
         return true
     }

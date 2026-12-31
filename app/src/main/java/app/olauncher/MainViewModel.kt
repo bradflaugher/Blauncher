@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.os.SystemClock
 import android.os.UserHandle
 import android.os.UserManager
 import androidx.lifecycle.AndroidViewModel
@@ -22,6 +23,7 @@ import app.olauncher.data.ShortcutGlyph
 import app.olauncher.data.ShortcutKind
 import app.olauncher.data.WebLink
 import app.olauncher.data.WidgetHeight
+import app.olauncher.helper.AttemptLimiter
 import app.olauncher.helper.HomeWidgetHost
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.SmartOrder
@@ -68,6 +70,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var pendingDockDraft: HomeShortcut? = null
     /** True when the user explicitly chose (or is editing) an icon and should keep it. */
     var pendingDockCustomIcon = false
+
+    /** Outlives Home's view, so leaving and coming back doesn't cut the parent lock's pause short. */
+    val parentGateLimiter = AttemptLimiter(SystemClock::elapsedRealtime)
 
     fun commitPendingWidget(context: Context): String? {
         val widgetId = pendingWidgetId
