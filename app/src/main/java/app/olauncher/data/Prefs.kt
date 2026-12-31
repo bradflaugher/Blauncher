@@ -56,6 +56,8 @@ class Prefs(context: Context) {
     private val SHORTCUT_GLYPH = "SHORTCUT_GLYPH"
     private val HOME_SHORTCUTS = "HOME_SHORTCUTS"
     private val DOCK_ICON_SPACING = "DOCK_ICON_SPACING"
+    private val DOCK_ICON_SIZE = "DOCK_ICON_SIZE"
+    private val PARENT_LOCK = "PARENT_LOCK"
     private val CATEGORY_NAME_PREFIX = "CATEGORY_NAME_"
     private val CUSTOM_CATEGORIES = "CUSTOM_CATEGORIES"
     private val HOME_WIDGETS = "HOME_WIDGETS"
@@ -692,6 +694,16 @@ class Prefs(context: Context) {
     var dockIconSpacing: DockSpacing
         get() = DockSpacing.fromName(prefs.getString(DOCK_ICON_SPACING, null))
         set(value) = prefs.edit { putString(DOCK_ICON_SPACING, value.name) }
+
+    /** How big the bottom Home dock's icons are (Standard or Large). */
+    var dockIconSize: DockSize
+        get() = DockSize.fromName(prefs.getString(DOCK_ICON_SIZE, null))
+        set(value) = prefs.edit { putString(DOCK_ICON_SIZE, value.name) }
+
+    /** What asks a math question before it opens. */
+    var parentLock: ParentLock
+        get() = ParentLock.fromName(prefs.getString(PARENT_LOCK, null))
+        set(value) = prefs.edit { putString(PARENT_LOCK, value.name) }
 
     /** A dock button's name: the user's own, or else its category's or its icon's. */
     fun shortcutName(shortcut: HomeShortcut): String = shortcut.label.ifBlank {

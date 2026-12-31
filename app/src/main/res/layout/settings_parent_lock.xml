@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parent lock: a math question before settings (and the app drawer) open. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/rounded_rect_shade_color"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="16dp">
+
+    <TextView
+        style="@style/TextLarge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:text="@string/parent_lock"
+        android:textColor="?attr/primaryColor" />
+
+    <TextView
+        android:id="@+id/parentLockSummary"
+        style="@style/TextSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:alpha="0.65"
+        android:text="@string/parent_lock_summary"
+        android:textColor="?attr/primaryColor" />
+
+    <LinearLayout
+        android:id="@+id/rowParentLock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/TextSmall"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:paddingVertical="8dp"
+            android:text="@string/parent_lock_for"
+            android:textColor="?attr/primaryColor" />
+
+        <TextView
+            android:id="@+id/parentLockValue"
+            style="@style/TextSmallBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical|end"
+            android:minHeight="48dp"
+            android:paddingVertical="8dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="8dp" />
+    </LinearLayout>
+</LinearLayout>

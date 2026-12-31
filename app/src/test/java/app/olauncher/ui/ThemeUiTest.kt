@@ -3,6 +3,8 @@ package app.olauncher.ui
 import android.app.Application
 import android.app.UiModeManager
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Looper
@@ -15,6 +17,7 @@ import app.olauncher.MainActivity
 import app.olauncher.R
 import app.olauncher.data.AppTheme
 import app.olauncher.data.Prefs
+import app.olauncher.helper.WallpaperBackground
 import app.olauncher.helper.getColorFromAttr
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
@@ -100,7 +104,8 @@ class ThemeUiTest {
 
         val activity = openSettings()
         assertTrue(activity.showsWallpaper())
-        assertEquals(Color.TRANSPARENT, (activity.window.decorView.background as ColorDrawable).color)
+        // Not a plain transparent color, which leaves whatever an earlier frame drew.
+        assertTrue(activity.window.decorView.background is WallpaperBackground)
         val choose = activity.findViewById<View>(R.id.chooseWallpaper)
         assertEquals(View.VISIBLE, choose.visibility)
         shadowOf(app).clearNextStartedActivities()
@@ -108,6 +113,16 @@ class ThemeUiTest {
         val chooser = shadowOf(app).nextStartedActivity
         val picker = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
         assertEquals(Intent.ACTION_SET_WALLPAPER, picker?.action)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun wallpaperBackgroundWipesWhatAnEarlierFrameLeft() {
+        val frame = Bitmap.createBitmap(20, 40, Bitmap.Config.ARGB_8888)
+        frame.eraseColor(Color.WHITE)
+        WallpaperBackground().apply { setBounds(0, 0, 20, 40) }.draw(Canvas(frame))
+
+        for (y in 0 until 40) assertTrue(Color.alpha(frame.getPixel(10, y)) <= 1)
     }
 
     private fun openSettings(): MainActivity = activityRule.buildMainActivity().also {

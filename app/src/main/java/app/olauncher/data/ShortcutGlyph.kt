@@ -272,6 +272,7 @@ enum class ShortcutGlyph(
     QR(R.drawable.ic_glyph_qr, "Scanner", GlyphGroup.WORK, "qr barcode"),
     SCAN(R.drawable.ic_glyph_scan, "Scan Doc", GlyphGroup.WORK, "ocr pdf camera"),
     PRINTER(R.drawable.ic_glyph_printer, "Print", GlyphGroup.WORK, "document scanner"),
+    PRINTER_3D(R.drawable.ic_glyph_printer3d, "3D printer", GlyphGroup.WORK, "3d print maker filament bambu prusa creality octoprint"),
     WORKFLOW(R.drawable.ic_glyph_workflow, "Automation", GlyphGroup.WORK, "shortcuts n8n zapier"),
     KANBAN(R.drawable.ic_glyph_kanban, "Board", GlyphGroup.WORK, "trello linear jira"),
     TARGET(R.drawable.ic_glyph_target, "Goals", GlyphGroup.WORK, "habits okr focus"),
@@ -518,6 +519,7 @@ enum class ShortcutGlyph(
                 pkg.contains("keep") || "notes" in lbl -> NOTES
                 pkg.contains("todo") || pkg.contains("tasks") || pkg.contains("ticktick") -> TASKS
                 pkg.contains("wallet") -> WALLET
+                listOf("bambu", "prusa", "octoprint", "3d print").any { it in lbl } -> PRINTER_3D
                 pkg.contains("amazon") -> SHOPPING
                 pkg.contains("weather") || "weather" in lbl -> WEATHER
                 pkg.contains("clock") || "clock" in lbl -> CLOCK
