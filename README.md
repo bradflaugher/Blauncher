@@ -35,7 +35,7 @@ for a rating).
   <img width="16%" src="docs/screenshots/folder.png" alt="An open dock folder: the Agents icon is lit and its folder, drawn in outline above the dock, lists ChatGPT, Claude, Gemini, Perplexity and Copilot by name">
   <img width="16%" src="docs/screenshots/light.png" alt="The light theme: the same home screen and open Agents folder in black on white">
   <img width="16%" src="docs/screenshots/drawer.png" alt="App drawer: full-width combo search bar at the top, then categories, each with its own monochrome glyph and a small app count">
-  <img width="16%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons and Icon spacing">
+  <img width="16%" src="docs/screenshots/settings.png" alt="Settings: sticky Search settings bar, Jump-to-section chips, Home dock with custom borderless icons, Icon spacing and Icon size">
 </p>
 
 <p align="center"><sub>First run &nbsp;·&nbsp; Home &nbsp;·&nbsp; Dock folder &nbsp;·&nbsp; Light &nbsp;·&nbsp; App drawer &nbsp;·&nbsp; Settings</sub></p>
